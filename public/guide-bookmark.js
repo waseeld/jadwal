@@ -1,0 +1,861 @@
+// Bookmark guides: how to add Jadwal's import bookmark and use it on the portal, as three short
+// looping animations drawn on a canvas (like guide.js):
+//   pc       Chrome on a computer: Ctrl/⌘ + Shift + B shows the bookmarks bar, drag the «جدول»
+//            button onto it, open the offered-courses page, click the bookmark.
+//   iphone   Safari on iPhone: copy the link, add any bookmark, edit it (name + paste the link),
+//            then on the courses page open it from the Bookmarks button (never the address bar:
+//            Safari won't run a bookmarklet picked there).
+//   android  Chrome on Android: copy the link, ⋮ → ☆, Edit (name + paste the link), then type
+//            «جدول» in the address bar on the courses page.
+// Each action is shown up close: the view zooms in on what is pressed and back out after.
+// Everything is drawn from scratch (based on a screen recording, never copied from it): no names,
+// numbers or other details from anyone's portal.
+import { C, ease, inout, back, seg, mix, rr, text, shadow } from './guide.js';
+import { GUIDE_STEPS, GUIDE_SPEED } from './guide-steps.js';
+
+export { GUIDE_SPEED };
+
+export const BM_PC = { W: 960, H: 600 };
+export const BM_PHONE = { W: 540, H: 780 };
+const STEPS = GUIDE_STEPS;
+export const bmLen = (key) => STEPS[key][STEPS[key].length - 1];
+export const bmStill = (key) => ({ pc: 9000, iphone: 12800, android: 9200 })[key];
+
+const DEV = { blue: '#0A84FF', sheet: '#F2F2F7', gray: '#8E8E93', sep: '#E3E3E8', abar: '#F1F3F4', ablue: '#0B57D0' };
+
+// ---------- small shared pieces ----------
+// Latin interface text (browser and phone system words in English), left to right.
+function ui(ctx, s, x, y, { size = 13, weight = 400, color = C.ink, align = 'left', max } = {}) {
+  ctx.font = `${weight} ${size}px "Segoe UI", "Readex Pro", system-ui, sans-serif`;
+  ctx.direction = 'ltr'; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillStyle = color;
+  if (max) ctx.fillText(s, x, y, max); else ctx.fillText(s, x, y);
+}
+// The view: a list of framings [time, x, y, zoom]; each one glides in over 700 ms.
+function camera(ctx, W, H, keys, t) {
+  let x = keys[0][1], y = keys[0][2], z = keys[0][3];
+  for (let i = 1; i < keys.length; i++) {
+    const k = inout(seg(t, keys[i][0], keys[i][0] + 700));
+    x = mix(x, keys[i][1], k); y = mix(y, keys[i][2], k); z = mix(z, keys[i][3], k);
+  }
+  const hw = W / 2 / z, hh = H / 2 / z;
+  x = Math.min(W - hw, Math.max(hw, x)); y = Math.min(H - hh, Math.max(hh, y));
+  ctx.translate(W / 2, H / 2); ctx.scale(z, z); ctx.translate(-x, -y);
+}
+// A soft green background, drawn once per size.
+const walls = {};
+function backdrop(ctx, W, H) {
+  const key = W + 'x' + H;
+  if (!walls[key]) {
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const w = c.getContext('2d');
+    const g = w.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#E2ECE6'); g.addColorStop(1, '#CADCD1'); w.fillStyle = g; w.fillRect(0, 0, W, H);
+    for (const [fx, fy, fr, col] of [[.7, .4, .5, 'rgba(46,106,78,.26)'], [.25, .65, .4, 'rgba(201,150,46,.16)'], [.6, .8, .3, 'rgba(61,126,166,.16)']]) {
+      const rg = w.createRadialGradient(fx * W, fy * H, 0, fx * W, fy * H, fr * W); rg.addColorStop(0, col); rg.addColorStop(1, 'rgba(255,255,255,0)'); w.fillStyle = rg; w.fillRect(0, 0, W, H);
+    }
+    walls[key] = c;
+  }
+  ctx.drawImage(walls[key], 0, 0, W, H);
+}
+// The mouse pointer; a press draws a ring.
+function cursor(ctx, x, y, press = 0) {
+  ctx.save(); ctx.translate(x, y); const s = 1 - press * .12; ctx.scale(s, s);
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 21); ctx.lineTo(5, 16.5); ctx.lineTo(8.5, 24.5); ctx.lineTo(12, 23); ctx.lineTo(8.6, 15.2); ctx.lineTo(15, 15.2); ctx.closePath();
+  ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = '#000'; ctx.lineWidth = 1.3; ctx.lineJoin = 'round'; ctx.stroke();
+  ctx.restore();
+  if (press > 0) { ctx.beginPath(); ctx.arc(x, y, 8 + press * 16, 0, Math.PI * 2); ctx.strokeStyle = `rgba(0,103,192,${.55 * (1 - press)})`; ctx.lineWidth = 3; ctx.stroke(); }
+}
+// A finger touch on a phone.
+function touch(ctx, x, y, k) {
+  if (k <= 0) return;
+  ctx.beginPath(); ctx.arc(x, y, 13 + 6 * k, 0, Math.PI * 2);
+  ctx.fillStyle = `rgba(110,110,118,${.42 * k})`; ctx.fill();
+  ctx.strokeStyle = `rgba(255,255,255,${.85 * k})`; ctx.lineWidth = 2; ctx.stroke();
+}
+// A press that shows for a short moment around time `at` (rises, holds, fades).
+const press = (t, at, hold = 120) => Math.min(seg(t, at - 220, at), 1 - seg(t, at + hold, at + hold + 260));
+const click = (t, at) => { const c = seg(t, at, at + 260); return c > 0 && c < 1 ? Math.sin(c * Math.PI) : 0; };
+// Text that types itself in, one letter at a time.
+const typed = (s, k) => [...s].slice(0, Math.round([...s].length * Math.min(1, Math.max(0, k)))).join('');
+// Jadwal's mark: three upright strokes on dome green.
+function jadwalIcon(ctx, x, y, s) {
+  rr(ctx, x, y, s, s, s * .24, C.deep);
+  for (let i = 0; i < 3; i++) rr(ctx, x + s * (.22 + i * .2), y + s * (.3 + (i % 2) * .12), s * .14, s * .38, s * .05, '#fff');
+}
+// The step caption and progress bars under the scene.
+function caption(ctx, W, y, t, S, L, captions) {
+  const rtl = L.rtl !== false, step = S.findIndex((s, i) => t >= s && t < S[i + 1]);
+  const cw0 = Math.min(W - 40, 640), cx0 = (W - cw0) / 2, inT = ease(seg(t, S[step], S[step] + 400));
+  rr(ctx, cx0, y, cw0, 54, 27, 'rgba(31,77,56,.97)');
+  ctx.save(); ctx.beginPath(); ctx.roundRect(cx0, y, cw0, 54, 27); ctx.clip();
+  ctx.globalAlpha = inT; ctx.translate(0, (1 - inT) * 16);
+  const nx = rtl ? cx0 + cw0 - 30 : cx0 + 30;
+  ctx.beginPath(); ctx.arc(nx, y + 27, 17, 0, Math.PI * 2); ctx.fillStyle = C.gold; ctx.fill();
+  text(ctx, String(step + 1), nx, y + 28, { size: 17, weight: 700, color: C.deep, align: 'center', rtl: false });
+  ctx.font = `600 18px "Readex Pro", sans-serif`;
+  text(ctx, captions[step], rtl ? nx - 28 : nx + 28, y + 27, { size: W > 700 ? 19 : 16.5, weight: 600, color: '#fff', align: rtl ? 'right' : 'left', rtl });
+  ctx.restore();
+  const n = S.length - 1, bw = 30, gap = 6, total = n * bw + (n - 1) * gap;
+  for (let i = 0; i < n; i++) {
+    const bx = rtl ? W / 2 + total / 2 - (i + 1) * bw - i * gap : W / 2 - total / 2 + i * (bw + gap);
+    rr(ctx, bx, y + 64, bw, 4, 2, 'rgba(31,77,56,.25)');
+    const f = i < step ? 1 : i === step ? seg(t, S[i], S[i + 1]) : 0;
+    if (f > 0) rr(ctx, rtl ? bx + bw * (1 - f) : bx, y + 64, bw * f, 4, 2, C.deep);
+  }
+}
+// Jadwal's "done" check and the courses arriving under it.
+function doneCheck(ctx, cx, cy, r, L, w) {
+  const rtl = L.rtl !== false;
+  const ok = back(seg(r, 0, 500));
+  ctx.save(); ctx.translate(cx, cy); ctx.scale(ok, ok);
+  ctx.beginPath(); ctx.arc(0, -18, 22, 0, Math.PI * 2); ctx.fillStyle = C.green; ctx.fill();
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  const d = ease(seg(r, 300, 700));
+  ctx.beginPath(); ctx.moveTo(-9, -18); ctx.lineTo(-9 + 6 * Math.min(1, d * 2), -18 + 6 * Math.min(1, d * 2));
+  if (d > .5) ctx.lineTo(-3 + 13 * (d - .5) * 2, -12 - 14 * (d - .5) * 2); ctx.stroke();
+  text(ctx, L.doneText, 0, 22, { size: 16, weight: 700, color: C.deep, align: 'center', rtl });
+  text(ctx, L.doneSub, 0, 46, { size: 12.5, weight: 500, color: C.ink2, align: 'center', rtl });
+  ctx.restore();
+  const tints = ['#CFE5D7', '#EFE3C4', '#D8E2EC', '#F2DCC2', '#D2E7EE'];
+  for (let i = 0; i < 5; i++) {
+    const a = ease(seg(r, 700 + i * 110, 1100 + i * 110));
+    ctx.globalAlpha = a; rr(ctx, cx - w / 2, cy + 70 + i * 30 + (1 - a) * 10, w, 22, 7, tints[i]); ctx.globalAlpha = 1;
+  }
+}
+
+// ---------- page content shared by all three (drawn in a box) ----------
+// Jadwal's import page: the file box and the bookmark card with its two buttons.
+function jadwalImport(ctx, b, L, s = {}) {
+  const rtl = L.rtl !== false, X = (v) => (rtl ? b.x + b.w - v : b.x + v), al = rtl ? 'right' : 'left';
+  const phone = b.w < 400, pad = phone ? 14 : 22;
+  ctx.fillStyle = '#F6F8F6'; ctx.fillRect(b.x, b.y, b.w, b.h);
+  ctx.fillStyle = C.deep; ctx.fillRect(b.x, b.y, b.w, phone ? 40 : 42);
+  text(ctx, L.brand, X(pad), b.y + (phone ? 20 : 21), { size: phone ? 17 : 18, weight: 700, color: '#fff', align: al, rtl });
+  text(ctx, L.importTitle, X(pad), b.y + (phone ? 64 : 68), { size: phone ? 15 : 17, weight: 700, align: al, rtl });
+  // the bookmark card
+  const cy = b.y + (phone ? 82 : 92), ch = phone ? 196 : 150, cxl = b.x + pad, cw = b.w - 2 * pad;
+  rr(ctx, cxl, cy, cw, ch, 14, '#fff');
+  if (s.glow) rr(ctx, cxl - 2, cy - 2, cw + 4, ch + 4, 16, null, `rgba(201,150,46,${.9 * s.glow})`, 3);
+  text(ctx, L.bmTitle, X(pad + 16), cy + 24, { size: phone ? 14 : 15.5, weight: 700, align: al, rtl });
+  const lines = phone ? 4 : 3;
+  for (let i = 0; i < lines; i++) rr(ctx, rtl ? cxl + cw - 16 - (cw * .62 - i * 30) : cxl + 16, cy + 46 + i * 17, cw * .62 - i * 30, 7, 3.5, '#E3E9E5');
+  // buttons: «copy the import link» (green) and the draggable «جدول» (outlined)
+  const by = cy + ch - (phone ? 46 : 44), bh = phone ? 34 : 32;
+  const cwBtn = phone ? cw - 32 : 168, dw = 78;
+  const copy = { x: rtl ? cxl + cw - 16 - cwBtn : cxl + 16, y: by, w: cwBtn, h: bh };
+  rr(ctx, copy.x, copy.y, copy.w, copy.h, 9, s.copyHot ? C.deep : C.green);
+  text(ctx, s.copied ? L.copied : L.copyBtn, copy.x + copy.w / 2, by + bh / 2, { size: 12.5, weight: 600, color: '#fff', align: 'center', rtl });
+  let drag = null;
+  if (!phone) {
+    drag = { x: rtl ? copy.x - 10 - dw : copy.x + copy.w + 10, y: by, w: dw, h: bh };
+    rr(ctx, drag.x, drag.y, drag.w, drag.h, 9, s.dragHot ? C.tint : '#fff', C.green, 1.4);
+    text(ctx, L.brand, drag.x + dw / 2, by + bh / 2, { size: 13, weight: 700, color: C.deep, align: 'center', rtl });
+  }
+  // under it: the start of the guides
+  const gy = cy + ch + (phone ? 44 : 46);
+  text(ctx, L.guidesTitle, X(pad), gy + 8, { size: phone ? 13 : 15, weight: 700, align: al, rtl });
+  const n = phone ? 1 : 3, gw = (cw - (n - 1) * 12) / n;
+  for (let i = 0; i < n; i++) rr(ctx, cxl + i * (gw + 12), gy + 26, gw, phone ? 120 : 110, 14, '#fff');
+  return { copy, drag };
+}
+// The portal's offered-courses page: header, menu, the blue title strip and the table.
+function portalCourses(ctx, b, L, rowsK = 1, menu = 0, hl = 0) {
+  const rtl = L.rtl !== false, X = (v) => (rtl ? b.x + b.w - v : b.x + v), al = rtl ? 'right' : 'left';
+  const phone = b.w < 400;
+  ctx.fillStyle = '#F4F6F8'; ctx.fillRect(b.x, b.y, b.w, b.h);
+  ctx.fillStyle = '#fff'; ctx.fillRect(b.x, b.y, b.w, phone ? 46 : 52);
+  // the university crest as a simple dome
+  const lx = X(phone ? 34 : 40);
+  ctx.beginPath(); ctx.arc(lx, b.y + (phone ? 25 : 28), phone ? 11 : 13, Math.PI, 0); ctx.lineTo(lx + (phone ? 11 : 13), b.y + (phone ? 35 : 40)); ctx.lineTo(lx - (phone ? 11 : 13), b.y + (phone ? 35 : 40)); ctx.closePath(); ctx.fillStyle = '#2C7A6B'; ctx.fill();
+  let item = null;
+  if (!phone) {
+    const items = [L.menuReg, L.menuPersonal, L.menuAcad];
+    let x = X(90);
+    items.forEach((s, i) => {
+      ctx.font = '500 13px "Readex Pro", sans-serif';
+      const w = ctx.measureText(s + ' ▾').width + 22;
+      const ix = rtl ? x - w : x;
+      if (i === 0) { item = { x: ix, y: b.y + 14, w, h: 26 }; if (menu > 0) rr(ctx, ix, b.y + 14, w, 26, 6, `rgba(31,92,153,${.1 * menu})`); }
+      text(ctx, s + ' ▾', rtl ? ix + w - 11 : ix + 11, b.y + 27, { size: 13, weight: 500, color: '#2D3B4E', align: al, rtl });
+      x = rtl ? ix - 6 : ix + w + 6;
+    });
+  }
+  // the blue strip with the page title, then the table
+  const ty = b.y + (phone ? 58 : 76);
+  rr(ctx, b.x + (phone ? 10 : 40), ty, b.w - (phone ? 20 : 80), phone ? 30 : 34, 6, '#2B7FB8');
+  text(ctx, L.pageTitle, X(phone ? 22 : 56), ty + (phone ? 15 : 17), { size: phone ? 12 : 13.5, weight: 600, color: '#fff', align: al, rtl });
+  const rows = phone ? 9 : 7, rh = phone ? 26 : 30, tx0 = b.x + (phone ? 10 : 40), tw = b.w - (phone ? 20 : 80);
+  for (let i = 0; i < rows; i++) {
+    const a = ease(seg(rowsK * (rows + 3), i, i + 3));
+    if (a <= 0) continue;
+    ctx.globalAlpha = a;
+    const y = ty + (phone ? 40 : 46) + i * rh;
+    rr(ctx, tx0, y, tw, rh - 4, 3, i === 0 ? '#E8EEF3' : '#fff', C.line);
+    const cols = phone ? 4 : 6;
+    for (let c = 0; c < cols; c++) {
+      const cw = tw / cols, w = cw * (.5 + ((c * 7 + i * 3) % 4) * .1);
+      const fill = c === cols - 1 && i > 0 ? (i % 3 === 1 ? '#E9B4B4' : '#B7DDC4') : i === 0 ? '#B6C6D4' : '#DEE4EA';
+      rr(ctx, rtl ? tx0 + tw - (c + 1) * cw + (cw - w) / 2 : tx0 + c * cw + (cw - w) / 2, y + rh / 2 - 6, w, 7, 3, fill);
+    }
+    ctx.globalAlpha = 1;
+  }
+  // the open menu under «التسجيل الإلكتروني»
+  let pick = null;
+  if (menu > 0 && item) {
+    const mw = 220, mx = rtl ? item.x + item.w - mw : item.x, my = item.y + 32, opts = [L.menuOpt1, L.pageTitle, L.menuOpt2, L.menuOpt3];
+    ctx.globalAlpha = menu;
+    shadow(ctx, mx, my, mw, opts.length * 30 + 10, 8);
+    rr(ctx, mx, my, mw, opts.length * 30 + 10, 8, '#fff', 'rgba(0,0,0,.12)');
+    opts.forEach((o, i) => {
+      if (i === 1 && hl > 0) rr(ctx, mx + 5, my + 5 + i * 30, mw - 10, 28, 5, `rgba(176,140,62,${.9 * hl})`);
+      text(ctx, '• ' + o, rtl ? mx + mw - 14 : mx + 14, my + 20 + i * 30, { size: 12, weight: i === 1 && hl > .5 ? 600 : 400, color: i === 1 && hl > .5 ? '#fff' : '#2D3B4E', align: al, rtl });
+    });
+    ctx.globalAlpha = 1;
+    pick = { x: mx + mw / 2, y: my + 20 + 30 };
+  }
+  return { item, pick };
+}
+
+// ======================= Chrome on a computer =======================
+const WX = 40, WY = 14, WW = 880, WH = 486;
+function chromeWindow(ctx, tabs, active, url, barH, marks, dropAt) {
+  shadow(ctx, WX, WY, WW, WH, 10);
+  rr(ctx, WX, WY, WW, WH, 10, '#fff', 'rgba(0,0,0,.12)');
+  rr(ctx, WX, WY, WW, 38, [10, 10, 0, 0], '#DFE3E8');
+  tabs.forEach((tb, i) => {
+    const tx = WX + 10 + i * 196, on = i === active;
+    if (on) rr(ctx, tx, WY + 6, 190, 32, [9, 9, 0, 0], '#fff');
+    if (tb.fav === 'jadwal') jadwalIcon(ctx, tx + 12, WY + 15, 14); else { ctx.beginPath(); ctx.arc(tx + 19, WY + 22, 7, 0, Math.PI * 2); ctx.fillStyle = '#2C7A6B'; ctx.fill(); }
+    ctx.save(); ctx.beginPath(); ctx.rect(tx + 32, WY + 6, 140, 32); ctx.clip();
+    text(ctx, tb.title, tx + 34, WY + 22, { size: 12, weight: 500, color: on ? C.ink : C.ink2, align: 'left', rtl: false });
+    ctx.restore();
+    ui(ctx, '×', tx + 178, WY + 22, { size: 13, color: C.ink2, align: 'center' });
+  });
+  ui(ctx, '+', WX + 18 + tabs.length * 196, WY + 22, { size: 18, color: C.ink2, align: 'center' });
+  // window buttons
+  ctx.strokeStyle = C.ink; ctx.lineWidth = 1;
+  const r0 = WX + WW, cy = WY + 19;
+  ctx.beginPath(); ctx.moveTo(r0 - 118, cy); ctx.lineTo(r0 - 108, cy); ctx.stroke(); ctx.strokeRect(r0 - 77, cy - 5, 10, 10);
+  ctx.beginPath(); ctx.moveTo(r0 - 30, cy - 5); ctx.lineTo(r0 - 20, cy + 5); ctx.moveTo(r0 - 20, cy - 5); ctx.lineTo(r0 - 30, cy + 5); ctx.stroke();
+  // toolbar
+  const ty = WY + 38;
+  ctx.fillStyle = '#fff'; ctx.fillRect(WX, ty, WW, 40);
+  ctx.strokeStyle = C.ink2; ctx.lineWidth = 1.5; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(WX + 26, ty + 20); ctx.lineTo(WX + 16, ty + 20); ctx.moveTo(WX + 20, ty + 15); ctx.lineTo(WX + 15, ty + 20); ctx.lineTo(WX + 20, ty + 25); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(WX + 44, ty + 20); ctx.lineTo(WX + 54, ty + 20); ctx.moveTo(WX + 50, ty + 15); ctx.lineTo(WX + 55, ty + 20); ctx.lineTo(WX + 50, ty + 25); ctx.stroke();
+  ctx.beginPath(); ctx.arc(WX + 80, ty + 20, 6, -2.4, 2.2); ctx.stroke();
+  rr(ctx, WX + 100, ty + 6, WW - 170, 28, 14, '#F1F3F4');
+  ui(ctx, url, WX + 122, ty + 20, { size: 12.5, color: '#3C4043' });
+  // the star at the end of the address bar, and the menu dots
+  ctx.beginPath(); const sx = WX + WW - 86, sy = ty + 20;
+  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rad = i % 2 ? 3 : 7; ctx.lineTo(sx + rad * Math.cos(a), sy + rad * Math.sin(a)); }
+  ctx.closePath(); ctx.strokeStyle = C.ink2; ctx.lineWidth = 1.2; ctx.stroke();
+  for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(WX + WW - 26, ty + 12 + i * 8, 1.7, 0, Math.PI * 2); ctx.fillStyle = C.ink2; ctx.fill(); }
+  // the bookmarks bar (slides open)
+  let y = ty + 40, out = { marks: [], y };
+  if (barH > 0) {
+    ctx.save(); ctx.beginPath(); ctx.rect(WX, y, WW, barH); ctx.clip();
+    ctx.fillStyle = '#fff'; ctx.fillRect(WX, y, WW, barH);
+    let x = WX + 12;
+    for (const m of marks) {
+      ctx.globalAlpha = m.a ?? 1;
+      const s = m.s ?? 1;
+      ctx.font = '500 12px "Readex Pro", "Segoe UI", sans-serif';
+      const w = ctx.measureText(m.label).width + 34;
+      ctx.save(); ctx.translate(x + w / 2, y + 15); ctx.scale(s, s); ctx.translate(-(x + w / 2), -(y + 15));
+      if (m.hot) rr(ctx, x - 2, y + 3, w + 4, 24, 12, `rgba(60,64,67,${.12 * m.hot})`);
+      if (m.fav === 'jadwal') jadwalIcon(ctx, x + 6, y + 8, 14); else { ctx.beginPath(); ctx.arc(x + 13, y + 15, 6.5, 0, Math.PI * 2); ctx.fillStyle = m.color; ctx.fill(); }
+      text(ctx, m.label, x + 26, y + 15.5, { size: 12, weight: 500, color: '#3C4043', align: 'left', rtl: false });
+      ctx.restore();
+      out.marks.push({ x, w, cx: x + w / 2, cy: y + 15 });
+      x += w + 6;
+      ctx.globalAlpha = 1;
+    }
+    out.endX = x;
+    if (dropAt) { ctx.fillStyle = C.accent; ctx.fillRect(dropAt - 1, y + 5, 2.5, 20); }
+    ctx.restore();
+    y += barH;
+  }
+  ctx.fillStyle = C.line; ctx.fillRect(WX, y, WW, 1);
+  out.content = { x: WX + 1, y: y + 1, w: WW - 2, h: WY + WH - y - 2 };
+  return out;
+}
+function drawPc(ctx, t, L) {
+  const S = STEPS.pc, W = BM_PC.W, H = BM_PC.H, P = L.pc;
+  t = ((t % bmLen('pc')) + bmLen('pc')) % bmLen('pc');
+  const step = S.findIndex((s, i) => t >= s && t < S[i + 1]), r = t - S[step];
+  backdrop(ctx, W, H);
+  // where things are (the page does not move, only the view)
+  const barOpen = step === 1 ? ease(seg(r, 1000, 1500)) : step >= 2 ? 1 : 0;
+  const added = step > 2 || (step === 2 && r > 3300);
+  const base = [{ label: 'Google', color: '#4285F4' }, { label: 'YouTube', color: '#E53935' }, { label: 'Gmail', color: '#EA4335' }];
+  const pop = step === 2 ? back(seg(r, 3300, 3800)) : 1;
+  const marks = added ? [...base, { label: L.brand, fav: 'jadwal', s: pop, hot: step === 4 ? Math.max(seg(r, 800, 1000) * (1 - seg(r, 1500, 1700)), 0) : 0 }] : base;
+  const BTN = { x: L.rtl !== false ? 664 : 296, y: 337 }; // the «جدول» button (where jadwalImport draws it with the bar open)
+  const keys = [[0, 480, 300, 1]];
+  if (step === 1) keys.push([S[1] + 200, 300, 130, 1.8], [S[1] + 2600, 480, 300, 1]);
+  if (step === 2) keys.push([S[2], BTN.x, BTN.y, 1.9], [S[2] + 1300, 330, 220, 1.15], [S[2] + 2300, 300, 107, 2], [S[2] + 3900, 480, 300, 1]);
+  // the portal menu sits at the reading start: right in Arabic, left in English
+  if (step === 3) keys.push([S[3] + 300, L.rtl !== false ? 720 : 240, 120, 1.7], [S[3] + 2200, 480, 300, 1]);
+  if (step === 4) keys.push([S[4], 300, 107, 2.1], [S[4] + 2000, 480, 300, 1]);
+  ctx.save();
+  camera(ctx, W, H, keys, t);
+
+  let tabs, active = 0, url, content, ptr = null, pr = 0;
+  if (step <= 2) {
+    tabs = [{ title: L.brand, fav: 'jadwal' }]; url = P.jadwalUrl;
+  } else if (step <= 4) {
+    tabs = [{ title: L.brand, fav: 'jadwal' }, { title: P.portalTab }]; active = 1; url = P.portalUrl;
+  } else {
+    tabs = [{ title: L.brand, fav: 'jadwal' }, { title: P.portalTab }, { title: L.brand, fav: 'jadwal' }]; active = 2; url = P.jadwalUrl;
+  }
+  const dragging = step === 2 && r > 1100 && r < 3300;
+  const dragK = inout(seg(r, 1200, 3000));
+  const w0 = chromeWindow(ctx, tabs, active, url, 30 * barOpen, marks, null);
+  const b = w0.content;
+  if (step <= 2) {
+    const s = jadwalImport(ctx, b, L, { dragHot: step === 2 && r > 700 && r < 1300, glow: step === 0 ? ease(seg(r, 900, 1300)) * (1 - seg(r, 2200, 2600)) : 0 });
+    const d = s.drag;
+    if (step === 0) { const k = inout(seg(r, 400, 1600)); ptr = [mix(760, d.x + d.w / 2, k), mix(450, d.y + d.h / 2, k)]; }
+    if (step === 1) {
+      ptr = [d.x + d.w / 2, d.y + d.h / 2];
+      // the keys: Ctrl (⌘ on a Mac) + Shift + B, pressed one after another
+      const chip = back(seg(r, 200, 600)) * (1 - seg(r, 2900, 3300));
+      if (chip > 0) {
+        ctx.save(); ctx.translate(310, 200); ctx.scale(chip, chip);
+        rr(ctx, -150, -38, 300, 76, 18, C.deep);
+        const keysTxt = ['Ctrl', 'Shift', 'B'], kw = [52, 60, 34];
+        let kx = -((52 + 60 + 34) + 2 * 24) / 2;
+        keysTxt.forEach((k, i) => {
+          const down = press(t, S[1] + 700 + i * 180, 700);
+          rr(ctx, kx, -24 + down * 3, kw[i], 30, 7, down > .5 ? C.tint : '#fff');
+          ui(ctx, k, kx + kw[i] / 2, -9 + down * 3, { size: 13, weight: 700, align: 'center' });
+          kx += kw[i];
+          if (i < 2) { ui(ctx, '+', kx + 12, -9, { size: 15, weight: 700, color: '#fff', align: 'center' }); kx += 24; }
+        });
+        text(ctx, P.macKeys, 0, 22, { size: 11.5, weight: 500, color: '#CFE1D6', align: 'center', rtl: L.rtl !== false });
+        ctx.restore();
+      }
+    }
+    if (step === 2) {
+      const from = [d.x + d.w / 2, d.y + d.h / 2], to = [w0.endX ? w0.endX + 6 : 300, w0.y + 15];
+      if (dragging) {
+        const gx = mix(from[0], to[0], dragK), gy = mix(from[1], to[1], dragK);
+        // Chrome's drag picture: the link's name with the page icon
+        ctx.globalAlpha = .92;
+        rr(ctx, gx + 8, gy + 10, 80, 24, 6, 'rgba(255,255,255,.95)', 'rgba(0,0,0,.18)');
+        jadwalIcon(ctx, gx + 14, gy + 15, 14);
+        text(ctx, L.brand, gx + 34, gy + 22, { size: 12, weight: 600, align: 'left', rtl: false });
+        ctx.globalAlpha = 1;
+        if (dragK > .85) { ctx.fillStyle = C.accent; ctx.fillRect(to[0] - 4, w0.y + 5, 2.5, 20); }
+        ptr = [gx, gy];
+      } else if (r <= 1100) { const k = inout(seg(r, 0, 700)); ptr = [mix(from[0] + 30, from[0], k), mix(from[1] + 40, from[1], k)]; pr = press(t, S[2] + 950, 300); }
+      else { ptr = [to[0] + 12, to[1] + 4]; pr = click(t, S[2] + 3300); }
+    }
+  } else if (step <= 4) {
+    const menu = step === 3 ? ease(seg(r, 900, 1150)) * (1 - seg(r, 2050, 2200)) : 0;
+    const rowsK = step === 3 ? seg(r, 2200, 3000) : 1;
+    const pg = portalCourses(ctx, b, L, rowsK, menu, step === 3 ? seg(r, 1500, 1650) : 0);
+    if (step === 3) {
+      const it = pg.item, k1 = inout(seg(r, 200, 800)), k2 = inout(seg(r, 1150, 1600));
+      const p1 = [it.x + it.w / 2, it.y + it.h / 2], p2 = pg.pick || p1;
+      ptr = [mix(mix(600, p1[0], k1), p2[0], k2), mix(mix(420, p1[1], k1), p2[1], k2)];
+      pr = click(t, S[3] + 850) || click(t, S[3] + 1900);
+    } else {
+      const m = w0.marks[3], k = inout(seg(r, 200, 800));
+      ptr = [mix(520, m.cx, k), mix(340, m.cy, k)];
+      pr = click(t, S[4] + 1050);
+      // the bookmark is pressed: a short glow on the page, as Jadwal opens
+      const flash = seg(r, 1100, 1400) * (1 - seg(r, 1800, 2400));
+      if (flash > 0) { ctx.fillStyle = `rgba(46,106,78,${.12 * flash})`; ctx.fillRect(b.x, b.y, b.w, b.h); }
+    }
+  } else {
+    jadwalImport(ctx, b, L, {});
+    ctx.fillStyle = 'rgba(246,248,246,.94)'; ctx.fillRect(b.x, b.y + 42, b.w, b.h - 42);
+    doneCheck(ctx, b.x + b.w / 2, b.y + 150, r, L, 420);
+    ptr = [mix(270, 600, inout(seg(r, 0, 900))), mix(110, 470, inout(seg(r, 0, 900)))];
+  }
+  if (ptr) cursor(ctx, ptr[0], ptr[1], pr);
+  ctx.restore();
+  caption(ctx, W, H - 88, t, S, L, P.captions);
+}
+
+// ======================= phones =======================
+const PX = 115, PY = 18, PW = 310, PH = 616, BZ = 9;
+const SW = PW - 2 * BZ, SH = PH - 2 * BZ;
+function phoneBody(ctx, kind) {
+  for (let i = 4; i >= 1; i--) rr(ctx, PX - i * 3, PY - i * 3 + 10, PW + i * 6, PH + i * 6, (kind === 'iphone' ? 52 : 40) + i * 3, 'rgba(23,38,31,.05)');
+  rr(ctx, PX, PY, PW, PH, kind === 'iphone' ? 52 : 40, '#1C1F1E');
+  rr(ctx, PX + 2, PY + 2, PW - 4, PH - 4, kind === 'iphone' ? 50 : 38, null, '#3B403E', 1.5);
+}
+function statusBar(ctx, kind, rtl) {
+  const col = '#000';
+  if (kind === 'iphone') {
+    text(ctx, '9:41', 44, 24, { size: 14, weight: 700, color: col, align: 'center', rtl: false });
+    rr(ctx, SW / 2 - 46, 11, 92, 27, 14, '#000');
+  } else {
+    text(ctx, '9:41', 30, 20, { size: 12.5, weight: 600, color: col, align: 'center', rtl: false });
+    ctx.beginPath(); ctx.arc(SW / 2, 18, 6, 0, Math.PI * 2); ctx.fillStyle = '#000'; ctx.fill();
+  }
+  for (let i = 0; i < 4; i++) rr(ctx, SW - 76 + i * 5, (kind === 'iphone' ? 28 : 24) - (i + 1) * 3, 3.2, (i + 1) * 3, 1, col);
+  rr(ctx, SW - 48, kind === 'iphone' ? 19 : 15, 24, 12, 3.5, null, col, 1.2); rr(ctx, SW - 46, kind === 'iphone' ? 21 : 17, 17, 8, 2, col);
+}
+// A system keyboard rising from the bottom (letters only as grey keys).
+function keyboard(ctx, k, dark = false) {
+  if (k <= 0) return;
+  const h = 230, y = SH - h * k;
+  ctx.fillStyle = dark ? '#2C2C2E' : '#D1D3D9'; ctx.fillRect(0, y, SW, h);
+  for (let row = 0; row < 4; row++) {
+    const n = row === 3 ? 3 : row === 2 ? 9 : 10, kw = (SW - 12) / 10;
+    for (let i = 0; i < n; i++) {
+      const w = row === 3 ? (i === 1 ? kw * 5 : kw * 2) : kw - 5;
+      const x = row === 3 ? [6, 6 + kw * 2 + 4, 6 + kw * 7 + 8][i] : 6 + i * kw + (row === 2 ? kw / 2 : 0);
+      rr(ctx, x, y + 10 + row * 50, w, 40, 6, '#fff');
+    }
+  }
+}
+// The thin «copied» bubble or snackbar.
+function toastPill(ctx, s, k, y, rtl) {
+  if (k <= 0) return;
+  ctx.globalAlpha = k;
+  ctx.font = '600 12.5px "Readex Pro", sans-serif';
+  const w = ctx.measureText(s).width + 36;
+  rr(ctx, SW / 2 - w / 2, y + (1 - k) * 10, w, 32, 16, 'rgba(31,77,56,.96)');
+  text(ctx, s, SW / 2, y + 16 + (1 - k) * 10, { size: 12.5, weight: 600, color: '#fff', align: 'center', rtl });
+  ctx.globalAlpha = 1;
+}
+// A text field with a label (iOS and Android forms).
+function field(ctx, x, y, w, label, value, { rtl, focus = 0, ltrValue = false, small = false, android = false } = {}) {
+  const al = rtl ? 'right' : 'left', X = (v) => (rtl ? x + w - v : x + v);
+  if (android) {
+    rr(ctx, x, y, w, 50, 6, '#fff', focus > .5 ? DEV.ablue : '#79747E', focus > .5 ? 2 : 1);
+    ctx.fillStyle = '#fff'; ctx.font = '400 11px "Readex Pro", sans-serif';
+    const lw = ctx.measureText(label).width + 8;
+    ctx.fillRect(rtl ? x + w - 12 - lw : x + 12, y - 6, lw, 12);
+    text(ctx, label, rtl ? x + w - 16 : x + 16, y, { size: 11, weight: 500, color: focus > .5 ? DEV.ablue : '#49454F', align: al, rtl });
+  } else {
+    rr(ctx, x, y, w, 44, 10, '#fff');
+    if (label) text(ctx, label, X(14), y - 12, { size: 11, weight: 500, color: DEV.gray, align: al, rtl });
+  }
+  ctx.save(); ctx.beginPath(); ctx.rect(x + 8, y, w - 16, android ? 50 : 44); ctx.clip();
+  const vy = y + (android ? 25 : 22);
+  if (ltrValue) text(ctx, value, x + 14, vy, { size: small ? 11.5 : 13, weight: 500, color: C.ink, align: 'left', rtl: false });
+  else text(ctx, value, X(14), vy, { size: 13.5, weight: 500, color: C.ink, align: al, rtl });
+  ctx.restore();
+}
+// The «Paste» bubble that appears on a long press.
+function pasteBubble(ctx, x, y, s, k) {
+  if (k <= 0) return;
+  ctx.globalAlpha = k;
+  ctx.font = '500 12.5px "Readex Pro", sans-serif';
+  const w = ctx.measureText(s).width + 28;
+  rr(ctx, x - w / 2, y - 36, w, 30, 8, '#2C2C2E');
+  ctx.beginPath(); ctx.moveTo(x - 6, y - 6); ctx.lineTo(x + 6, y - 6); ctx.lineTo(x, y); ctx.closePath(); ctx.fill();
+  text(ctx, s, x, y - 21, { size: 12.5, weight: 500, color: '#fff', align: 'center', rtl: true });
+  ctx.globalAlpha = 1;
+}
+const JS_LINK = 'javascript:(function(){function grabTable…';
+
+// ---------- iPhone (Safari) ----------
+function safariBars(ctx, L, url, hot = {}) {
+  // address bar above the toolbar at the bottom (Safari's bottom layout)
+  ctx.fillStyle = 'rgba(249,249,249,.97)'; ctx.fillRect(0, SH - 112, SW, 112);
+  ctx.fillStyle = 'rgba(0,0,0,.08)'; ctx.fillRect(0, SH - 112, SW, 1);
+  rr(ctx, 12, SH - 104, SW - 24, 40, 12, hot.addr ? '#E2E2E7' : '#E9E9EE');
+  text(ctx, url, SW / 2, SH - 84, { size: 12.5, weight: 500, color: '#1C1C1E', align: 'center', rtl: false });
+  // toolbar: back, forward, share, bookmarks, tabs (always left to right, like Safari)
+  const y = SH - 40, xs = [32, 88, SW / 2, SW - 88, SW - 32];
+  ctx.strokeStyle = DEV.blue; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(xs[0] + 4, y - 8); ctx.lineTo(xs[0] - 4, y); ctx.lineTo(xs[0] + 4, y + 8); ctx.stroke();
+  ctx.strokeStyle = '#C7C7CC'; ctx.beginPath(); ctx.moveTo(xs[1] - 4, y - 8); ctx.lineTo(xs[1] + 4, y); ctx.lineTo(xs[1] - 4, y + 8); ctx.stroke();
+  for (const [i, k] of [[2, 'share'], [3, 'book']]) {
+    if (hot[k]) { ctx.beginPath(); ctx.arc(xs[i], y, 18, 0, Math.PI * 2); ctx.fillStyle = 'rgba(10,132,255,.15)'; ctx.fill(); }
+  }
+  ctx.strokeStyle = DEV.blue;
+  // share: a box with an arrow up
+  ctx.beginPath(); ctx.moveTo(xs[2] - 5, y - 3); ctx.lineTo(xs[2] - 8, y - 3); ctx.lineTo(xs[2] - 8, y + 10); ctx.lineTo(xs[2] + 8, y + 10); ctx.lineTo(xs[2] + 8, y - 3); ctx.lineTo(xs[2] + 5, y - 3);
+  ctx.moveTo(xs[2], y + 3); ctx.lineTo(xs[2], y - 12); ctx.moveTo(xs[2] - 4, y - 8); ctx.lineTo(xs[2], y - 12); ctx.lineTo(xs[2] + 4, y - 8); ctx.stroke();
+  // bookmarks: an open book
+  ctx.beginPath(); ctx.moveTo(xs[3], y - 7); ctx.quadraticCurveTo(xs[3] - 6, y - 10, xs[3] - 11, y - 8); ctx.lineTo(xs[3] - 11, y + 8); ctx.quadraticCurveTo(xs[3] - 6, y + 6, xs[3], y + 9);
+  ctx.quadraticCurveTo(xs[3] + 6, y + 6, xs[3] + 11, y + 8); ctx.lineTo(xs[3] + 11, y - 8); ctx.quadraticCurveTo(xs[3] + 6, y - 10, xs[3], y - 7); ctx.lineTo(xs[3], y + 9); ctx.stroke();
+  // tabs
+  ctx.strokeRect(xs[4] - 7, y - 4, 12, 12); ctx.beginPath(); ctx.moveTo(xs[4] - 3, y - 8); ctx.lineTo(xs[4] + 9, y - 8); ctx.lineTo(xs[4] + 9, y + 4); ctx.stroke();
+  rr(ctx, SW / 2 - 62, SH - 9, 124, 5, 3, '#111');
+  return { addr: [SW / 2, SH - 84], share: [xs[2], y], book: [xs[3], y] };
+}
+// A sheet that rises from the bottom; returns its top.
+function sheet(ctx, top) {
+  ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(0, 0, SW, SH);
+  rr(ctx, 0, top, SW, SH - top + 20, 14, DEV.sheet);
+  rr(ctx, SW / 2 - 18, top + 6, 36, 5, 3, '#C7C7CC');
+}
+function iosRow(ctx, y, s, { rtl, hl = 0, icon = 'book', first, last, chevron } = {}) {
+  const X = (v) => (rtl ? SW - v : v), al = rtl ? 'right' : 'left';
+  rr(ctx, 14, y, SW - 28, 42, [first ? 10 : 0, first ? 10 : 0, last ? 10 : 0, last ? 10 : 0], hl > 0 ? `rgba(209,209,214,${hl})` : '#fff');
+  if (hl <= 0 && !last) { ctx.fillStyle = DEV.sep; ctx.fillRect(rtl ? 14 : 52, y + 41.5, SW - 66, 1); }
+  text(ctx, s, X(30), y + 21, { size: 13, weight: 500, color: '#1C1C1E', align: al, rtl });
+  // the icon at the end of the row
+  const ix = X(SW - 36);
+  ctx.strokeStyle = DEV.blue; ctx.lineWidth = 1.6;
+  if (icon === 'book') { ctx.beginPath(); ctx.moveTo(ix, y + 15); ctx.lineTo(ix - 8, y + 13); ctx.lineTo(ix - 8, y + 28); ctx.lineTo(ix, y + 30); ctx.lineTo(ix + 8, y + 28); ctx.lineTo(ix + 8, y + 13); ctx.closePath(); ctx.moveTo(ix, y + 15); ctx.lineTo(ix, y + 30); ctx.stroke(); }
+  if (icon === 'copy') { ctx.strokeRect(ix - 6, y + 14, 10, 12); ctx.strokeRect(ix - 2, y + 18, 10, 12); }
+  if (icon === 'star') { ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rad = i % 2 ? 3.2 : 7.5; ctx.lineTo(ix + rad * Math.cos(a), y + 21 + rad * Math.sin(a)); } ctx.closePath(); ctx.stroke(); }
+  if (icon === 'glasses') { ctx.beginPath(); ctx.arc(ix - 5, y + 23, 4, 0, Math.PI * 2); ctx.moveTo(ix + 9, y + 23); ctx.arc(ix + 5, y + 23, 4, 0, Math.PI * 2); ctx.stroke(); }
+  if (icon === 'folder') { ctx.strokeRect(ix - 9, y + 14, 18, 14); }
+  if (chevron) text(ctx, rtl ? '‹' : '›', X(SW - 26), y + 21, { size: 18, color: '#C7C7CC', align: 'center', rtl: false });
+  return [SW / 2, y + 21];
+}
+function drawIphone(ctx, t, L) {
+  const S = STEPS.iphone, W = BM_PHONE.W, H = BM_PHONE.H, P = L.iphone, rtl = L.rtl !== false;
+  t = ((t % bmLen('iphone')) + bmLen('iphone')) % bmLen('iphone');
+  const step = S.findIndex((s, i) => t >= s && t < S[i + 1]), r = t - S[step];
+  const X = (v) => (rtl ? SW - v : v), al = rtl ? 'right' : 'left';
+  backdrop(ctx, W, H);
+  // view framings, in canvas coordinates (screen point + PX + BZ)
+  const sx = (v) => PX + BZ + v, sy = (v) => PY + BZ + v;
+  const keys = [[0, W / 2, 330, 1]];
+  if (step === 0) keys.push([600, sx(SW / 2), sy(300), 1.9], [2300, W / 2, 330, 1]);
+  if (step === 1) keys.push([S[1], sx(SW / 2), sy(SH - 60), 1.9], [S[1] + 900, W / 2, 330, 1], [S[1] + 2500, sx(SW / 2), sy(120), 1.7], [S[1] + 3400, W / 2, 330, 1]);
+  if (step === 2) keys.push([S[2], sx(SW - 88), sy(SH - 60), 1.9], [S[2] + 900, W / 2, 330, 1], [S[2] + 1100, sx(rtl ? 90 : SW - 90), sy(SH - 80), 1.7], [S[2] + 2200, sx(SW / 2), sy(230), 1.6], [S[2] + 3400, W / 2, 330, 1]);
+  if (step === 3) keys.push([S[3], sx(SW / 2), sy(130), 1.8], [S[3] + 1700, sx(SW / 2), sy(200), 1.8], [S[3] + 3400, W / 2, 330, 1]);
+  if (step === 4) keys.push([S[4] + 100, sx(SW - 88), sy(SH - 60), 1.9], [S[4] + 1100, W / 2, 330, 1], [S[4] + 1700, sx(SW / 2), sy(200), 1.6], [S[4] + 3000, W / 2, 330, 1]);
+  ctx.save();
+  camera(ctx, W, H, keys, t);
+  phoneBody(ctx, 'iphone');
+  ctx.save(); ctx.translate(PX + BZ, PY + BZ);
+  ctx.beginPath(); ctx.roundRect(0, 0, SW, SH, 44); ctx.clip();
+  const page = { x: 0, y: 48, w: SW, h: SH - 160 };
+  let tx = 0, ty = 0, k = 0;
+
+  if (step <= 3) {
+    // Steps 1–4 happen over Jadwal's page
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, SW, SH);
+    const j = jadwalImport(ctx, page, L, { copyHot: step === 0 && r > 1300 && r < 1700, copied: step === 0 && r > 1600, glow: step === 0 ? ease(seg(r, 300, 700)) * (1 - seg(r, 2200, 2600)) : 0 });
+    statusBar(ctx, 'iphone', rtl);
+    const bars = safariBars(ctx, L, P.jadwalUrl, { share: step === 1 && r < 900, book: step === 2 && r < 900 });
+    if (step === 0) {
+      tx = j.copy.x + j.copy.w / 2; ty = j.copy.y + j.copy.h / 2; k = press(t, 1450);
+      toastPill(ctx, L.copied, ease(seg(r, 1600, 1850)) * (1 - seg(r, 2500, 2800)), j.copy.y - 44, rtl);
+    }
+    if (step === 1) {
+      // Share → «Add Bookmark» → Save
+      tx = bars.share[0]; ty = bars.share[1]; k = press(t, S[1] + 500);
+      const up = back(seg(r, 700, 1150)) * (1 - inout(seg(r, 2500, 2800)));
+      if (up > 0) {
+        const top = 200 + (1 - Math.min(1, up)) * (SH - 200);
+        sheet(ctx, top);
+        rr(ctx, 14, top + 22, SW - 28, 54, 10, '#fff');
+        jadwalIcon(ctx, X(30) - (rtl ? 30 : 0), top + 34, 30);
+        text(ctx, L.brand, X(72), top + 42, { size: 13, weight: 600, align: al, rtl });
+        text(ctx, P.jadwalUrl, X(72), top + 60, { size: 11, weight: 400, color: DEV.gray, align: al, rtl: false });
+        const rows = [[P.copy, 'copy'], [P.readingList, 'glasses'], [P.addBookmark, 'book'], [P.addFavorite, 'star']];
+        let hit;
+        rows.forEach(([s, icon], i) => { const p = iosRow(ctx, top + 90 + i * 42, s, { rtl, icon, first: i === 0, last: i === rows.length - 1, hl: i === 2 ? seg(r, 1950, 2050) * (1 - seg(r, 2300, 2400)) : 0 }); if (i === 2) hit = p; });
+        if (r > 1100) { const m = inout(seg(r, 1200, 1800)); tx = mix(bars.share[0], hit[0], m); ty = mix(bars.share[1], hit[1], m); k = press(t, S[1] + 2000); }
+      }
+      // the Add Bookmark screen with «Save»
+      const form = inout(seg(r, 2500, 2900)) * (1 - inout(seg(r, 3400, 3600)));
+      if (form > 0) {
+        const top = 54 + (1 - form) * SH;
+        rr(ctx, 0, top, SW, SH, 14, DEV.sheet);
+        text(ctx, P.addBookmarkTitle, SW / 2, top + 26, { size: 14, weight: 700, align: 'center', rtl });
+        text(ctx, P.cancel, X(SW - 18), top + 26, { size: 13, color: DEV.blue, align: rtl ? 'left' : 'right', rtl });
+        text(ctx, P.save, X(18), top + 26, { size: 13, weight: 700, color: DEV.blue, align: al, rtl });
+        field(ctx, 14, top + 66, SW - 28, '', P.pageName, { rtl });
+        field(ctx, 14, top + 112, SW - 28, '', P.jadwalUrl, { rtl, ltrValue: true });
+        tx = X(30); ty = top + 26; k = press(t, S[1] + 3250);
+      }
+    }
+    if (step === 2) {
+      // Bookmarks → Edit → pick the new bookmark
+      tx = bars.book[0]; ty = bars.book[1]; k = press(t, S[2] + 500);
+      const up = back(seg(r, 700, 1150));
+      if (up > 0) {
+        const top = 120 + (1 - Math.min(1, up)) * (SH - 120);
+        sheet(ctx, top);
+        text(ctx, P.bookmarks, SW / 2, top + 34, { size: 15, weight: 700, align: 'center', rtl });
+        const editing = r > 2150;
+        const rows = [[P.favorites, 'folder'], [P.pageName, 'book']];
+        let hit;
+        rows.forEach(([s, icon], i) => {
+          const y = top + 64 + i * 42;
+          const p = iosRow(ctx, y, s, { rtl, icon, first: i === 0, last: i === rows.length - 1, chevron: editing && i === 1, hl: i === 1 ? seg(r, 3100, 3200) : 0 });
+          if (i === 1) hit = p;
+        });
+        // «Edit» at the bottom end of the sheet, «Done» once editing
+        const ex = X(SW - 28), ey = SH - 36;
+        text(ctx, editing ? P.done : P.edit, ex, ey, { size: 14, weight: editing ? 700 : 500, color: DEV.blue, align: rtl ? 'left' : 'right', rtl });
+        if (r > 1100) {
+          const m1 = inout(seg(r, 1200, 1800)), m2 = inout(seg(r, 2400, 2950));
+          tx = mix(mix(bars.book[0], ex + (rtl ? 18 : -18), m1), hit[0], m2); ty = mix(mix(bars.book[1], ey, m1), hit[1], m2);
+          k = press(t, S[2] + 2000) || press(t, S[2] + 3150);
+        }
+      }
+    }
+    if (step === 3) {
+      // Edit Bookmark: the name becomes «جدول», the copied link is pasted as the address
+      sheet(ctx, 120);
+      rr(ctx, 0, 54, SW, SH, 14, DEV.sheet);
+      text(ctx, P.editBookmark, SW / 2, 82, { size: 14, weight: 700, align: 'center', rtl });
+      text(ctx, '‹ ' + P.bookmarks, X(16), 82, { size: 13, color: DEV.blue, align: al, rtl });
+      const name = r < 700 ? P.pageName : typed(L.brand, seg(r, 900, 1300));
+      field(ctx, 14, 124, SW - 28, P.titleLabel, name || ' ', { rtl });
+      const pasted = r > 2600;
+      field(ctx, 14, 196, SW - 28, P.addressLabel, pasted ? JS_LINK : P.jadwalUrl, { rtl, ltrValue: true, small: pasted });
+      pasteBubble(ctx, SW / 2, 196, P.paste, ease(seg(r, 2000, 2200)) * (1 - seg(r, 2500, 2650)));
+      keyboard(ctx, ease(seg(r, 300, 600)) * (1 - ease(seg(r, 3100, 3400))));
+      const m1 = inout(seg(r, 0, 500)), m2 = inout(seg(r, 1400, 1900)), m3 = inout(seg(r, 2200, 2500));
+      tx = mix(mix(SW / 2, X(60), m1), SW / 2, m2); ty = mix(mix(300, 146, m1), 218, m2);
+      tx = mix(tx, SW / 2, m3); ty = mix(ty, 168, m3);
+      k = press(t, S[3] + 500) || press(t, S[3] + 2000, 400) || press(t, S[3] + 2550);
+      if (r > 3000) { tx = X(SW - 22); ty = 82; k = press(t, S[3] + 3300); }
+      text(ctx, P.done, X(SW - 22), 82, { size: 13, weight: 700, color: DEV.blue, align: rtl ? 'left' : 'right', rtl });
+    }
+  } else if (step === 4) {
+    // On the portal's offered-courses page: the Bookmarks button, then «جدول» in the list.
+    // (Not the address bar: Safari refuses to run a bookmark picked from the address bar's
+    // suggestions, or from the Favorites on a new tab, with "Cannot Run Script".)
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, SW, SH);
+    portalCourses(ctx, page, L, seg(r, 0, 700));
+    statusBar(ctx, 'iphone', rtl);
+    const bars = safariBars(ctx, L, P.portalUrl, { book: r > 700 && r < 1100 });
+    tx = bars.book[0]; ty = bars.book[1]; k = press(t, S[4] + 850);
+    const up = back(seg(r, 1000, 1450)) * (1 - inout(seg(r, 2800, 3100)));
+    if (up > 0) {
+      const top = 120 + (1 - Math.min(1, up)) * (SH - 120);
+      sheet(ctx, top);
+      text(ctx, P.bookmarks, SW / 2, top + 34, { size: 15, weight: 700, align: 'center', rtl });
+      const rows = [[P.favorites, 'folder'], [L.brand, 'book']];
+      let hit;
+      rows.forEach(([s, icon], i) => {
+        const p = iosRow(ctx, top + 64 + i * 42, s, { rtl, icon, first: i === 0, last: i === rows.length - 1, hl: i === 1 ? seg(r, 2350, 2450) * (1 - seg(r, 2700, 2800)) : 0 });
+        if (i === 1) hit = p;
+      });
+      if (r > 1500) { const m = inout(seg(r, 1550, 2250)); tx = mix(bars.book[0], hit[0], m); ty = mix(bars.book[1], hit[1], m); k = press(t, S[4] + 2450); }
+    }
+  } else {
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, SW, SH);
+    jadwalImport(ctx, page, L, {});
+    ctx.fillStyle = 'rgba(246,248,246,.95)'; ctx.fillRect(0, page.y + 40, SW, page.h);
+    statusBar(ctx, 'iphone', rtl);
+    doneCheck(ctx, SW / 2, 190, r, L, SW - 60);
+    safariBars(ctx, L, P.jadwalUrl, {});
+  }
+  touch(ctx, tx, ty, k);
+  ctx.restore(); // screen
+  ctx.restore(); // view
+  caption(ctx, W, 650, t, S, L, P.captions);
+}
+
+// ---------- Android (Chrome) ----------
+function chromeTop(ctx, L, url, hot = {}) {
+  const rtl = L.rtl !== false, X = (v) => (rtl ? SW - v : v);
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 34, SW, 56);
+  rr(ctx, 46, 42, SW - 128, 40, 20, hot.addr ? '#E3E3E3' : DEV.abar);
+  text(ctx, url, rtl ? SW - 64 : 64, 62, { size: 12.5, weight: 500, color: '#1F1F1F', align: rtl ? 'right' : 'left', rtl: false });
+  // home icon at the start, tab count and ⋮ at the end
+  ctx.strokeStyle = '#444746'; ctx.lineWidth = 1.8;
+  const hx = X(23);
+  ctx.beginPath(); ctx.moveTo(hx - 8, 64); ctx.lineTo(hx, 56); ctx.lineTo(hx + 8, 64); ctx.moveTo(hx - 6, 62); ctx.lineTo(hx - 6, 70); ctx.lineTo(hx + 6, 70); ctx.lineTo(hx + 6, 62); ctx.stroke();
+  const cx = X(SW - 60); rr(ctx, cx - 9, 53, 18, 18, 4, null, '#444746', 1.8);
+  text(ctx, '2', cx, 62.5, { size: 10.5, weight: 700, color: '#444746', align: 'center', rtl: false });
+  const mx = X(SW - 24);
+  if (hot.menu) { ctx.beginPath(); ctx.arc(mx, 62, 17, 0, Math.PI * 2); ctx.fillStyle = 'rgba(0,0,0,.1)'; ctx.fill(); }
+  for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.arc(mx, 62 + i * 6, 2, 0, Math.PI * 2); ctx.fillStyle = '#444746'; ctx.fill(); }
+  return { addr: [SW / 2, 62], menu: [mx, 62] };
+}
+function navBar(ctx) { ctx.fillStyle = '#fff'; ctx.fillRect(0, SH - 22, SW, 22); rr(ctx, SW / 2 - 50, SH - 12, 100, 4, 2, '#1F1F1F'); }
+function star(ctx, x, y, R, fill, color = '#444746') {
+  ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rad = i % 2 ? R * .45 : R; ctx.lineTo(x + rad * Math.cos(a), y + rad * Math.sin(a)); } ctx.closePath();
+  if (fill) { ctx.fillStyle = DEV.ablue; ctx.fill(); } else { ctx.strokeStyle = color; ctx.lineWidth = 1.6; ctx.stroke(); }
+}
+function drawAndroid(ctx, t, L) {
+  const S = STEPS.android, W = BM_PHONE.W, H = BM_PHONE.H, P = L.android, rtl = L.rtl !== false;
+  t = ((t % bmLen('android')) + bmLen('android')) % bmLen('android');
+  const step = S.findIndex((s, i) => t >= s && t < S[i + 1]), r = t - S[step];
+  const X = (v) => (rtl ? SW - v : v), al = rtl ? 'right' : 'left';
+  backdrop(ctx, W, H);
+  const sx = (v) => PX + BZ + v, sy = (v) => PY + BZ + v;
+  const keys = [[0, W / 2, 330, 1]];
+  if (step === 0) keys.push([600, sx(SW / 2), sy(340), 1.9], [2300, W / 2, 330, 1]);
+  if (step === 1) keys.push([S[1], sx(X(SW - 60)), sy(110), 1.9], [S[1] + 2300, sx(SW / 2), sy(SH - 60), 1.8], [S[1] + 3300, W / 2, 330, 1]);
+  if (step === 2) keys.push([S[2], sx(SW / 2), sy(SH - 60), 1.8], [S[2] + 900, sx(SW / 2), sy(170), 1.7], [S[2] + 3600, W / 2, 330, 1]);
+  if (step === 3) keys.push([S[3] + 200, sx(SW / 2), sy(90), 1.7], [S[3] + 2600, W / 2, 330, 1]);
+  ctx.save();
+  camera(ctx, W, H, keys, t);
+  phoneBody(ctx, 'android');
+  ctx.save(); ctx.translate(PX + BZ, PY + BZ);
+  ctx.beginPath(); ctx.roundRect(0, 0, SW, SH, 32); ctx.clip();
+  const page = { x: 0, y: 90, w: SW, h: SH - 112 };
+  let tx = 0, ty = 0, k = 0;
+
+  if (step <= 1) {
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, SW, SH);
+    const j = jadwalImport(ctx, page, L, { copyHot: step === 0 && r > 1300 && r < 1700, copied: step === 0 && r > 1600, glow: step === 0 ? ease(seg(r, 300, 700)) * (1 - seg(r, 2200, 2600)) : 0 });
+    statusBar(ctx, 'android', rtl);
+    const top = chromeTop(ctx, L, P.jadwalUrl, { menu: step === 1 && r < 700 });
+    navBar(ctx);
+    if (step === 0) {
+      tx = j.copy.x + j.copy.w / 2; ty = j.copy.y + j.copy.h / 2; k = press(t, 1450);
+      toastPill(ctx, L.copied, ease(seg(r, 1600, 1850)) * (1 - seg(r, 2500, 2800)), SH - 70, rtl);
+    } else {
+      // ⋮ → the menu with its row of icons → ☆
+      tx = top.menu[0]; ty = top.menu[1]; k = press(t, S[1] + 450);
+      const open = ease(seg(r, 600, 850)) * (1 - seg(r, 2000, 2150));
+      const starred = r > 1700;
+      if (open > 0) {
+        const mw = 220, mx = rtl ? 8 : SW - mw - 8, my = 40;
+        ctx.globalAlpha = open;
+        for (let i = 3; i >= 1; i--) rr(ctx, mx - i, my - i + 3, mw + 2 * i, 330 + 2 * i, 12 + i, 'rgba(0,0,0,.04)');
+        rr(ctx, mx, my, mw, 330, 12, '#fff');
+        // icons: forward, star, download, info, reload (in the reading direction)
+        const icons = ['fwd', 'star', 'down', 'info', 'reload'];
+        const ix = (i) => (rtl ? mx + mw - 24 - i * 43 : mx + 24 + i * 43);
+        icons.forEach((ic, i) => {
+          const x = ix(i), y = my + 26;
+          ctx.strokeStyle = '#444746'; ctx.lineWidth = 1.7;
+          if (ic === 'star') { if (seg(r, 1550, 1650) > 0 && r < 1750) { ctx.beginPath(); ctx.arc(x, y, 16, 0, Math.PI * 2); ctx.fillStyle = 'rgba(0,0,0,.08)'; ctx.fill(); } star(ctx, x, y, 8.5, starred); }
+          if (ic === 'fwd') { ctx.beginPath(); const d = rtl ? -1 : 1; ctx.moveTo(x - 7 * d, y); ctx.lineTo(x + 7 * d, y); ctx.moveTo(x + 2 * d, y - 5); ctx.lineTo(x + 7 * d, y); ctx.lineTo(x + 2 * d, y + 5); ctx.stroke(); }
+          if (ic === 'down') { ctx.beginPath(); ctx.moveTo(x, y - 8); ctx.lineTo(x, y + 4); ctx.moveTo(x - 5, y - 1); ctx.lineTo(x, y + 4); ctx.lineTo(x + 5, y - 1); ctx.moveTo(x - 7, y + 8); ctx.lineTo(x + 7, y + 8); ctx.stroke(); }
+          if (ic === 'info') { ctx.beginPath(); ctx.arc(x, y, 8, 0, Math.PI * 2); ctx.moveTo(x, y - 1); ctx.lineTo(x, y + 4); ctx.stroke(); }
+          if (ic === 'reload') { ctx.beginPath(); ctx.arc(x, y, 7, -2.2, 2.5); ctx.stroke(); }
+        });
+        P.menuItems.forEach((s, i) => text(ctx, s, rtl ? mx + mw - 20 : mx + 20, my + 72 + i * 38, { size: 13, weight: 400, color: '#1F1F1F', align: al, rtl }));
+        ctx.globalAlpha = 1;
+        if (r > 850) { const m = inout(seg(r, 900, 1450)); tx = mix(top.menu[0], ix(1), m); ty = mix(top.menu[1], my + 26, m); k = press(t, S[1] + 1600); }
+      }
+      // the snackbar: «Bookmarked · Edit»
+      const bar = ease(seg(r, 2150, 2450));
+      if (bar > 0) {
+        ctx.globalAlpha = bar;
+        rr(ctx, 10, SH - 92 + (1 - bar) * 20, SW - 20, 46, 8, '#303030');
+        text(ctx, P.bookmarked, X(26), SH - 69 + (1 - bar) * 20, { size: 12.5, weight: 500, color: '#fff', align: al, rtl });
+        text(ctx, P.edit, X(SW - 30), SH - 69 + (1 - bar) * 20, { size: 13, weight: 700, color: '#A8C7FA', align: rtl ? 'left' : 'right', rtl });
+        ctx.globalAlpha = 1;
+        tx = mix(tx, X(SW - 50), inout(seg(r, 2500, 3000))); ty = mix(ty, SH - 69, inout(seg(r, 2500, 3000))); k = press(t, S[1] + 3250);
+      }
+    }
+  } else if (step === 2) {
+    // «Edit bookmark»: name → «جدول», URL → paste the copied link, then back
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, SW, SH);
+    statusBar(ctx, 'android', rtl);
+    const d = rtl ? 1 : -1, bx = X(26);
+    ctx.strokeStyle = '#1F1F1F'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(bx - 8 * d, 62); ctx.lineTo(bx + 8 * d, 62); ctx.moveTo(bx + 2 * d, 56); ctx.lineTo(bx + 8 * d, 62); ctx.lineTo(bx + 2 * d, 68); ctx.stroke();
+    text(ctx, P.editTitle, X(58), 62, { size: 17, weight: 500, color: '#1F1F1F', align: al, rtl });
+    const name = r < 900 ? P.pageName : typed(L.brand, seg(r, 1100, 1500));
+    field(ctx, 18, 120, SW - 36, P.nameLabel, name || ' ', { rtl, android: true, focus: r > 500 && r < 1700 ? 1 : 0 });
+    const pasted = r > 2700;
+    field(ctx, 18, 196, SW - 36, P.urlLabel, pasted ? JS_LINK : P.jadwalUrl, { rtl, android: true, ltrValue: true, small: pasted, focus: r > 1900 && r < 3300 ? 1 : 0 });
+    field(ctx, 18, 272, SW - 36, P.folderLabel, P.mobileBookmarks, { rtl, android: true });
+    pasteBubble(ctx, SW / 2, 196, P.paste, ease(seg(r, 2200, 2400)) * (1 - seg(r, 2650, 2800)));
+    keyboard(ctx, ease(seg(r, 600, 900)) * (1 - ease(seg(r, 3200, 3500))));
+    navBar(ctx);
+    const m1 = inout(seg(r, 100, 500)), m2 = inout(seg(r, 1700, 2100)), m3 = inout(seg(r, 3300, 3800));
+    tx = mix(mix(mix(SW / 2, X(80), m1), SW / 2, m2), bx, m3); ty = mix(mix(mix(SH - 70, 145, m1), 221, m2), 62, m3);
+    k = press(t, S[2] + 550) || press(t, S[2] + 2150, 400) || press(t, S[2] + 2700) || press(t, S[2] + 4000);
+  } else if (step === 3) {
+    // On the courses page: type «جدول» in the address bar, pick the bookmark (it has a star)
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, SW, SH);
+    portalCourses(ctx, page, L, seg(r, 0, 700));
+    statusBar(ctx, 'android', rtl);
+    const top = chromeTop(ctx, L, r > 1000 ? typed(L.brand, seg(r, 1300, 1700)) || ' ' : P.portalUrl, { addr: r > 600 && r < 1000 });
+    navBar(ctx);
+    keyboard(ctx, ease(seg(r, 900, 1200)) * (1 - seg(r, 2600, 2800)));
+    tx = top.addr[0]; ty = top.addr[1]; k = press(t, S[3] + 800);
+    const sug = ease(seg(r, 1600, 1850)) * (1 - seg(r, 2600, 2800));
+    if (sug > 0) {
+      ctx.globalAlpha = sug;
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 90, SW, 120);
+      const hl = seg(r, 2250, 2350);
+      if (hl > 0) { ctx.fillStyle = `rgba(0,0,0,${.07 * hl})`; ctx.fillRect(0, 96, SW, 52); }
+      star(ctx, X(26), 122, 8, true);
+      text(ctx, L.brand, X(52), 114, { size: 13.5, weight: 600, color: '#1F1F1F', align: al, rtl });
+      text(ctx, 'javascript:(function(){…', X(52), 133, { size: 11, color: '#5F6368', align: al, rtl: false });
+      ctx.globalAlpha = 1;
+      if (r > 1850) { const m = inout(seg(r, 1900, 2250)); tx = mix(top.addr[0], SW / 2, m); ty = mix(top.addr[1], 122, m); k = press(t, S[3] + 2350); }
+    }
+  } else {
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, SW, SH);
+    jadwalImport(ctx, page, L, {});
+    ctx.fillStyle = 'rgba(246,248,246,.95)'; ctx.fillRect(0, page.y + 40, SW, page.h);
+    statusBar(ctx, 'android', rtl);
+    chromeTop(ctx, L, P.jadwalUrl, {});
+    doneCheck(ctx, SW / 2, 230, r, L, SW - 60);
+    navBar(ctx);
+  }
+  touch(ctx, tx, ty, k);
+  ctx.restore();
+  ctx.restore();
+  caption(ctx, W, 650, t, S, L, P.captions);
+}
+
+export const BM_GUIDES = {
+  pc: { draw: drawPc, W: BM_PC.W, H: BM_PC.H, steps: STEPS.pc, still: bmStill('pc') },
+  iphone: { draw: drawIphone, W: BM_PHONE.W, H: BM_PHONE.H, steps: STEPS.iphone, still: bmStill('iphone') },
+  android: { draw: drawAndroid, W: BM_PHONE.W, H: BM_PHONE.H, steps: STEPS.android, still: bmStill('android') },
+};
+
+// Plays a guide slowly, with steps a student can move through. The whole guide loops at 0.55×
+// speed; picking a step (or previous/next) plays only that step, then waits a moment and plays it
+// again. onStep(i) is called whenever the step on screen changes, so the page can mark it.
+export function playStepGuide(canvas, labels, spec, onStep = () => {}) {
+  const { draw, W, H, steps } = spec;
+  const n = steps.length - 1, LEN = steps[n];
+  const ctx = canvas.getContext('2d');
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let raf = 0, onScreen = true, paused = false, last = 0, shown = -1;
+  let only = null;          // the one step being replayed, or null for the whole guide
+  let clock = 0, prevNow = 0; // guide time in ms (already slowed down)
+  const stepAt = (t) => { for (let i = 0; i < n; i++) if (t < steps[i + 1]) return i; return n - 1; };
+  const paint = () => {
+    draw(ctx, clock, labels);
+    const s = stepAt(clock % LEN);
+    if (s !== shown) { shown = s; onStep(s); }
+  };
+  const frame = (now) => {
+    raf = 0;
+    if (!canvas.isConnected) return;
+    if (now - last < 32) { raf = requestAnimationFrame(frame); return; }
+    const dt = prevNow ? Math.min(100, now - prevNow) : 0;
+    prevNow = now; last = now;
+    if (!paused) {
+      clock += dt * GUIDE_SPEED;
+      if (only !== null) {
+        // one step: play it, hold its last frame for a second, then play it again
+        const a = steps[only], b = steps[only + 1], hold = 1000 * GUIDE_SPEED;
+        if (clock >= b - 1 + hold) clock = a;
+      } else if (clock >= LEN) clock -= LEN;
+    }
+    const keep = clock;
+    if (only !== null) clock = Math.min(clock, steps[only + 1] - 1);
+    paint();
+    clock = keep;
+    if (!still && onScreen && !paused && !document.hidden) raf = requestAnimationFrame(frame);
+  };
+  const wake = () => { prevNow = 0; if (!raf) raf = requestAnimationFrame(frame); };
+  if (still) {
+    // Less motion: show the middle of each step, changed only by the controls.
+    clock = spec.still; paint(); document.fonts?.ready.then(paint);
+  } else {
+    document.fonts?.ready.then(wake);
+    new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; if (onScreen) wake(); }).observe(canvas);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
+    wake();
+  }
+  const go = (i) => {
+    only = Math.max(0, Math.min(n - 1, i)); clock = steps[only]; paused = false;
+    if (still) { clock = Math.round((steps[only] + steps[only + 1]) / 2); paint(); } else wake();
+  };
+  return {
+    toggle() { paused = !paused; wake(); return paused; },
+    goto: go,
+    next() { go((only ?? stepAt(clock % LEN)) + 1); },
+    prev() { go((only ?? stepAt(clock % LEN)) - 1); },
+    all() { only = null; paused = false; clock = 0; wake(); },
+    get step() { return shown; },
+    get single() { return only !== null; },
+    count: n,
+  };
+}

@@ -1,0 +1,178 @@
+// Builds the static site from public/ into dist/ (what Cloudflare Pages serves).
+//   node tools/build.mjs          the real site: code bundled and minified, the search engine obfuscated
+//   node tools/build.mjs --dev    plain source files, for working on the site and recording the guides
+// Also makes: config.json (from site.config.json), bookmarklet.txt (the import bookmark),
+// app.bundle.css (the six style files as one) and sw.js (keeps the site on the device).
+import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, readdirSync, statSync, existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { join, relative, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const SRC = join(ROOT, 'public');
+
+// The six style parts, sent as one file, in this order.
+export const CSS_PARTS = ['app.css', 'app-wide.css', 'app-landing.css', 'app-landing2.css', 'app-landing3.css', 'app-pay.css'];
+// Source files the page never loads: the drawn bookmark guides are only used to record the guide
+// videos (tools/record-guide.mjs, with a --dev build).
+const GUIDE_ONLY = ['guide-bookmark.js', 'guide.js'];
+
+// ---------- settings ----------
+const WALLETS = ['stcpay', 'urpay', 'barq'];
+const BANK_IDS = new Set(['stcpay', 'urpay', 'barq', 'stcbank', 'alrajhi', 'snb', 'alinma', 'riyad', 'sab', 'albilad', 'aljazira', 'anb', 'saib', 'd360', 'other']);
+const str = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
+
+// Donation accounts, checked: a bad IBAN is dropped, and a QR is kept only when its image is in public/banks/.
+export function donationAccounts(cfg, publicDir = SRC) {
+  const list = [];
+  for (const b of Array.isArray(cfg.accounts) ? cfg.accounts : []) {
+    const id = BANK_IDS.has(b.bank) ? b.bank : 'other';
+    const number = String(b.number || '').replace(/\D/g, '');
+    const holder = str(b.holder || cfg.accountName, 80);
+    // STC Pay with only a phone number.
+    if (id === 'stcpay' && !b.iban && /^\d{6,15}$/.test(number)) { list.push({ id, kind: 'stc', number, holder }); continue; }
+    const iban = String(b.iban || '').replace(/\s/g, '').toUpperCase();
+    if (!/^SA\d{22}$/.test(iban)) { console.warn(`site.config.json: account "${b.bank}" skipped (IBAN must be SA + 22 digits)`); continue; }
+    const qr = typeof b.qr === 'string' && /^\/banks\/[\w.-]+\.(png|jpe?g|webp|svg)$/.test(b.qr) && existsSync(join(publicDir, b.qr)) ? b.qr : '';
+    if (b.qr && !qr) console.warn(`site.config.json: QR "${b.qr}" not found in public/banks/, not shown`);
+    list.push({ id, kind: WALLETS.includes(id) ? 'wallet' : 'bank', name: str(b.name, 40), iban, number: /^\d{6,15}$/.test(number) ? number : '', holder, qr });
+  }
+  return list.map((a, i) => ({ ...a, key: a.id + '-' + i }));
+}
+
+export function siteConfig(cfg, publicDir = SRC) {
+  return {
+    term: /^\d{4}-\d$/.test(cfg.term || '') ? cfg.term : 'dev',
+    termStart: /^\d{4}-\d\d-\d\d$/.test(cfg.termStart || '') ? cfg.termStart : '',
+    termWeeks: Number.isInteger(cfg.termWeeks) && cfg.termWeeks > 0 && cfg.termWeeks < 30 ? cfg.termWeeks : 16,
+    portalOrigins: (Array.isArray(cfg.portalOrigins) && cfg.portalOrigins.length ? cfg.portalOrigins : ['https://eduportal.iu.edu.sa']).filter((o) => /^https:\/\/[\w.-]+$/.test(o)),
+    accounts: donationAccounts(cfg, publicDir),
+    whatsapp: String(cfg.whatsapp || '').replace(/\D/g, ''),
+    registration: ['soon', 'open', 'off'].includes(cfg.registration) ? cfg.registration : 'soon',
+  };
+}
+
+// ---------- the import bookmark ----------
+// On the portal's offered-courses page, the bookmark copies the course table (with the hidden time
+// and instructor fields), opens Jadwal and hands the table over with postMessage. Nothing goes in
+// the URL. The site's address is left as __JADWAL_ORIGIN__: the page fills in its own address, so
+// the same build works on jadwal.pages.dev, on a preview address, or on a domain added later.
+export function bookmarklet() {
+  const grab = readFileSync(join(SRC, 'import', 'pagegrab.js'), 'utf8').replace(/^\s*\/\/.*$/gm, '').replace(/export /g, '');
+  const body = `(function(){
+${grab}
+var html = grabTable(document);
+if (!html) { alert('جدول: افتح صفحة "المقررات المطروحة وفق الخطة" أولاً.\\nJadwal: open the offered courses page first.'); return; }
+var O = "__JADWAL_ORIGIN__";
+var payload = { type: 'jadwal-page', version: 2, html: html };
+var w = window.open(O + '/#/import?from=bookmark', '_blank');
+if (!w) { alert('جدول: اسمح بالنوافذ المنبثقة ثم حاول مرة أخرى.\\nJadwal: allow pop-ups and try again.'); return; }
+var sent = false;
+function onMsg(e) {
+  if (e.origin !== O || !e.data || e.data.type !== 'jadwal-ready' || sent) return;
+  sent = true;
+  w.postMessage(payload, O);
+  window.removeEventListener('message', onMsg);
+}
+window.addEventListener('message', onMsg);
+})();`;
+  const min = body.split('\n').map((l) => l.trim()).filter(Boolean).join('\n');
+  // encodeURIComponent leaves the placeholder as it is (letters and _ only). The page puts its address
+  // in encoded too; running the bookmark decodes the whole text once.
+  return 'javascript:' + encodeURIComponent(min);
+}
+
+// ---------- the service worker ----------
+export function serviceWorkerSource({ version, files }) {
+  return `// Made by the build. Keeps the Jadwal site on this device (version ${version}).
+const NAME = 'jadwal-ui-${version}';
+const FILES = ${JSON.stringify(files)};
+self.addEventListener('install', (e) => e.waitUntil(caches.open(NAME).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())));
+self.addEventListener('activate', (e) => e.waitUntil(caches.keys()
+  .then((keys) => Promise.all(keys.filter((k) => k.startsWith('jadwal-ui-') && k !== NAME).map((k) => caches.delete(k))))
+  .then(() => self.clients.claim())));
+self.addEventListener('fetch', (e) => {
+  const u = new URL(e.request.url);
+  // Videos, the worker itself and other sites always go to the network.
+  if (e.request.method !== 'GET' || u.origin !== location.origin || u.pathname === '/sw.js' || /\\.(mp4|webm)$/.test(u.pathname)) return;
+  const key = e.request.mode === 'navigate' ? '/index.html' : u.pathname;
+  e.respondWith(caches.open(NAME).then((c) => c.match(key)).then((hit) => hit || fetch(e.request)));
+});
+`;
+}
+
+const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]));
+
+export async function build({ dev = false, out = join(ROOT, 'dist'), quiet = false } = {}) {
+  const webPath = (file) => '/' + relative(out, file).split(sep).join('/');
+  rmSync(out, { recursive: true, force: true });
+  mkdirSync(out, { recursive: true });
+
+  // Plain files: fonts, icons, donation QR images, guide videos, Cloudflare headers.
+  for (const f of readdirSync(SRC, { withFileTypes: true })) {
+    if (f.isDirectory() ? ['fonts', 'banks'].includes(f.name) : /\.(svg|png|mp4|webm|ico)$|^_headers$/.test(f.name)) cpSync(join(SRC, f.name), join(out, f.name), { recursive: true });
+  }
+
+  const cfg = JSON.parse(readFileSync(join(ROOT, 'site.config.json'), 'utf8'));
+  writeFileSync(join(out, 'config.json'), JSON.stringify(siteConfig(cfg)));
+  writeFileSync(join(out, 'bookmarklet.txt'), bookmarklet());
+
+  const css = CSS_PARTS.map((f) => readFileSync(join(SRC, f), 'utf8')).join('\n');
+  let html = readFileSync(join(SRC, 'index.html'), 'utf8');
+
+  if (dev) {
+    // The source as it is: every module, plus the drawn guides for tools/record-guide.mjs.
+    for (const f of readdirSync(SRC, { withFileTypes: true })) {
+      if (f.isDirectory() ? ['engine', 'import'].includes(f.name) : f.name.endsWith('.js')) cpSync(join(SRC, f.name), join(out, f.name), { recursive: true });
+    }
+    writeFileSync(join(out, 'app.bundle.css'), css);
+  } else {
+    const esbuild = await import('esbuild');
+    // The page code: one file (plus a small part for the legal pages, loaded when opened).
+    await esbuild.build({
+      entryPoints: [join(SRC, 'app.js')], outdir: out, bundle: true, splitting: true, format: 'esm',
+      minify: true, target: 'es2020', chunkNames: 'c-[hash]', legalComments: 'none', sourcemap: false, logLevel: 'warning',
+    });
+    // The search engine: bundled, minified, then obfuscated.
+    const eng = await esbuild.build({
+      entryPoints: [join(SRC, 'engine', 'worker.js')], bundle: true, format: 'iife', minify: true,
+      target: 'es2020', legalComments: 'none', write: false, logLevel: 'warning',
+    });
+    const { default: Obf } = await import('javascript-obfuscator');
+    const code = Obf.obfuscate(eng.outputFiles[0].text, {
+      compact: true, simplify: true, target: 'browser-no-eval',
+      identifierNamesGenerator: 'hexadecimal', renameGlobals: false,
+      // The slower kinds of hiding stay off: the search runs millions of steps on phones. Measured on
+      // the 12 demo majors: hiding the strings (stringArray) made the search 3x slower, so fewer
+      // searches finished in time; renaming alone costs nothing.
+      stringArray: false, splitStrings: false, controlFlowFlattening: false, deadCodeInjection: false, selfDefending: false, debugProtection: false,
+      numbersToExpressions: false, transformObjectKeys: false, unicodeEscapeSequence: false,
+      sourceMap: false, seed: 1448,
+    }).getObfuscatedCode();
+    mkdirSync(join(out, 'engine'), { recursive: true });
+    writeFileSync(join(out, 'engine', 'worker.js'), code);
+    const min = await esbuild.transform(css, { loader: 'css', minify: true, legalComments: 'none' });
+    writeFileSync(join(out, 'app.bundle.css'), min.code);
+    // One script now: the separate module hints and the HTML comments go.
+    html = html.replace(/^\s*<link rel="modulepreload"[^>]*>\n/gm, '').replace(/^\s*<!--[\s\S]*?-->\n/gm, '');
+  }
+  writeFileSync(join(out, 'index.html'), html);
+  for (const m of html.matchAll(/(?:href|src)="\/([^"]+)"/g)) if (!existsSync(join(out, m[1]))) throw new Error('index.html loads a missing file: ' + m[1]);
+
+  // The service worker: every file the site uses (not videos, not the guide drawings), and a
+  // version made from their content, so any change reaches the devices on the next visit.
+  const files = walk(out).filter((f) => !/\.(mp4|webm)$|[\\/]_headers$/.test(f) && !GUIDE_ONLY.some((g) => f.endsWith(sep + g))).sort();
+  const h = createHash('sha1');
+  for (const f of files) h.update(webPath(f) + ':').update(readFileSync(f)).update(';');
+  const version = h.digest('hex').slice(0, 12);
+  writeFileSync(join(out, 'sw.js'), serviceWorkerSource({ version, files: files.map(webPath) }));
+
+  const kb = (f) => (statSync(join(out, f)).size / 1024).toFixed(0) + ' KB';
+  if (!quiet) console.log(`Built the ${dev ? 'dev' : 'real'} site into ${relative(ROOT, out) || out} (version ${version}): app.js ${kb('app.js')}, engine ${kb('engine/worker.js')}, styles ${kb('app.bundle.css')}`);
+  return { version, files: files.map(webPath) };
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  const a = process.argv.slice(2);
+  await build({ dev: a.includes('--dev'), ...(a.includes('--out') ? { out: a[a.indexOf('--out') + 1] } : {}) });
+}

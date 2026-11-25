@@ -1,0 +1,147 @@
+/* Landing, round 2: bolder hero, word-by-word titles, moving strip, scroll story, pointer light. */
+
+/* ---------- Words rise one by one ---------- */
+.l-words .w { display: inline-block; white-space: pre; }
+@media (prefers-reduced-motion: no-preference) {
+  .l-hero .l-words .w { animation: w-rise 700ms cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: calc(120ms + var(--wi) * 90ms); }
+  .l-reveal.l-words .w { opacity: 0; transform: translateY(.45em); filter: blur(4px); transition: opacity 600ms var(--ease-smooth-out), transform 700ms cubic-bezier(0.22, 1, 0.36, 1), filter 600ms; transition-delay: calc(var(--wi) * 70ms); }
+  .l-reveal.l-words.is-in .w { opacity: 1; transform: none; filter: none; }
+}
+@keyframes w-rise { from { opacity: 0; transform: translateY(.5em) rotate(2deg); filter: blur(6px); } }
+.l-reveal.l-words { opacity: 1; transform: none; }
+
+/* ---------- Bolder hero ---------- */
+.l-copy h1 { font-size: clamp(38px, 8.6vw, 64px); line-height: 1.1; letter-spacing: -0.01em; text-wrap: balance; }
+.l-hero { overflow: hidden; }
+.l-spot { position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0; transition: opacity 400ms;
+  background: radial-gradient(420px circle at var(--sx, 50%) var(--sy, 40%), rgba(159,227,189,.18), transparent 70%); }
+.l-hero:hover .l-spot { opacity: 1; }
+.l-hero-visual { position: relative; }
+.l-tags { position: absolute; inset: 0; pointer-events: none; }
+.l-tag { position: absolute; display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 999px; background: #fff; color: var(--ink);
+  font: 600 13.5px var(--font); box-shadow: 0 12px 28px -14px rgba(0,0,0,.55); white-space: nowrap;
+  transition: translate 700ms var(--ease-smooth-out); animation: tag-in 700ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.l-tag-a { top: -14px; inset-inline-end: 8%; translate: calc(var(--hx, 0) * 26px) calc(var(--hy, 0) * 18px); animation-delay: 900ms; }
+.l-tag-b { bottom: 18%; inset-inline-start: -18px; translate: calc(var(--hx, 0) * -34px) calc(var(--hy, 0) * -22px); animation-delay: 1100ms; }
+.l-tag-c { bottom: -12px; inset-inline-end: 14%; translate: calc(var(--hx, 0) * 18px) calc(var(--hy, 0) * -14px); animation-delay: 1300ms; }
+.l-tag-dot { width: 10px; height: 10px; border-radius: 50%; }
+.l-tag-dot.ok { background: var(--green); box-shadow: 0 0 0 4px var(--tint); }
+.l-tag-dot.off { background: #9FE3BD; box-shadow: 0 0 0 4px #E3F5EA; }
+.l-tag-dot.lunch { background: #D8B25A; box-shadow: 0 0 0 4px #F6ECD3; }
+@keyframes tag-in { from { opacity: 0; transform: translateY(10px) scale(.85); } }
+@media (prefers-reduced-motion: no-preference) {
+  .l-tag { animation: tag-in 700ms cubic-bezier(0.34, 1.56, 0.64, 1) both, tag-float 5s ease-in-out 2s 6 alternate; } /* floats for 30 s, then rests */
+  @keyframes tag-float { to { transform: translateY(-6px); } }
+}
+/* Magnetic main button with a sliding arrow. */
+.l-magnet { translate: var(--mx, 0) var(--my, 0); transition: translate 300ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color var(--duration-fast), box-shadow var(--duration-fast); gap: 10px; }
+.l-magnet .l-arrow { width: 18px; height: 18px; transition: transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+.l-magnet:hover .l-arrow { transform: translateX(-5px); }
+[dir="ltr"] .l-magnet .l-arrow { transform: scaleX(-1); }
+[dir="ltr"] .l-magnet:hover .l-arrow { transform: scaleX(-1) translateX(-5px); }
+.l-hero .l-cta .btn.primary:hover { box-shadow: 0 14px 30px -12px rgba(0,0,0,.6); }
+
+/* ---------- Moving strip ---------- */
+.l-marquee { padding-inline: 0 !important; background: var(--green); color: #fff; overflow: hidden; border-block: 1px solid rgba(255,255,255,.08); }
+.mq-track { display: flex; width: max-content; animation: mq 38s linear infinite; }
+.l-marquee:hover .mq-track { animation-play-state: paused; }
+.mq-row { display: flex; }
+.mq-item { display: inline-flex; align-items: center; gap: 14px; padding: 16px 22px; font: 600 16px var(--font); white-space: nowrap; }
+.mq-item i { width: 18px; height: 18px; border-radius: 6px; background: rgba(255,255,255,.18); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.45); }
+.mq-item:nth-child(3n) i { background: #F2C766; box-shadow: none; }
+@keyframes mq { to { transform: translateX(-50%); } }
+[dir="rtl"] .mq-track { animation-name: mq-rtl; }
+@keyframes mq-rtl { to { transform: translateX(50%); } }
+
+/* ---------- Scroll story ---------- */
+.l-story { padding-block: 80px 10px; }
+.l-story > h2 { font: 700 clamp(26px, 5.6vw, 42px)/1.2 var(--display); margin: 0 0 24px; }
+.st-wrap { display: grid; gap: 20px; }
+.st-visual { position: sticky; top: 76px; z-index: 2; }
+.st-card { background: var(--surface); border-radius: 26px; padding: 16px; box-shadow: 0 2px 4px rgba(23,38,31,.05), 0 30px 60px -34px rgba(23,38,31,.45); }
+.st-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.st-count { font-size: 18px; color: var(--green-deep); }
+.st-week { position: relative; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; height: 250px; padding-top: 30px; }
+.st-day { position: relative; border-radius: 0 0 10px 10px; background: repeating-linear-gradient(180deg, #EEF1EF 0 1px, transparent 1px 40px); transition: background-color 600ms var(--ease-smooth-out); }
+.st-day span { position: absolute; top: -26px; inset-inline: 0; text-align: center; font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.st-card[data-stage="3"] .st-day.is-off { background: var(--tint); }
+.st-busy { position: absolute; z-index: 1; top: calc(30px + 62%); height: 16%; inset-inline-start: calc(2 * ((100% - 24px) / 5 + 6px)); width: calc((100% - 24px) / 5);
+  background: repeating-linear-gradient(135deg, #EEF1EF 0 6px, #DCE3DE 6px 9px); border: 1.5px dashed #B9C6BE; border-radius: 8px; opacity: 0; transform: scale(.9); transition: opacity 500ms, transform 500ms var(--ease-smooth-out); }
+.st-card[data-stage="2"] .st-busy { opacity: 1; transform: none; }
+.st-blocks { position: absolute; inset: 30px 0 0 0; }
+.st-b { position: absolute; width: calc((100% - 24px) / 5); inset-inline-start: calc(var(--x) * ((100% - 24px) / 5 + 6px));
+  top: calc(var(--y) * 100%); height: calc(var(--h) * 100% - 3px); border-radius: 7px; font-style: normal;
+  transition: opacity 500ms var(--ease-smooth-out), transform 600ms cubic-bezier(0.34, 1.56, 0.64, 1), filter 500ms, box-shadow 400ms;
+  transition-delay: calc(var(--n) * 18ms); }
+.st-b.c0 { background: #CFE5D7; } .st-b.c1 { background: #EFE3C4; } .st-b.c2 { background: #D8E2EC; }
+.st-b.c3 { background: #F2DCC2; } .st-b.c4 { background: #D2E7EE; } .st-b.c5 { background: #F0D9D0; }
+.st-b span { display: block; padding: 4px 6px; font: 700 11.5px/1.2 var(--font); color: var(--ink); opacity: 0; transition: opacity 400ms 300ms; }
+/* Stage 1: crowded and clashing. */
+.st-noise { opacity: .85; transform: translate(calc((var(--n) - 11) * .4px), 0); box-shadow: inset 0 0 0 1.5px rgba(181,68,42,.45); mix-blend-mode: multiply; }
+.st-final { opacity: .55; transform: translate(4px, -3px) rotate(-1.5deg); mix-blend-mode: multiply; }
+/* Stage 2: wishes remove what does not fit. */
+.st-card[data-stage="2"] .st-noise.st-drop { opacity: 0; transform: scale(.6); filter: blur(3px); }
+.st-card[data-stage="2"] .st-noise:not(.st-drop) { opacity: .45; box-shadow: none; }
+.st-card[data-stage="2"] .st-final { opacity: .8; transform: none; }
+/* Stage 3: only the best week, crisp. */
+.st-card[data-stage="3"] .st-noise { opacity: 0; transform: translateY(-14px) scale(.8); filter: blur(4px); }
+.st-card[data-stage="3"] .st-final { opacity: 1; transform: none; mix-blend-mode: normal; box-shadow: 0 6px 14px -10px rgba(23,38,31,.5); }
+.st-card[data-stage="3"] .st-final span { opacity: 1; }
+.st-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+.st-step { position: relative; background: var(--surface); border-radius: 22px; padding: 22px; box-shadow: var(--shadow); opacity: .45; transform: scale(.97);
+  transition: opacity 500ms var(--ease-smooth-out), transform 500ms var(--ease-smooth-out), box-shadow 500ms; }
+.st-step.is-on { opacity: 1; transform: none; box-shadow: 0 0 0 1.5px var(--green), var(--shadow); }
+.st-step h3 { margin: 6px 0 4px; font-size: 20px; }
+.st-step p { color: var(--ink-2); margin: 0; }
+.st-n { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 11px; background: var(--tint); color: var(--green-deep); font-weight: 700; transition: background-color 400ms, color 400ms; }
+.st-step.is-on .st-n { background: var(--green); color: #fff; }
+
+/* ---------- Pointer light on cards ---------- */
+.l-spot-card { position: relative; isolation: isolate; }
+.l-spot-card::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity 300ms;
+  background: radial-gradient(260px circle at var(--sx, 50%) var(--sy, 50%), rgba(46,106,78,.10), transparent 70%); }
+.l-spot-card:hover::after { opacity: 1; }
+.l-spot-card:hover { box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--green) 40%, transparent), var(--shadow); }
+
+@media (min-width: 1024px) {
+  .l-story { padding-block: 110px 10px; }
+  .st-wrap { grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 56px; align-items: start; }
+  .st-visual { top: 110px; }
+  .st-week { height: 380px; }
+  .st-steps { gap: 0; padding-block: 10vh 30vh; }
+  .st-step { margin-block: 18vh; }
+  .st-step:first-child { margin-top: 0; }
+}
+@media (max-width: 1023px) {
+  .st-visual { top: 70px; }
+  .st-steps { padding-bottom: 20vh; }
+  .st-step { margin-block: 22vh 0; }
+  .st-step:first-child { margin-top: 0; }
+  .l-tag-b { inset-inline-start: 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mq-track { animation: none; flex-wrap: wrap; width: auto; }
+  .mq-row[aria-hidden] { display: none; }
+  .st-b, .st-step, .l-tag, .l-magnet { transition: none !important; animation: none !important; }
+}
+
+/* Space of small week pieces behind the hero (canvas). */
+
+/* Light on the device: the hero's loops stop while the hero is scrolled away, and the moving strip
+   only runs while it can be seen. */
+.l-hero.is-off .arc-run, .l-hero.is-off .l-tag, .l-marquee.is-off .mq-track { animation-play-state: paused; }
+/* Light on the device: the light along the arches runs twice after the page opens, then rests
+   (it animates the line itself, which the browser must redraw every frame). The floating tags and
+   the strip only move (transform), which the graphics card does on its own. */
+.l-arcs .arc-run { animation-iteration-count: 2; }
+.l-tag, .mq-track { will-change: transform; }
+/* Light on the device: the live week. Each class block gets its own layer so its move and fade run
+   on the graphics card, and the "best schedule" glow only fades (no gradient redrawn every frame). */
+.l-demo.is-live .l-blk { will-change: transform, opacity; }
+.l-demo::after { background: conic-gradient(from 200deg, transparent 0 55%, #9FE3BD 75%, #F2C766 88%, transparent 100%); will-change: opacity; }
+.l-demo.is-swapping::after { animation: demo-glow-fade 1.2s var(--ease-smooth-out); }
+@keyframes demo-glow-fade { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; } }
+/* The class blocks never slide through layout (top/height); they fade out, move, and drop back in. */
+.l-demo .l-blk { transition-property: opacity, transform; }
+/* The floating tags bob a few times, then rest. */
+.l-tag { animation-iteration-count: 1, 6; }

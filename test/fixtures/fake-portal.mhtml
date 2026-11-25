@@ -1,0 +1,1224 @@
+From: <Saved by Blink>
+Snapshot-Content-Location: https://eduportal.iu.edu.sa/iu/ui/student/offeredCourses/index/offeredCoursesIndex.faces
+Subject: =?utf-8?Q?test?=
+MIME-Version: 1.0
+Content-Type: multipart/related;
+	type="text/html";
+	boundary="----MultipartBoundary--TEST----"
+
+------MultipartBoundary--TEST----
+Content-Type: text/html
+Content-ID: <frame-TEST@mhtml.blink>
+Content-Transfer-Encoding: quoted-printable
+Content-Location: https://eduportal.iu.edu.sa/iu/ui/student/offeredCourses/index/offeredCoursesIndex.faces
+
+<!DOCTYPE html>
+<html dir=3D"rtl" lang=3D"ar"><head><meta charset=3D"utf-8"><title>FAKE por=
+tal page (test only)</title></head>
+<body>
+<p>=D8=B7=D8=A7=D9=84=D8=A8 =D8=AA=D8=AC=D8=B1=D9=8A=D8=A8=D9=8A =E2=80=94 =
+=D8=B1=D9=82=D9=85 =D8=A7=D9=84=D8=B7=D8=A7=D9=84=D8=A8 000000000 =E2=80=94=
+ =D8=B1=D9=82=D9=85 =D8=A7=D9=84=D8=AC=D9=88=D8=A7=D9=84 0000000000</p>
+<form id=3D"myForm" name=3D"myForm" method=3D"post" action=3D"/iu/ui/studen=
+t/offeredCourses/index/offeredCoursesIndex.faces">
+<table border=3D"1" id=3D"myForm:offeredCoursesTable" width=3D"100%">
+<thead><tr><th></th><th></th><th></th><th></th><th></th><th></th><th></th><=
+/tr></thead>
+<tbody>
+<tr class=3D"ROW1">
+<td data-th=3D"">=D8=B9=D9=84=D9=85 1101</td>
+<td data-th=3D"">=D9=85=D9=82=D8=AF=D9=85=D8=A9 =D9=81=D9=8A =D8=A7=D9=84=
+=D8=A8=D8=B1=D9=85=D8=AC=D8=A9</td>
+<td data-th=3D"">1300</td>
+<td data-th=3D"">=D9=86=D8=B8=D8=B1=D9=8A</td>
+<td data-th=3D"">3</td>
+<td data-th=3D""><span style=3D"color:">=D9=85=D9=81=D8=AA=D9=88=D8=AD=D8=
+=A9</span></td>
+<td data-th=3D""><a href=3D"#" onclick=3D"javascript:showToolTip(event,'0')=
+;return false;">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B5=D9=8A=D9=84<input id=
+=3D"myForm:offeredCoursesTable:0:instructor" name=3D"myForm:offeredCoursesT=
+able:0:instructor" type=3D"hidden" value=3D"=D9=8A=D9=88=D8=B3=D9=81 =D8=B9=
+=D9=84=D9=8A"/><input id=3D"myForm:offeredCoursesTable:0:section" name=3D"m=
+yForm:offeredCoursesTable:0:section" type=3D"hidden" value=3D"3@t=D9=A0=D9=
+=A8:=D9=A0=D9=A0 =D8=B5 - =D9=A0=D9=A8:=D9=A5=D9=A0 =D8=B5@r300@n2@t=D9=A1=
+=D9=A0:=D9=A0=D9=A0 =D8=B5 - =D9=A1=D9=A0:=D9=A5=D9=A0 =D8=B5@r396"/><input=
+ id=3D"myForm:offeredCoursesTable:0:examPeriod" name=3D"myForm:offeredCours=
+esTable:0:examPeriod" type=3D"hidden" value=3D""/></a></td>
+</tr>
+<tr class=3D"ROW2">
+<td data-th=3D"">=D8=B9=D9=84=D9=85 1101</td>
+<td data-th=3D"">=D9=85=D9=82=D8=AF=D9=85=D8=A9 =D9=81=D9=8A =D8=A7=D9=84=
+=D8=A8=D8=B1=D9=85=D8=AC=D8=A9</td>
+<td data-th=3D"">1301</td>
+<td data-th=3D"">=D8=B9=D9=85=D9=84=D9=8A</td>
+<td data-th=3D""></td>
+<td data-th=3D""><span style=3D"color:">=D9=85=D8=BA=D9=84=D9=82=D8=A9</spa=
+n></td>
+<td data-th=3D""><a href=3D"#" onclick=3D"javascript:showToolTip(event,'1')=
+;return false;">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B5=D9=8A=D9=84<input id=
+=3D"myForm:offeredCoursesTable:1:instructor" name=3D"myForm:offeredCoursesT=
+able:1:instructor" type=3D"hidden" value=3D"=D8=A3=D8=AD=D9=85=D8=AF =D8=B3=
+=D8=A7=D9=84=D9=85"/><input id=3D"myForm:offeredCoursesTable:1:section" nam=
+e=3D"myForm:offeredCoursesTable:1:section" type=3D"hidden" value=3D"5@t08:0=
+0 =D8=B5 - 09:50 =D8=B5@rLAB1"/><input id=3D"myForm:offeredCoursesTable:1:e=
+xamPeriod" name=3D"myForm:offeredCoursesTable:1:examPeriod" type=3D"hidden"=
+ value=3D""/></a></td>
+</tr>
+<tr class=3D"ROW1">
+<td data-th=3D"">=D8=B9=D9=84=D9=85 1101</td>
+<td data-th=3D"">=D9=85=D9=82=D8=AF=D9=85=D8=A9 =D9=81=D9=8A =D8=A7=D9=84=
+=D8=A8=D8=B1=D9=85=D8=AC=D8=A9</td>
+<td data-th=3D"">1302</td>
+<td data-th=3D"">=D9=86=D8=B8=D8=B1=D9=8A</td>
+<td data-th=3D"">3</td>
+<td data-th=3D""><span style=3D"color:">=D9=85=D9=81=D8=AA=D9=88=D8=AD=D8=
+=A9</span></td>
+<td data-th=3D""><a href=3D"#" onclick=3D"javascript:showToolTip(event,'2')=
+;return false;">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B5=D9=8A=D9=84<input id=
+=3D"myForm:offeredCoursesTable:2:instructor" name=3D"myForm:offeredCoursesT=
+able:2:instructor" type=3D"hidden" value=3D"=D8=A3=D8=AD=D9=85=D8=AF =D8=B3=
+=D8=A7=D9=84=D9=85"/><input id=3D"myForm:offeredCoursesTable:2:section" nam=
+e=3D"myForm:offeredCoursesTable:2:section" type=3D"hidden" value=3D"3@t=D9=
+=A1=D9=A1:=D9=A0=D9=A0 =D8=B5 - =D9=A1=D9=A1:=D9=A5=D9=A0 =D8=B5@r284@n1@t=
+=D9=A0=D9=A9:=D9=A0=D9=A0 =D8=B5 - =D9=A0=D9=A9:=D9=A5=D9=A0 =D8=B5@r344"/>=
+<input id=3D"myForm:offeredCoursesTable:2:examPeriod" name=3D"myForm:offere=
+dCoursesTable:2:examPeriod" type=3D"hidden" value=3D""/></a></td>
+</tr>
+<tr class=3D"ROW2">
+<td data-th=3D"">=D8=B9=D9=84=D9=85 1101</td>
+<td data-th=3D"">=D9=85=D9=82=D8=AF=D9=85=D8=A9 =D9=81=D9=8A =D8=A7=D9=84=
+=D8=A8=D8=B1=D9=85=D8=AC=D8=A9</td>
+<td data-th=3D"">1303</td>
+<td data-th=3D"">=D8=B9=D9=85=D9=84=D9=8A</td>
+<td data-th=3D""></td>
+<td data-th=3D""><span style=3D"color:">=D9=85=D8=BA=D9=84=D9=82=D8=A9</spa=
+n></td>
+<td data-th=3D""><a href=3D"#" onclick=3D"javascript:showToolTip(event,'3')=
+;return false;">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B5=D9=8A=D9=84<input id=
+=3D"myForm:offeredCoursesTable:3:instructor" name=3D"myForm:offeredCoursesT=
+able:3:instructor" type=3D"hidden" value=3D"=D8=B9=D8=A8=D8=AF=D8=A7=D9=84=
+=D9=84=D9=87 =D8=B3=D8=B9=D9=8A=D8=AF"/><input id=3D"myForm:offeredCoursesT=
+able:3:section" name=3D"myForm:offeredCoursesTable:3:section" type=3D"hidde=
+n" value=3D"5@t08:00 =D8=B5 - 09:50 =D8=B5@rLAB4"/><input id=3D"myForm:offe=
+redCoursesTable:3:examPeriod" name=3D"myForm:offeredCoursesTable:3:examPeri=
+od" type=3D"hidden" value=3D""/></a></td>
+</tr>
+<tr class=3D"ROW1">
+<td data-th=3D"">=D8=B9=D9=84=D9=85 1101</td>
+<td data-th=3D"">=D9=85=D9=82=D8=AF=D9=85=D8=A9 =D9=81=D9=8A =D8=A7=D9=84=
+=D8=A8=D8=B1=D9=85=D8=AC=D8=A9</td>
+<td data-th=3D"">1304</td>
+<td data-th=3D"">=D9=86=D8=B8=D8=B1=D9=8A</td>
+<td data-th=3D"">3</td>
+<td data-th=3D""><span style=3D"color:">=D9=85=D9=81=D8=AA=D9=88=D8=AD=D8=
+=A9</span></td>
+<td data-th=3D""><a href=3D"#" onclick=3D"javascript:showToolTip(event,'4')=
+;return false;">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B5=D9=8A=D9=84<input id=
+=3D"myForm:offeredCoursesTable:4:instructor" name=3D"myForm:offeredCoursesT=
+able:4:instructor" type=3D"hidden" value=3D"=D9=8A=D9=88=D8=B3=D9=81 =D8=B9=
+=D9=84=D9=8A"/><input id=3D"myForm:offeredCoursesTable:4:section" name=3D"m=
+yForm:offeredCoursesTable:4:section" type=3D"hidden" value=3D"2 4@t=D9=A0=
+=D9=A4:=D9=A0=D9=A0 =D9=85 - =D9=A0=D9=A4:=D9=A5=D9=A0 =D9=85@r104"/><input=
+ id=3D"myForm:offeredCoursesTable:4:examPeriod" name=3D"myForm:offeredCours=
+esTable:4:examPeriod" type=3D"hidden" value=3D""/></a></td>
+</tr>
+<tr class=3D"ROW2">
+<td data-th=3D"">=D8=B9=D9=84=D9=85 1101</td>
+<td data-th=3D"">=D9=85=D9=82=D8=AF=D9=85=D8=A9 =D9=81=D9=8A =D8=A7=D9=84=
+=D8=A8=D8=B1=D9=85=D8=AC=D8=A9</td>
+<td data-th=3D"">1305</td>
+<td data-th=3D"">=D8=B9=D9=85=D9=84=D9=8A</td>
+<td data-th=3D""></td>
+<td data-th=3D""><span style=3D"color:">=D9=85=D9=81=D8=AA=D9=88=D8=AD=D8=
+=A9</span></td>
+<td data-th=3D""><a href=3D"#" onclick=3D"javascript:showToolTip(event,'5')=
+;return false;">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B5=D9=8A=D9=84<input id=
+=3D"myForm:offeredCoursesTable:5:instructor" name=3D"myForm:offeredCoursesT=
+able:5:instructor" type=3D"hidden" value=3D"=D8=B9=D8=A8=D8=AF=D8=A7=D9=84=
+=D9=84=D9=87 =D8=B3=D8=B9=D9=8A=D8=AF"/><input id=3D"myForm:offeredCoursesT=
+able:5:section" name=3D"myForm:offeredCoursesTable:5:section" type=3D"hidde=
+n" value=3D"4@t08:00 =D8=B5 - 09:50 =D8=B5@rLAB0"/><input id=3D"myForm:offe=
+redCoursesTable:5:examPeriod" name=3D"myForm:offeredCoursesTable:5:examPeri=
+od" type=3D"hidden" value=3D""/></a></td>
+</tr>
+<tr class=3D"ROW1">
+<td data-th=3D"">=D8=B9=D9=84=D9=85 1101</td>
+<td data-th=3D"">=D9=85=D9=82=D8=AF=D9=85=D8=A9 =D9=81=D9=8A =D8=A7=D9=84=
+=D8=A8=D8=B1=D9=85=D8=AC=D8=A9</td>
+<td data-th=3D"">1306</td>
+<td data-th=3D"">=D9=86=D8=B8=D8=B1=D9=8A</td>
+<td data-th=3D"">3</td>
+<td data-th=3D""><span style=3D"color:">=D9=85=D9=81=D8=AA=D9=88=D8=AD=D8=
+=A9</span></td>
+<td data-th=3D""><a href=3D"#" onclick=3D"javascript:showToolTip(event,'6')=
+;return false;">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B5=D9=8A=D9=84<input id=
+=3D"myForm:offeredCoursesTable:6:instructor" name=3D"myForm:offeredCoursesT=
+able:6:instructor" type=3D"hidden" value=3D"=D9=8A=D9=88=D8=B3=D9=81 =D8=B9=
+=D9=84=D9=8A"/><input id=3D"myForm:offeredCoursesTable:6:section" name=3D"m=
+yForm:offeredCoursesTable:6:section" type=3D"hidden" value=3D"2 4@t=D9=A0=
+=D9=A9:=D9=A0=D9=A0 =D8=B5 - =D9=A0=D9=A9:=D9=A5=D9=A0 =D8=B5@r388"/><input=
+ id=3D"myForm:offeredCoursesTable:6:examPeriod" name=3D"myForm:offeredCours=
+esTable:6:examPeriod" type=3D"hidden" value=3D""/></a></td>
+</tr>
+<tr class=3D"ROW2">
+<td data-th=3D"">=D8=B9=D9=84=D9=85 1101</td>
+<td data-th=3D"">=D9=85=D9=82=D8=AF=D9=85=D8=A9 =D9=81=D9=8A =D8=A7=D9=84=
+=D8=A8=D8=B1=D9=85=D8=AC=D8=A9</td>
+<td data-th=3D"">1307</td>
+<td data-th=3D"">=D8=B9=D9=85=D9=84=D9=8A</td>
+<td data-th=3D""></td>
+<td data-th=3D""><span style=3D"color:">=D9=85=D8=BA=D9=84=D9=82=D8=A9</spa=
+n></td>
+<td data-th=3D""><a href=3D"#" onclick=3D"javascript:showToolTip(event,'7')=
+;return false;">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B5=D9=8A=D9=84<input id=
+=3D"myForm:offeredCoursesTable:7:instructor" name=3D"myForm:offeredCoursesT=
+able:7:instructor" type=3D"hidden" value=3D"=D8=B9=D8=A8=D8=AF=D8=A7=D9=84=
+=D9=84=D9=87 =D8=B3=D8=B9=D9=8A=D8=AF"/><input id=3D"myForm:offeredCoursesT=
+able:7:section" name=3D"myForm:offeredCoursesTable:7:section" type=3D"hidde=
+n" value=3D"4@t08:00 =D8=B5 - 09:50 =D8=B5@rLAB7"/><input id=3D"myForm:offe=
+redCoursesTable:7:examPeriod" name=3D"myForm:offeredCoursesTable:7:examPeri=
+od" type=3D"hidden" value=3D""/></a></td>
+</tr>
+<tr class=3D"ROW1">
+<td data-th=3D"">=D8=B9=D9=84=D9=85 1101</td>
+<td data-th=3D"">=D9=85=D9=82=D8=AF=D9=85=D8=A9 =D9=81=D9=8A =D8=A7=D9=84=
+=D8=A8=D8=B1=D9=85=D8=AC=D8=A9</td>
+<td data-th=3D"">1308</td>
+<td data-th=3D"">=D9=86=D8=B8=D8=B1=D9=8A</td>
+<td data-th=3D"">3</td>
+<td data-th=3D""><span style=3D"color:">=D9=85=D8=BA=D9=84=D9=82=D8=A9</spa=
+n></td>
+<td data-th=3D""><a href=3D"#" onclick=3D"javascript:showToolTip(event,'8')=
+;return false;">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B5=D9=8A=D9=84<input id=
+=3D"myForm:offeredCoursesTable:8:instructor" name=3D"myForm:offeredCoursesT=
+able:8:instructor" type=3D"hidden" value=3D"=D8=A3=D8=AD=D9=85=D8=AF =D8=B3=
+=D8=A7=D9=84=D9=85"/><input id=3D"myForm:offeredCoursesTable:8:section" nam=
+e=3D"myForm:offeredCoursesTable:8:section" type=3D"hidden" value=3D"2 4@t=
+=D9=A0=D9=A2:=D9=A0=D9=A0 =D9=85 - =D9=A0=D9=A2:=D9=A5=D9=A0 =D9=85@r392"/>=
+<input id=3D"myForm:offeredCoursesTable:8:examPeriod" name=3D"myForm:offere=
+dCoursesTable:8:examPeriod" type=3D"hidden" value=3D""/></a></td>
+</tr>
+<tr class=3D"ROW2">
+<td data-th=3D"">=D8=B9=D9=84=D9=85 1101</td>
+<td data-th=3D"">=D9=85=D9=82=D8=AF=D9=85=D8=A9 =D9=81=D9=8A =D8=A7=D9=84=
+=D8=A8=D8=B1=D9=85=D8=AC=D8=A9</td>
+<td data-th=3D"">1309</td>
+<td data-th=3D"">=D8=B9=D9=85=D9=84=D9=8A</td>
+<td data-th=3D""></td>
+<td data-th=3D""><span style=3D"color:">=D9=85=D9=81=D8=AA=D9=88=D8=AD=D8=
+=A9</span></td>
+<td data-th=3D""><a href=3D"#" onclick=3D"javascript:showToolTip(event,'9')=
+;return false;">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B5=D9=8A=D9=84<input id=
+=3D"myForm:offeredCoursesTable:9:instructor" name=3D"myForm:offeredCoursesT=
+able:9:instructor" type=3D"hidden" value=3D"=D9=8A=D9=88=D8=B3=D9=81 =D8=B9=
+=D9=84=D9=8A"/><input id=3D"myForm:offeredCoursesTable:9:section" name=3D"m=
+yForm:offeredCoursesTable:9:section" type=3D"hidden" value=3D"3@t08:00 =D8=
+=B5 - 09:50 =D8=B5@rLAB5"/><input id=3D"myForm:offeredCoursesTable:9:examPe=
+riod" name=3D"myForm:offeredCoursesTable:9:examPeriod" type=3D"hidden" valu=
+e=3D""/></a></td>
+</tr>
+<tr class=3D"ROW1">
+<td data-th=3D"">=D8=B9=D9=84=D9=85 1101</td>
+<td data-th=3D"">=D9=85=D9=82=D8=AF=D9=85=D8=A9 =D9=81=D9=8A =D8=A7=D9=84=
+=D8=A8=D8=B1=D9=85=D8=AC=D8=A9</td>
+<td data-th=3D"">1310</td>
+<td data-th=3D"">=D9=86=D8=B8=D8=B1=D9=8A</td>
+<td data-th=3D"">3</td>
+<td data-th=3D""><span style=3D"color:">=D9=85=D8=BA=D9=84=D9=82=D8=A9</spa=
+n></td>
+<td data-th=3D""><a href=3D"#" onclick=3D"javascript:showToolTip(event,'10'=
+);return false;">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B5=D9=8A=D9=84<input id=
+=3D"myForm:offeredCoursesTable:10:instructor" name=3D"myForm:offeredCourses=
+Table:10:instructor" type=3D"hidden" value=3D"=D8=A3=D8=AD=D9=85=D8=AF =D8=
+=B3=D8=A7=D9=84=D9=85"/><input id=3D"myForm:offeredCoursesTable:10:section"=
+ name=3D"myForm:offeredCoursesTable:10:section" type=3D"hidden" value=3D"3@=
+t=D9=A0=D9=A1:=D9=A0=D9=A0 =D9=85 - =D9=A0=D9=A1:=D9=A5=D9=A0 =D9=85@r396@n=
+5@t=D9=A1=D9=A0:=D9=A0=D9=A0 =D8=B5 - =D9=A1=D9=A0:=D9=A5=D9=A0 =D8=B5@r256=
+"/><input id=3D"myForm:offeredCoursesTable:10:examPeriod" name=3D"myForm:of=
+feredCoursesTable:10:examPeriod" type=3D"hidden" value=3D""/></a></td>
+</tr>
+<tr class=3D"ROW2">
+<td data-th=3D"">=D8=B9=D9=84=D9=85 1101</td>
+<td data-th=3D"">=D9=85=D9=82=D8=AF=D9=85=D8=A9 =D9=81=D9=8A =D8=A7=D9=84=
+=D8=A8=D8=B1=D9=85=D8=AC=D8=A9</td>
+<td data-th=3D"">1311</td>
+<td data-th=3D"">=D8=B9=D9=85=D9=84=D9=8A</td>
+<td data-th=3D""></td>
+<td data-th=3D""><span style=3D"color:">=D9=85=D9=81=D8=AA=D9=88=D8=AD=D8=
+=A9</span></td>
+<td data-th=3D""><a href=3D"#" onclick=3D"javascript:showToolTip(event,'11'=
+);return false;">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B5=D9=8A=D9=84<input id=
+=3D"myForm:offeredCoursesTable:11:instructor" name=3D"myForm:offeredCourses=
+Table:11:instructor" type=3D"hidden" value=3D"=D8=B9=D8=A8=D8=AF=D8=A7=D9=
+=84=D9=84=D9=87 =D8=B3=D8=B9=D9=8A=D8=AF"/><input id=3D"myForm:offeredCours=
+esTable:11:section" name=3D"myForm:offeredCoursesTable:11:section" type=3D"=
+hidden" value=3D"3@t08:00 =D8=B5 - 09:50 =D8=B5@rLAB3"/><input id=3D"myForm=
+:offeredCoursesTable:11:examPeriod" name=3D"myForm:offeredCoursesTable:11:e=
+xamPeriod" type=3D"hidden" value=3D""/></a></td>
+</tr>
+<tr class=3D"ROW1">
+<td data-th=3D"">=D8=B9=D9=84=D9=85 1203</td>
+<td data-th=3D"">=D9=87=D9=8A=D8=A7=D9=83=D9=84 =D8=A7=D9=84=D8=A8=D9=8A=D8=
+=A7=D9=86=D8=A7=D8=AA</td>
+<td data-th=3D"">1312</td>
+<td data-th=3D"">=D9=86=D8=B8=D8=B1=D9=8A</td>
+<td data-th=3D"">3</td>
+<td data-th=3D""><span style=3D"color:">=D9=85=D9=81=D8=AA=D9=88=D8=AD=D8=
+=A9</span></td>
+<td data-th=3D""><a href=3D"#" onclick=3D"javascript:showToolTip(event,'12'=
+);return false;">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B5=D9=8A=D9=84<input id=
+=3D"myForm:offeredCoursesTable:12:instructor" name=3D"myForm:offeredCourses=
+Table:12:instructor" type=3D"hidden" value=3D"=D8=A3=D8=AD=D9=85=D8=AF =D8=
+=B3=D8=A7=D9=84=D9=85"/><input id=3D"myForm:offeredCoursesTable:12:section"=
+ name=3D"myForm:offeredCoursesTable:12:section" type=3D"hidden" value=3D"2 =
+4@t=D9=A1=D9=A0:=D9=A0=D9=A0 =D8=B5 - =D9=A1=D9=A0:=D9=A5=D9=A0 =D8=B5@r196=
+"/><input id=3D"myForm:offeredCoursesTable:12:examPeriod" name=3D"myForm:of=
+feredCoursesTable:12:examPeriod" type=3D"hidden" value=3D""/></a></td>
+</tr>
+<tr class=3D"ROW2">
+<td data-th=3D"">=D8=B9=D9=84=D9=85 1203</td>
+<td data-th=3D"">=D9=87=D9=8A=D8=A7=D9=83=D9=84 =D8=A7=D9=84=D8=A8=D9=8A=D8=
+=A7=D9=86=D8=A7=D8=AA</td>
+<td data-th=3D"">1313</td>
+<td data-th=3D"">=D8=B9=D9=85=D9=84=D9=8A</td>
+<td data-th=3D""></td>
+<td data-th=3D""><span style=3D"color:">=D9=85=D9=81=D8=AA=D9=88=D8=AD=D8=
+=A9</span></td>
+<td data-th=3D""><a href=3D"#" onclick=3D"javascript:showToolTip(event,'13'=
+);return false;">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B5=D9=8A=D9=84<input id=
+=3D"myForm:offeredCoursesTable:13:instructor" name=3D"myForm:offeredCourses=
+Table:13:instructor" type=3D"hidden" value=3D"=D9=8A=D9=88=D8=B3=D9=81 =D8=
+=B9=D9=84=D9=8A"/><input id=3D"myForm:offeredCoursesTable:13:section" name=
+=3D"myForm:offeredCoursesTable:13:section" type=3D"hidden" value=3D"4@t08:0=
+0 =D8=B5 - 09:50 =D8=B5@rLAB8"/><input id=3D"myForm:offeredCoursesTable:13:=
+examPeriod" name=3D"myForm:offeredCoursesTable:13:examPeriod" type=3D"hidde=
+n" value=3D""/></a></td>
+</tr>
+<tr class=3D"ROW1">
+<td data-th=3D"">=D8=B9=D9=84=D9=85 1203</td>
+<td data-th=3D"">=D9=87=D9=8A=D8=A7=D9=83=D9=84 =D8=A7=D9=84=D8=A8=D9=8A=D8=
+=A7=D9=86=D8=A7=D8=AA</td>
+<td data-th=3D"">1314</td>
+<td data-th=3D"">=D9=86=D8=B8=D8=B1=D9=8A</td>
+<td data-th=3D"">3</td>
+<td data-th=3D""><span style=3D"color:">=D9=85=D9=81=D8=AA=D9=88=D8=AD=D8=
+=A9</span></td>
+<td data-th=3D""><a href=3D"#" onclick=3D"javascript:showToolTip(event,'14'=
+);return false;">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B5=D9=8A=D9=84<input id=
+=3D"myForm:offeredCoursesTable:14:instructor" name=3D"myForm:offeredCourses=
+Table:14:instructor" type=3D"hidden" value=3D"=D9=8A=D9=88=D8=B3=D9=81 =D8=
+=B9=D9=84=D9=8A"/><input id=3D"myForm:offeredCoursesTable:14:section" name=
+=3D"myForm:offeredCoursesTable:14:section" type=3D"hidden" value=3D"1@t=D9=
+=A0=D9=A9:=D9=A0=D9=A0 =D8=B5 - =D9=A0=D9=A9:=D9=A5=D9=A0 =D8=B5@r180@n4@t=
+=D9=A0=D9=A3:=D9=A0=D9=A0 =D9=85 - =D9=A0=D9=A3:=D9=A5=D9=A0 =D9=85@r148"/>=
+<input id=3D"myForm:offeredCoursesTable:14:examPeriod" name=3D"myForm:offer=
+edCoursesTable:14:examPeriod" type=3D"hidden" value=3D""/></a></td>
+</tr>
+<tr class=3D"ROW2">
+<td data-th=3D"">=D8=B9=D9=84=D9=85 1203</td>
+<td data-th=3D"">=D9=87=D9=8A=D8=A7=D9=83=D9=84 =D8=A7=D9=84=D8=A8=D9=8A=D8=
+=A7=D9=86=D8=A7=D8=AA</td>
+<td data-th=3D"">1315</td>
+<td data-th=3D"">=D8=B9=D9=85=D9=84=D9=8A</td>
+<td data-th=3D""></td>
+<td data-th=3D""><span style=3D"color:">=D9=85=D8=BA=D9=84=D9=82=D8=A9</spa=
+n></td>
+<td data-th=3D""><a href=3D"#" onclick=3D"javascript:showToolTip(event,'15'=
+);return false;">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B5=D9=8A=D9=84<input id=
+=3D"myForm:offeredCoursesTable:15:instructor" name=3D"myForm:offeredCourses=
+Table:15:instructor" type=3D"hidden" value=3D"=D8=A5=D8=A8=D8=B1=D8=A7=D9=
+=87=D9=8A=D9=85 =D9=86=D9=88=D8=B1"/><input id=3D"myForm:offeredCoursesTabl=
+e:15:section" name=3D"myForm:offeredCoursesTable:15:section" type=3D"hidden=
+" value=3D"2@t08:00 =D8=B5 - 09:50 =D8=B5@rLAB7"/><input id=3D"myForm:offer=
+edCoursesTable:15:examPeriod" name=3D"myForm:offeredCoursesTable:15:examPer=
+iod" type=3D"hidden" value=3D""/></a></td>
+</tr>
+<tr class=3D"ROW1">
+<td data-th=3D"">=D8=B9=D9=84=D9=85 1203</td>
+<td data-th=3D"">=D9=87=D9=8A=D8=A7=D9=83=D9=84 =D8=A7=D9=84=D8=A8=D9=8A=D8=
+=A7=D9=86=D8=A7=D8=AA</td>
+<td data-th=3D"">1316</td>
+<td data-th=3D"">=D9=86=D8=B8=D8=B1=D9=8A</td>
+<td data-th=3D"">3</td>
+<td data-th=3D""><span style=3D"color:">=D9=85=D9=81=D8=AA=D9=88=D8=AD=D8=
+=A9</span></td>
+<td data-th=3D""><a href=3D"#" onclick=3D"javascript:showToolTip(event,'16'=
+);return false;">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B5=D9=8A=D9=84<input id=
+=3D"myForm:offeredCoursesTable:16:instructor" name=3D"myForm:offeredCourses=
+Table:16:instructor" type=3D"hidden" value=3D"=D8=B9=D8=A8=D8=AF=D8=A7=D9=
+=84=D9=84=D9=87 =D8=B3=D8=B9=D9=8A=D8=AF"/><input id=3D"myForm:offeredCours=
+esTable:16:section" name=3D"myForm:offeredCoursesTable:16:section" type=3D"=
+hidden" value=3D"3@t=D9=A1=D9=A2:=D9=A0=D9=A0 =D9=85 - =D9=A1=D9=A2:=D9=A5=
+=D9=A0 =D9=85@r212@n2@t=D9=A1=D9=A1:=D9=A0=D9=A0 =D8=B5 - =D9=A1=D9=A1:=D9=
+=A5=D9=A0 =D8=B5@r104"/><input id=3D"myForm:offeredCoursesTable:16:examPeri=
+od" name=3D"myForm:offeredCoursesTable:16:examPeriod" type=3D"hidden" value=
+=3D""/></a></td>
+</tr>
+<tr class=3D"ROW2">
+<td data-th=3D"">=D8=B9=D9=84=D9=85 1203</td>
+<td data-th=3D"">=D9=87=D9=8A=D8=A7=D9=83=D9=84 =D8=A7=D9=84=D8=A8=D9=8A=D8=
+=A7=D9=86=D8=A7=D8=AA</td>
+<td data-th=3D"">1317</td>
+<td data-th=3D"">=D8=B9=D9=85=D9=84=D9=8A</td>
+<td data-th=3D""></td>
+<td data-th=3D""><span style=3D"color:">=D9=85=D9=81=D8=AA=D9=88=D8=AD=D8=
+=A9</span></td>
+<td data-th=3D""><a href=3D"#" onclick=3D"javascript:showToolTip(event,'17'=
+);return false;">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B5=D9=8A=D9=84<input id=
+=3D"myForm:offeredCoursesTable:17:instructor" name=3D"myForm:offeredCourses=
+Table:17:instructor" type=3D"hidden" value=3D"=D9=8A=D9=88=D8=B3=D9=81 =D8=
+=B9=D9=84=D9=8A"/><input id=3D"myForm:offeredCoursesTable:17:section" name=
+=3D"myForm:offeredCoursesTable:17:section" type=3D"hidden" value=3D"2@t08:0=
+0 =D8=B5 - 09:50 =D8=B5@rLAB0"/><input id=3D"myForm:offeredCoursesTable:17:=
+examPeriod" name=3D"myForm:offeredCoursesTable:17:examPeriod" type=3D"hidde=
+n" value=3D""/></a></td>
+</tr>
+<tr class=3D"ROW1">
+<td data-th=3D"">=D8=B9=D9=84=D9=85 1203</td>
+<td data-th=3D"">=D9=87=D9=8A=D8=A7=D9=83=D9=84 =D8=A7=D9=84=D8=A8=D9=8A=D8=
+=A7=D9=86=D8=A7=D8=AA</td>
+<td data-th=3D"">1318</td>
+<td data-th=3D"">=D9=86=D8=B8=D8=B1=D9=8A</td>
+<td data-th=3D"">3</td>
+<td data-th=3D""><span style=3D"color:">=D9=85=D9=81=D8=AA=D9=88=D8=AD=D8=
+=A9</span></td>
+<td data-th=3D""><a href=3D"#" onclick=3D"javascript:showToolTip(event,'18'=
+);return false;">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B5=D9=8A=D9=84<input id=
+=3D"myForm:offeredCoursesTable:18:instructor" name=3D"myForm:offeredCourses=
+Table:18:instructor" type=3D"hidden" value=3D"=D8=B9=D8=A8=D8=AF=D8=A7=D9=
+=84=D9=84=D9=87 =D8=B3=D8=B9=D9=8A=D8=AF"/><input id=3D"myForm:offeredCours=
+esTable:18:section" name=3D"myForm:offeredCoursesTable:18:section" type=3D"=
+hidden" value=3D"2 4@t=D9=A0=D9=A4:=D9=A0=D9=A0 =D9=85 - =D9=A0=D9=A4:=D9=
+=A5=D9=A0 =D9=85@r208"/><input id=3D"myForm:offeredCoursesTable:18:examPeri=
+od" name=3D"myForm:offeredCoursesTable:18:examPeriod" type=3D"hidden" value=
+=3D""/></a></td>
+</tr>
+<tr class=3D"ROW2">
+<td data-th=3D"">=D8=B9=D9=84=D9=85 1203</td>
+<td data-th=3D"">=D9=87=D9=8A=D8=A7=D9=83=D9=84 =D8=A7=D9=84=D8=A8=D9=8A=D8=
+=A7=D9=86=D8=A7=D8=AA</td>
+<td data-th=3D"">1319</td>
+<td data-th=3D"">=D8=B9=D9=85=D9=84=D9=8A</td>
+<td data-th=3D""></td>
+<td data-th=3D""><span style=3D"color:">=D9=85=D9=81=D8=AA=D9=88=D8=AD=D8=
+=A9</span></td>
+<td data-th=3D""><a href=3D"#" onclick=3D"javascript:showToolTip(event,'19'=
+);return false;">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B5=D9=8A=D9=84<input id=
+=3D"myForm:offeredCoursesTable:19:instructor" name=3D"myForm:offeredCourses=
+Table:19:instructor" type=3D"hidden" value=3D"=D9=8A=D9=88=D8=B3=D9=81 =D8=
+=B9=D9=84=D9=8A"/><input id=3D"myForm:offeredCoursesTable:19:section" name=
+=3D"myForm:offeredCoursesTable:19:section" type=3D"hidden" value=3D"4@t08:0=
+0 =D8=B5 - 09:50 =D8=B5@rLAB5"/><input id=3D"myForm:offeredCoursesTable:19:=
+examPeriod" name=3D"myForm:offeredCoursesTable:19:examPeriod" type=3D"hidde=
+n" value=3D""/></a></td>
+</tr>
+<tr class=3D"ROW1">
+<td data-th=3D"">=D8=B9=D9=84=D9=85 1203</td>
+<td data-th=3D"">=D9=87=D9=8A=D8=A7=D9=83=D9=84 =D8=A7=D9=84=D8=A8=D9=8A=D8=
+=A7=D9=86=D8=A7=D8=AA</td>
+<td data-th=3D"">1320</td>
+<td data-th=3D"">=D9=86=D8=B8=D8=B1=D9=8A</td>
+<td data-th=3D"">3</td>
+<td data-th=3D""><span style=3D"color:">=D9=85=D9=81=D8=AA=D9=88=D8=AD=D8=
+=A9</span></td>
+<td data-th=3D""><a href=3D"#" onclick=3D"javascript:showToolTip(event,'20'=
+);return false;">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B5=D9=8A=D9=84<input id=
+=3D"myForm:offeredCoursesTable:20:instructor" name=3D"myForm:offeredCourses=
+Table:20:instructor" type=3D"hidden" value=3D"=D8=B9=D8=A8=D8=AF=D8=A7=D9=
+=84=D9=84=D9=87 =D8=B3=D8=B9=D9=8A=D8=AF"/><input id=3D"myForm:offeredCours=
+esTable:20:section" name=3D"myForm:offeredCoursesTable:20:section" type=3D"=
+hidden" value=3D"1@t=D9=A1=D9=A0:=D9=A0=D9=A0 =D8=B5 - =D9=A1=D9=A0:=D9=A5=
+=D9=A0 =D8=B5@r240@n5@t=D9=A1=D9=A2:=D9=A0=D9=A0 =D9=85 - =D9=A1=D9=A2:=D9=
+=A5=D9=A0 =D9=85@r212"/><input id=3D"myForm:offeredCoursesTable:20:examPeri=
+od" name=3D"myForm:offeredCoursesTable:20:examPeriod" type=3D"hidden" value=
+=3D""/></a></td>
+</tr>
+<tr class=3D"ROW2">
+<td data-th=3D"">=D8=B9=D9=84=D9=85 1203</td>
+<td data-th=3D"">=D9=87=D9=8A=D8=A7=D9=83=D9=84 =D8=A7=D9=84=D8=A8=D9=8A=D8=
+=A7=D9=86=D8=A7=D8=AA</td>
+<td data-th=3D"">1321</td>
+<td data-th=3D"">=D8=B9=D9=85=D9=84=D9=8A</td>
+<td data-th=3D""></td>
+<td data-th=3D""><span style=3D"color:">=D9=85=D9=81=D8=AA=D9=88=D8=AD=D8=
+=A9</span></td>
+<td data-th=3D""><a href=3D"#" onclick=3D"javascript:showToolTip(event,'21'=
+);return false;">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B5=D9=8A=D9=84<input id=
+=3D"myForm:offeredCoursesTable:21:instructor" name=3D"myForm:offeredCourses=
+Table:21:instructor" type=3D"hidden" value=3D"=D8=A3=D8=AD=D9=85=D8=AF =D8=
+=B3=D8=A7=D9=84=D9=85"/><input id=3D"myForm:offeredCoursesTable:21:section"=
+ name=3D"myForm:offeredCoursesTable:21:section" type=3D"hidden" value=3D"4@=
+t08:00 =D8=B5 - 09:50 =D8=B5@rLAB2"/><input id=3D"myForm:offeredCoursesTabl=
+e:21:examPeriod" name=3D"myForm:offeredCoursesTable:21:examPeriod" type=3D"=
+hidden" value=3D""/></a></td>
+</tr>
+<tr class=3D"ROW1">
+<td data-th=3D"">=D8=B1=D9=8A=D8=A7=D8=B6 1102</td>
+<td data-th=3D"">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B6=D9=84 =D9=88=D8=A7=D9=
+=84=D8=AA=D9=83=D8=A7=D9=85=D9=84</td>
+<td data-th=3D"">1322</td>
+<td data-th=3D"">=D9=86=D8=B8=D8=B1=D9=8A</td>
+<td data-th=3D"">3</td>
+<td data-th=3D""><span style=3D"color:">=D9=85=D8=BA=D9=84=D9=82=D8=A9</spa=
+n></td>
+<td data-th=3D""><a href=3D"#" onclick=3D"javascript:showToolTip(event,'22'=
+);return false;">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B5=D9=8A=D9=84<input id=
+=3D"myForm:offeredCoursesTable:22:instructor" name=3D"myForm:offeredCourses=
+Table:22:instructor" type=3D"hidden" value=3D"=D8=A3=D8=AD=D9=85=D8=AF =D8=
+=B3=D8=A7=D9=84=D9=85"/><input id=3D"myForm:offeredCoursesTable:22:section"=
+ name=3D"myForm:offeredCoursesTable:22:section" type=3D"hidden" value=3D"2@=
+t=D9=A0=D9=A2:=D9=A0=D9=A0 =D9=85 - =D9=A0=D9=A2:=D9=A5=D9=A0 =D9=85@r164@n=
+5@t=D9=A0=D9=A4:=D9=A0=D9=A0 =D9=85 - =D9=A0=D9=A4:=D9=A5=D9=A0 =D9=85@r372=
+"/><input id=3D"myForm:offeredCoursesTable:22:examPeriod" name=3D"myForm:of=
+feredCoursesTable:22:examPeriod" type=3D"hidden" value=3D""/></a></td>
+</tr>
+<tr class=3D"ROW2">
+<td data-th=3D"">=D8=B1=D9=8A=D8=A7=D8=B6 1102</td>
+<td data-th=3D"">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B6=D9=84 =D9=88=D8=A7=D9=
+=84=D8=AA=D9=83=D8=A7=D9=85=D9=84</td>
+<td data-th=3D"">1323</td>
+<td data-th=3D"">=D9=86=D8=B8=D8=B1=D9=8A</td>
+<td data-th=3D"">3</td>
+<td data-th=3D""><span style=3D"color:">=D9=85=D9=81=D8=AA=D9=88=D8=AD=D8=
+=A9</span></td>
+<td data-th=3D""><a href=3D"#" onclick=3D"javascript:showToolTip(event,'23'=
+);return false;">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B5=D9=8A=D9=84<input id=
+=3D"myForm:offeredCoursesTable:23:instructor" name=3D"myForm:offeredCourses=
+Table:23:instructor" type=3D"hidden" value=3D"=D8=B9=D8=A8=D8=AF=D8=A7=D9=
+=84=D9=84=D9=87 =D8=B3=D8=B9=D9=8A=D8=AF"/><input id=3D"myForm:offeredCours=
+esTable:23:section" name=3D"myForm:offeredCoursesTable:23:section" type=3D"=
+hidden" value=3D"3@t=D9=A0=D9=A3:=D9=A0=D9=A0 =D9=85 - =D9=A0=D9=A3:=D9=A5=
+=D9=A0 =D9=85@r136@n3@t=D9=A0=D9=A3:=D9=A0=D9=A0 =D9=85 - =D9=A0=D9=A3:=D9=
+=A5=D9=A0 =D9=85@r364"/><input id=3D"myForm:offeredCoursesTable:23:examPeri=
+od" name=3D"myForm:offeredCoursesTable:23:examPeriod" type=3D"hidden" value=
+=3D""/></a></td>
+</tr>
+<tr class=3D"ROW1">
+<td data-th=3D"">=D8=B1=D9=8A=D8=A7=D8=B6 1102</td>
+<td data-th=3D"">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B6=D9=84 =D9=88=D8=A7=D9=
+=84=D8=AA=D9=83=D8=A7=D9=85=D9=84</td>
+<td data-th=3D"">1324</td>
+<td data-th=3D"">=D9=86=D8=B8=D8=B1=D9=8A</td>
+<td data-th=3D"">3</td>
+<td data-th=3D""><span style=3D"color:">=D9=85=D9=81=D8=AA=D9=88=D8=AD=D8=
+=A9</span></td>
+<td data-th=3D""><a href=3D"#" onclick=3D"javascript:showToolTip(event,'24'=
+);return false;">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B5=D9=8A=D9=84<input id=
+=3D"myForm:offeredCoursesTable:24:instructor" name=3D"myForm:offeredCourses=
+Table:24:instructor" type=3D"hidden" value=3D"=D8=A3=D8=AD=D9=85=D8=AF =D8=
+=B3=D8=A7=D9=84=D9=85"/><input id=3D"myForm:offeredCoursesTable:24:section"=
+ name=3D"myForm:offeredCoursesTable:24:section" type=3D"hidden" value=3D"4@=
+t=D9=A1=D9=A2:=D9=A0=D9=A0 =D9=85 - =D9=A1=D9=A2:=D9=A5=D9=A0 =D9=85@r324@n=
+5@t=D9=A0=D9=A9:=D9=A0=D9=A0 =D8=B5 - =D9=A0=D9=A9:=D9=A5=D9=A0 =D8=B5@r188=
+"/><input id=3D"myForm:offeredCoursesTable:24:examPeriod" name=3D"myForm:of=
+feredCoursesTable:24:examPeriod" type=3D"hidden" value=3D""/></a></td>
+</tr>
+<tr class=3D"ROW2">
+<td data-th=3D"">=D8=B1=D9=8A=D8=A7=D8=B6 1102</td>
+<td data-th=3D"">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B6=D9=84 =D9=88=D8=A7=D9=
+=84=D8=AA=D9=83=D8=A7=D9=85=D9=84</td>
+<td data-th=3D"">1325</td>
+<td data-th=3D"">=D9=86=D8=B8=D8=B1=D9=8A</td>
+<td data-th=3D"">3</td>
+<td data-th=3D""><span style=3D"color:">=D9=85=D9=81=D8=AA=D9=88=D8=AD=D8=
+=A9</span></td>
+<td data-th=3D""><a href=3D"#" onclick=3D"javascript:showToolTip(event,'25'=
+);return false;">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B5=D9=8A=D9=84<input id=
+=3D"myForm:offeredCoursesTable:25:instructor" name=3D"myForm:offeredCourses=
+Table:25:instructor" type=3D"hidden" value=3D"=D8=A3=D8=AD=D9=85=D8=AF =D8=
+=B3=D8=A7=D9=84=D9=85"/><input id=3D"myForm:offeredCoursesTable:25:section"=
+ name=3D"myForm:offeredCoursesTable:25:section" type=3D"hidden" value=3D"4@=
+t=D9=A0=D9=A8:=D9=A0=D9=A0 =D8=B5 - =D9=A0=D9=A8:=D9=A5=D9=A0 =D8=B5@r204@n=
+4@t=D9=A1=D9=A0:=D9=A0=D9=A0 =D8=B5 - =D9=A1=D9=A0:=D9=A5=D9=A0 =D8=B5@r100=
+"/><input id=3D"myForm:offeredCoursesTable:25:examPeriod" name=3D"myForm:of=
+feredCoursesTable:25:examPeriod" type=3D"hidden" value=3D""/></a></td>
+</tr>
+<tr class=3D"ROW1">
+<td data-th=3D"">=D8=B1=D9=8A=D8=A7=D8=B6 1102</td>
+<td data-th=3D"">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B6=D9=84 =D9=88=D8=A7=D9=
+=84=D8=AA=D9=83=D8=A7=D9=85=D9=84</td>
+<td data-th=3D"">1326</td>
+<td data-th=3D"">=D9=86=D8=B8=D8=B1=D9=8A</td>
+<td data-th=3D"">3</td>
+<td data-th=3D""><span style=3D"color:">=D9=85=D9=81=D8=AA=D9=88=D8=AD=D8=
+=A9</span></td>
+<td data-th=3D""><a href=3D"#" onclick=3D"javascript:showToolTip(event,'26'=
+);return false;">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B5=D9=8A=D9=84<input id=
+=3D"myForm:offeredCoursesTable:26:instructor" name=3D"myForm:offeredCourses=
+Table:26:instructor" type=3D"hidden" value=3D"=D8=B9=D8=A8=D8=AF=D8=A7=D9=
+=84=D9=84=D9=87 =D8=B3=D8=B9=D9=8A=D8=AF"/><input id=3D"myForm:offeredCours=
+esTable:26:section" name=3D"myForm:offeredCoursesTable:26:section" type=3D"=
+hidden" value=3D"2 4@t=D9=A0=D9=A1:=D9=A0=D9=A0 =D9=85 - =D9=A0=D9=A1:=D9=
+=A5=D9=A0 =D9=85@r396"/><input id=3D"myForm:offeredCoursesTable:26:examPeri=
+od" name=3D"myForm:offeredCoursesTable:26:examPeriod" type=3D"hidden" value=
+=3D""/></a></td>
+</tr>
+<tr class=3D"ROW2">
+<td data-th=3D"">=D8=B1=D9=8A=D8=A7=D8=B6 1102</td>
+<td data-th=3D"">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B6=D9=84 =D9=88=D8=A7=D9=
+=84=D8=AA=D9=83=D8=A7=D9=85=D9=84</td>
+<td data-th=3D"">1327</td>
+<td data-th=3D"">=D9=86=D8=B8=D8=B1=D9=8A</td>
+<td data-th=3D"">3</td>
+<td data-th=3D""><span style=3D"color:">=D9=85=D9=81=D8=AA=D9=88=D8=AD=D8=
+=A9</span></td>
+<td data-th=3D""><a href=3D"#" onclick=3D"javascript:showToolTip(event,'27'=
+);return false;">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B5=D9=8A=D9=84<input id=
+=3D"myForm:offeredCoursesTable:27:instructor" name=3D"myForm:offeredCourses=
+Table:27:instructor" type=3D"hidden" value=3D"=D8=B9=D8=A8=D8=AF=D8=A7=D9=
+=84=D9=84=D9=87 =D8=B3=D8=B9=D9=8A=D8=AF"/><input id=3D"myForm:offeredCours=
+esTable:27:section" name=3D"myForm:offeredCoursesTable:27:section" type=3D"=
+hidden" value=3D"3@t=D9=A0=D9=A4:=D9=A0=D9=A0 =D9=85 - =D9=A0=D9=A4:=D9=A5=
+=D9=A0 =D9=85@r136@n4@t=D9=A1=D9=A2:=D9=A0=D9=A0 =D9=85 - =D9=A1=D9=A2:=D9=
+=A5=D9=A0 =D9=85@r384"/><input id=3D"myForm:offeredCoursesTable:27:examPeri=
+od" name=3D"myForm:offeredCoursesTable:27:examPeriod" type=3D"hidden" value=
+=3D""/></a></td>
+</tr>
+<tr class=3D"ROW1">
+<td data-th=3D"">=D9=82=D8=B1=D8=A3 3012</td>
+<td data-th=3D"">=D8=A7=D9=84=D9=82=D8=B1=D8=A2=D9=86 =D8=A7=D9=84=D9=83=D8=
+=B1=D9=8A=D9=85 (4)</td>
+<td data-th=3D"">1328</td>
+<td data-th=3D"">=D9=86=D8=B8=D8=B1=D9=8A</td>
+<td data-th=3D"">1</td>
+<td data-th=3D""><span style=3D"color:">=D9=85=D9=81=D8=AA=D9=88=D8=AD=D8=
+=A9</span></td>
+<td data-th=3D""><a href=3D"#" onclick=3D"javascript:showToolTip(event,'28'=
+);return false;">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B5=D9=8A=D9=84<input id=
+=3D"myForm:offeredCoursesTable:28:instructor" name=3D"myForm:offeredCourses=
+Table:28:instructor" type=3D"hidden" value=3D"=D8=B9=D8=A8=D8=AF=D8=A7=D9=
+=84=D9=84=D9=87 =D8=B3=D8=B9=D9=8A=D8=AF"/><input id=3D"myForm:offeredCours=
+esTable:28:section" name=3D"myForm:offeredCoursesTable:28:section" type=3D"=
+hidden" value=3D"4@t=D9=A0=D9=A4:=D9=A0=D9=A0 =D9=85 - =D9=A0=D9=A4:=D9=A5=
+=D9=A0 =D9=85@r384@n2@t=D9=A1=D9=A0:=D9=A0=D9=A0 =D8=B5 - =D9=A1=D9=A0:=D9=
+=A5=D9=A0 =D8=B5@r344"/><input id=3D"myForm:offeredCoursesTable:28:examPeri=
+od" name=3D"myForm:offeredCoursesTable:28:examPeriod" type=3D"hidden" value=
+=3D""/></a></td>
+</tr>
+<tr class=3D"ROW2">
+<td data-th=3D"">=D9=82=D8=B1=D8=A3 3012</td>
+<td data-th=3D"">=D8=A7=D9=84=D9=82=D8=B1=D8=A2=D9=86 =D8=A7=D9=84=D9=83=D8=
+=B1=D9=8A=D9=85 (4)</td>
+<td data-th=3D"">1329</td>
+<td data-th=3D"">=D9=86=D8=B8=D8=B1=D9=8A</td>
+<td data-th=3D"">1</td>
+<td data-th=3D""><span style=3D"color:">=D9=85=D9=81=D8=AA=D9=88=D8=AD=D8=
+=A9</span></td>
+<td data-th=3D""><a href=3D"#" onclick=3D"javascript:showToolTip(event,'29'=
+);return false;">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B5=D9=8A=D9=84<input id=
+=3D"myForm:offeredCoursesTable:29:instructor" name=3D"myForm:offeredCourses=
+Table:29:instructor" type=3D"hidden" value=3D"=D8=B9=D8=A8=D8=AF=D8=A7=D9=
+=84=D9=84=D9=87 =D8=B3=D8=B9=D9=8A=D8=AF"/><input id=3D"myForm:offeredCours=
+esTable:29:section" name=3D"myForm:offeredCoursesTable:29:section" type=3D"=
+hidden" value=3D"4@t=D9=A0=D9=A1:=D9=A0=D9=A0 =D9=85 - =D9=A0=D9=A1:=D9=A5=
+=D9=A0 =D9=85@r252@n3@t=D9=A0=D9=A3:=D9=A0=D9=A0 =D9=85 - =D9=A0=D9=A3:=D9=
+=A5=D9=A0 =D9=85@r200"/><input id=3D"myForm:offeredCoursesTable:29:examPeri=
+od" name=3D"myForm:offeredCoursesTable:29:examPeriod" type=3D"hidden" value=
+=3D""/></a></td>
+</tr>
+<tr class=3D"ROW1">
+<td data-th=3D"">=D9=82=D8=B1=D8=A3 3012</td>
+<td data-th=3D"">=D8=A7=D9=84=D9=82=D8=B1=D8=A2=D9=86 =D8=A7=D9=84=D9=83=D8=
+=B1=D9=8A=D9=85 (4)</td>
+<td data-th=3D"">1330</td>
+<td data-th=3D"">=D9=86=D8=B8=D8=B1=D9=8A</td>
+<td data-th=3D"">1</td>
+<td data-th=3D""><span style=3D"color:">=D9=85=D9=81=D8=AA=D9=88=D8=AD=D8=
+=A9</span></td>
+<td data-th=3D""><a href=3D"#" onclick=3D"javascript:showToolTip(event,'30'=
+);return false;">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B5=D9=8A=D9=84<input id=
+=3D"myForm:offeredCoursesTable:30:instructor" name=3D"myForm:offeredCourses=
+Table:30:instructor" type=3D"hidden" value=3D"=D9=8A=D9=88=D8=B3=D9=81 =D8=
+=B9=D9=84=D9=8A"/><input id=3D"myForm:offeredCoursesTable:30:section" name=
+=3D"myForm:offeredCoursesTable:30:section" type=3D"hidden" value=3D"4@t=D9=
+=A1=D9=A0:=D9=A0=D9=A0 =D8=B5 - =D9=A1=D9=A0:=D9=A5=D9=A0 =D8=B5@r248@n4@t=
+=D9=A1=D9=A2:=D9=A0=D9=A0 =D9=85 - =D9=A1=D9=A2:=D9=A5=D9=A0 =D9=85@r260"/>=
+<input id=3D"myForm:offeredCoursesTable:30:examPeriod" name=3D"myForm:offer=
+edCoursesTable:30:examPeriod" type=3D"hidden" value=3D""/></a></td>
+</tr>
+<tr class=3D"ROW2">
+<td data-th=3D"">=D9=82=D8=B1=D8=A3 3012</td>
+<td data-th=3D"">=D8=A7=D9=84=D9=82=D8=B1=D8=A2=D9=86 =D8=A7=D9=84=D9=83=D8=
+=B1=D9=8A=D9=85 (4)</td>
+<td data-th=3D"">1331</td>
+<td data-th=3D"">=D9=86=D8=B8=D8=B1=D9=8A</td>
+<td data-th=3D"">1</td>
+<td data-th=3D""><span style=3D"color:">=D9=85=D9=81=D8=AA=D9=88=D8=AD=D8=
+=A9</span></td>
+<td data-th=3D""><a href=3D"#" onclick=3D"javascript:showToolTip(event,'31'=
+);return false;">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B5=D9=8A=D9=84<input id=
+=3D"myForm:offeredCoursesTable:31:instructor" name=3D"myForm:offeredCourses=
+Table:31:instructor" type=3D"hidden" value=3D"=D8=B9=D8=A8=D8=AF=D8=A7=D9=
+=84=D9=84=D9=87 =D8=B3=D8=B9=D9=8A=D8=AF"/><input id=3D"myForm:offeredCours=
+esTable:31:section" name=3D"myForm:offeredCoursesTable:31:section" type=3D"=
+hidden" value=3D"3@t=D9=A1=D9=A1:=D9=A0=D9=A0 =D8=B5 - =D9=A1=D9=A1:=D9=A5=
+=D9=A0 =D8=B5@r128@n4@t=D9=A0=D9=A3:=D9=A0=D9=A0 =D9=85 - =D9=A0=D9=A3:=D9=
+=A5=D9=A0 =D9=85@r388"/><input id=3D"myForm:offeredCoursesTable:31:examPeri=
+od" name=3D"myForm:offeredCoursesTable:31:examPeriod" type=3D"hidden" value=
+=3D""/></a></td>
+</tr>
+<tr class=3D"ROW1">
+<td data-th=3D"">=D9=82=D8=B1=D8=A3 3012</td>
+<td data-th=3D"">=D8=A7=D9=84=D9=82=D8=B1=D8=A2=D9=86 =D8=A7=D9=84=D9=83=D8=
+=B1=D9=8A=D9=85 (4)</td>
+<td data-th=3D"">1332</td>
+<td data-th=3D"">=D9=86=D8=B8=D8=B1=D9=8A</td>
+<td data-th=3D"">1</td>
+<td data-th=3D""><span style=3D"color:">=D9=85=D9=81=D8=AA=D9=88=D8=AD=D8=
+=A9</span></td>
+<td data-th=3D""><a href=3D"#" onclick=3D"javascript:showToolTip(event,'32'=
+);return false;">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B5=D9=8A=D9=84<input id=
+=3D"myForm:offeredCoursesTable:32:instructor" name=3D"myForm:offeredCourses=
+Table:32:instructor" type=3D"hidden" value=3D"=D9=8A=D9=88=D8=B3=D9=81 =D8=
+=B9=D9=84=D9=8A"/><input id=3D"myForm:offeredCoursesTable:32:section" name=
+=3D"myForm:offeredCoursesTable:32:section" type=3D"hidden" value=3D"2 4@t=
+=D9=A1=D9=A0:=D9=A0=D9=A0 =D8=B5 - =D9=A1=D9=A0:=D9=A5=D9=A0 =D8=B5@r144"/>=
+<input id=3D"myForm:offeredCoursesTable:32:examPeriod" name=3D"myForm:offer=
+edCoursesTable:32:examPeriod" type=3D"hidden" value=3D""/></a></td>
+</tr>
+<tr class=3D"ROW2">
+<td data-th=3D"">=D9=82=D8=B1=D8=A3 3012</td>
+<td data-th=3D"">=D8=A7=D9=84=D9=82=D8=B1=D8=A2=D9=86 =D8=A7=D9=84=D9=83=D8=
+=B1=D9=8A=D9=85 (4)</td>
+<td data-th=3D"">1333</td>
+<td data-th=3D"">=D9=86=D8=B8=D8=B1=D9=8A</td>
+<td data-th=3D"">1</td>
+<td data-th=3D""><span style=3D"color:">=D9=85=D9=81=D8=AA=D9=88=D8=AD=D8=
+=A9</span></td>
+<td data-th=3D""><a href=3D"#" onclick=3D"javascript:showToolTip(event,'33'=
+);return false;">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B5=D9=8A=D9=84<input id=
+=3D"myForm:offeredCoursesTable:33:instructor" name=3D"myForm:offeredCourses=
+Table:33:instructor" type=3D"hidden" value=3D"=D8=B9=D8=A8=D8=AF=D8=A7=D9=
+=84=D9=84=D9=87 =D8=B3=D8=B9=D9=8A=D8=AF"/><input id=3D"myForm:offeredCours=
+esTable:33:section" name=3D"myForm:offeredCoursesTable:33:section" type=3D"=
+hidden" value=3D"2 4@t=D9=A0=D9=A8:=D9=A0=D9=A0 =D8=B5 - =D9=A0=D9=A8:=D9=
+=A5=D9=A0 =D8=B5@r376"/><input id=3D"myForm:offeredCoursesTable:33:examPeri=
+od" name=3D"myForm:offeredCoursesTable:33:examPeriod" type=3D"hidden" value=
+=3D""/></a></td>
+</tr>
+<tr class=3D"ROW1">
+<td data-th=3D"">=D9=82=D8=B1=D8=A3 3012</td>
+<td data-th=3D"">=D8=A7=D9=84=D9=82=D8=B1=D8=A2=D9=86 =D8=A7=D9=84=D9=83=D8=
+=B1=D9=8A=D9=85 (4)</td>
+<td data-th=3D"">1334</td>
+<td data-th=3D"">=D9=86=D8=B8=D8=B1=D9=8A</td>
+<td data-th=3D"">1</td>
+<td data-th=3D""><span style=3D"color:">=D9=85=D9=81=D8=AA=D9=88=D8=AD=D8=
+=A9</span></td>
+<td data-th=3D""><a href=3D"#" onclick=3D"javascript:showToolTip(event,'34'=
+);return false;">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B5=D9=8A=D9=84<input id=
+=3D"myForm:offeredCoursesTable:34:instructor" name=3D"myForm:offeredCourses=
+Table:34:instructor" type=3D"hidden" value=3D"=D8=B9=D8=A8=D8=AF=D8=A7=D9=
+=84=D9=84=D9=87 =D8=B3=D8=B9=D9=8A=D8=AF"/><input id=3D"myForm:offeredCours=
+esTable:34:section" name=3D"myForm:offeredCoursesTable:34:section" type=3D"=
+hidden" value=3D"2 4@t=D9=A1=D9=A0:=D9=A0=D9=A0 =D8=B5 - =D9=A1=D9=A0:=D9=
+=A5=D9=A0 =D8=B5@r156"/><input id=3D"myForm:offeredCoursesTable:34:examPeri=
+od" name=3D"myForm:offeredCoursesTable:34:examPeriod" type=3D"hidden" value=
+=3D""/></a></td>
+</tr>
+<tr class=3D"ROW2">
+<td data-th=3D"">=D9=82=D8=B1=D8=A3 3012</td>
+<td data-th=3D"">=D8=A7=D9=84=D9=82=D8=B1=D8=A2=D9=86 =D8=A7=D9=84=D9=83=D8=
+=B1=D9=8A=D9=85 (4)</td>
+<td data-th=3D"">1335</td>
+<td data-th=3D"">=D9=86=D8=B8=D8=B1=D9=8A</td>
+<td data-th=3D"">1</td>
+<td data-th=3D""><span style=3D"color:">=D9=85=D9=81=D8=AA=D9=88=D8=AD=D8=
+=A9</span></td>
+<td data-th=3D""><a href=3D"#" onclick=3D"javascript:showToolTip(event,'35'=
+);return false;">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B5=D9=8A=D9=84<input id=
+=3D"myForm:offeredCoursesTable:35:instructor" name=3D"myForm:offeredCourses=
+Table:35:instructor" type=3D"hidden" value=3D"=D8=A3=D8=AD=D9=85=D8=AF =D8=
+=B3=D8=A7=D9=84=D9=85"/><input id=3D"myForm:offeredCoursesTable:35:section"=
+ name=3D"myForm:offeredCoursesTable:35:section" type=3D"hidden" value=3D"4@=
+t=D9=A0=D9=A2:=D9=A0=D9=A0 =D9=85 - =D9=A0=D9=A2:=D9=A5=D9=A0 =D9=85@r228@n=
+3@t=D9=A1=D9=A2:=D9=A0=D9=A0 =D9=85 - =D9=A1=D9=A2:=D9=A5=D9=A0 =D9=85@r224=
+"/><input id=3D"myForm:offeredCoursesTable:35:examPeriod" name=3D"myForm:of=
+feredCoursesTable:35:examPeriod" type=3D"hidden" value=3D""/></a></td>
+</tr>
+<tr class=3D"ROW1">
+<td data-th=3D"">=D8=B9=D8=B1=D8=A8 1201</td>
+<td data-th=3D"">=D9=85=D9=87=D8=A7=D8=B1=D8=A7=D8=AA =D8=A7=D9=84=D9=83=D8=
+=AA=D8=A7=D8=A8=D8=A9</td>
+<td data-th=3D"">1336</td>
+<td data-th=3D"">=D9=86=D8=B8=D8=B1=D9=8A</td>
+<td data-th=3D"">2</td>
+<td data-th=3D""><span style=3D"color:">=D9=85=D9=81=D8=AA=D9=88=D8=AD=D8=
+=A9</span></td>
+<td data-th=3D""><a href=3D"#" onclick=3D"javascript:showToolTip(event,'36'=
+);return false;">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B5=D9=8A=D9=84<input id=
+=3D"myForm:offeredCoursesTable:36:instructor" name=3D"myForm:offeredCourses=
+Table:36:instructor" type=3D"hidden" value=3D"=D8=A3=D8=AD=D9=85=D8=AF =D8=
+=B3=D8=A7=D9=84=D9=85"/><input id=3D"myForm:offeredCoursesTable:36:section"=
+ name=3D"myForm:offeredCoursesTable:36:section" type=3D"hidden" value=3D"2@=
+t=D9=A1=D9=A2:=D9=A0=D9=A0 =D9=85 - =D9=A1=D9=A2:=D9=A5=D9=A0 =D9=85@r156@n=
+4@t=D9=A1=D9=A1:=D9=A0=D9=A0 =D8=B5 - =D9=A1=D9=A1:=D9=A5=D9=A0 =D8=B5@r140=
+"/><input id=3D"myForm:offeredCoursesTable:36:examPeriod" name=3D"myForm:of=
+feredCoursesTable:36:examPeriod" type=3D"hidden" value=3D""/></a></td>
+</tr>
+<tr class=3D"ROW2">
+<td data-th=3D"">=D8=B9=D8=B1=D8=A8 1201</td>
+<td data-th=3D"">=D9=85=D9=87=D8=A7=D8=B1=D8=A7=D8=AA =D8=A7=D9=84=D9=83=D8=
+=AA=D8=A7=D8=A8=D8=A9</td>
+<td data-th=3D"">1337</td>
+<td data-th=3D"">=D9=86=D8=B8=D8=B1=D9=8A</td>
+<td data-th=3D"">2</td>
+<td data-th=3D""><span style=3D"color:">=D9=85=D9=81=D8=AA=D9=88=D8=AD=D8=
+=A9</span></td>
+<td data-th=3D""><a href=3D"#" onclick=3D"javascript:showToolTip(event,'37'=
+);return false;">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B5=D9=8A=D9=84<input id=
+=3D"myForm:offeredCoursesTable:37:instructor" name=3D"myForm:offeredCourses=
+Table:37:instructor" type=3D"hidden" value=3D"=D8=B9=D8=A8=D8=AF=D8=A7=D9=
+=84=D9=84=D9=87 =D8=B3=D8=B9=D9=8A=D8=AF"/><input id=3D"myForm:offeredCours=
+esTable:37:section" name=3D"myForm:offeredCoursesTable:37:section" type=3D"=
+hidden" value=3D"1@t=D9=A1=D9=A2:=D9=A0=D9=A0 =D9=85 - =D9=A1=D9=A2:=D9=A5=
+=D9=A0 =D9=85@r260@n5@t=D9=A0=D9=A4:=D9=A0=D9=A0 =D9=85 - =D9=A0=D9=A4:=D9=
+=A5=D9=A0 =D9=85@r152"/><input id=3D"myForm:offeredCoursesTable:37:examPeri=
+od" name=3D"myForm:offeredCoursesTable:37:examPeriod" type=3D"hidden" value=
+=3D""/></a></td>
+</tr>
+<tr class=3D"ROW1">
+<td data-th=3D"">=D8=B9=D8=B1=D8=A8 1201</td>
+<td data-th=3D"">=D9=85=D9=87=D8=A7=D8=B1=D8=A7=D8=AA =D8=A7=D9=84=D9=83=D8=
+=AA=D8=A7=D8=A8=D8=A9</td>
+<td data-th=3D"">1338</td>
+<td data-th=3D"">=D9=86=D8=B8=D8=B1=D9=8A</td>
+<td data-th=3D"">2</td>
+<td data-th=3D""><span style=3D"color:">=D9=85=D9=81=D8=AA=D9=88=D8=AD=D8=
+=A9</span></td>
+<td data-th=3D""><a href=3D"#" onclick=3D"javascript:showToolTip(event,'38'=
+);return false;">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B5=D9=8A=D9=84<input id=
+=3D"myForm:offeredCoursesTable:38:instructor" name=3D"myForm:offeredCourses=
+Table:38:instructor" type=3D"hidden" value=3D"=D8=A3=D8=AD=D9=85=D8=AF =D8=
+=B3=D8=A7=D9=84=D9=85"/><input id=3D"myForm:offeredCoursesTable:38:section"=
+ name=3D"myForm:offeredCoursesTable:38:section" type=3D"hidden" value=3D"3@=
+t=D9=A1=D9=A2:=D9=A0=D9=A0 =D9=85 - =D9=A1=D9=A2:=D9=A5=D9=A0 =D9=85@r136@n=
+3@t=D9=A1=D9=A2:=D9=A0=D9=A0 =D9=85 - =D9=A1=D9=A2:=D9=A5=D9=A0 =D9=85@r304=
+"/><input id=3D"myForm:offeredCoursesTable:38:examPeriod" name=3D"myForm:of=
+feredCoursesTable:38:examPeriod" type=3D"hidden" value=3D""/></a></td>
+</tr>
+<tr class=3D"ROW2">
+<td data-th=3D"">=D8=B9=D8=B1=D8=A8 1201</td>
+<td data-th=3D"">=D9=85=D9=87=D8=A7=D8=B1=D8=A7=D8=AA =D8=A7=D9=84=D9=83=D8=
+=AA=D8=A7=D8=A8=D8=A9</td>
+<td data-th=3D"">1339</td>
+<td data-th=3D"">=D9=86=D8=B8=D8=B1=D9=8A</td>
+<td data-th=3D"">2</td>
+<td data-th=3D""><span style=3D"color:">=D9=85=D8=BA=D9=84=D9=82=D8=A9</spa=
+n></td>
+<td data-th=3D""><a href=3D"#" onclick=3D"javascript:showToolTip(event,'39'=
+);return false;">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B5=D9=8A=D9=84<input id=
+=3D"myForm:offeredCoursesTable:39:instructor" name=3D"myForm:offeredCourses=
+Table:39:instructor" type=3D"hidden" value=3D"=D8=A3=D8=AD=D9=85=D8=AF =D8=
+=B3=D8=A7=D9=84=D9=85"/><input id=3D"myForm:offeredCoursesTable:39:section"=
+ name=3D"myForm:offeredCoursesTable:39:section" type=3D"hidden" value=3D"2@=
+t=D9=A1=D9=A0:=D9=A0=D9=A0 =D8=B5 - =D9=A1=D9=A0:=D9=A5=D9=A0 =D8=B5@r256@n=
+2@t=D9=A1=D9=A2:=D9=A0=D9=A0 =D9=85 - =D9=A1=D9=A2:=D9=A5=D9=A0 =D9=85@r192=
+"/><input id=3D"myForm:offeredCoursesTable:39:examPeriod" name=3D"myForm:of=
+feredCoursesTable:39:examPeriod" type=3D"hidden" value=3D""/></a></td>
+</tr>
+<tr class=3D"ROW1">
+<td data-th=3D"">=D8=B9=D8=B1=D8=A8 1201</td>
+<td data-th=3D"">=D9=85=D9=87=D8=A7=D8=B1=D8=A7=D8=AA =D8=A7=D9=84=D9=83=D8=
+=AA=D8=A7=D8=A8=D8=A9</td>
+<td data-th=3D"">1340</td>
+<td data-th=3D"">=D9=86=D8=B8=D8=B1=D9=8A</td>
+<td data-th=3D"">2</td>
+<td data-th=3D""><span style=3D"color:">=D9=85=D9=81=D8=AA=D9=88=D8=AD=D8=
+=A9</span></td>
+<td data-th=3D""><a href=3D"#" onclick=3D"javascript:showToolTip(event,'40'=
+);return false;">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B5=D9=8A=D9=84<input id=
+=3D"myForm:offeredCoursesTable:40:instructor" name=3D"myForm:offeredCourses=
+Table:40:instructor" type=3D"hidden" value=3D"=D8=B9=D8=A8=D8=AF=D8=A7=D9=
+=84=D9=84=D9=87 =D8=B3=D8=B9=D9=8A=D8=AF"/><input id=3D"myForm:offeredCours=
+esTable:40:section" name=3D"myForm:offeredCoursesTable:40:section" type=3D"=
+hidden" value=3D"2 4@t=D9=A0=D9=A3:=D9=A0=D9=A0 =D9=85 - =D9=A0=D9=A3:=D9=
+=A5=D9=A0 =D9=85@r208"/><input id=3D"myForm:offeredCoursesTable:40:examPeri=
+od" name=3D"myForm:offeredCoursesTable:40:examPeriod" type=3D"hidden" value=
+=3D""/></a></td>
+</tr>
+<tr class=3D"ROW2">
+<td data-th=3D"">=D8=B3=D9=84=D9=85 1301</td>
+<td data-th=3D"">=D8=A7=D9=84=D8=AB=D9=82=D8=A7=D9=81=D8=A9 =D8=A7=D9=84=D8=
+=A5=D8=B3=D9=84=D8=A7=D9=85=D9=8A=D8=A9</td>
+<td data-th=3D"">1341</td>
+<td data-th=3D"">=D9=86=D8=B8=D8=B1=D9=8A</td>
+<td data-th=3D"">2</td>
+<td data-th=3D""><span style=3D"color:">=D9=85=D9=81=D8=AA=D9=88=D8=AD=D8=
+=A9</span></td>
+<td data-th=3D""><a href=3D"#" onclick=3D"javascript:showToolTip(event,'41'=
+);return false;">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B5=D9=8A=D9=84<input id=
+=3D"myForm:offeredCoursesTable:41:instructor" name=3D"myForm:offeredCourses=
+Table:41:instructor" type=3D"hidden" value=3D"=D8=A3=D8=AD=D9=85=D8=AF =D8=
+=B3=D8=A7=D9=84=D9=85"/><input id=3D"myForm:offeredCoursesTable:41:section"=
+ name=3D"myForm:offeredCoursesTable:41:section" type=3D"hidden" value=3D""/=
+><input id=3D"myForm:offeredCoursesTable:41:examPeriod" name=3D"myForm:offe=
+redCoursesTable:41:examPeriod" type=3D"hidden" value=3D""/></a></td>
+</tr>
+<tr class=3D"ROW1">
+<td data-th=3D"">=D8=B3=D9=84=D9=85 1301</td>
+<td data-th=3D"">=D8=A7=D9=84=D8=AB=D9=82=D8=A7=D9=81=D8=A9 =D8=A7=D9=84=D8=
+=A5=D8=B3=D9=84=D8=A7=D9=85=D9=8A=D8=A9</td>
+<td data-th=3D"">1342</td>
+<td data-th=3D"">=D9=86=D8=B8=D8=B1=D9=8A</td>
+<td data-th=3D"">2</td>
+<td data-th=3D""><span style=3D"color:">=D9=85=D9=81=D8=AA=D9=88=D8=AD=D8=
+=A9</span></td>
+<td data-th=3D""><a href=3D"#" onclick=3D"javascript:showToolTip(event,'42'=
+);return false;">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B5=D9=8A=D9=84<input id=
+=3D"myForm:offeredCoursesTable:42:instructor" name=3D"myForm:offeredCourses=
+Table:42:instructor" type=3D"hidden" value=3D"=D9=8A=D9=88=D8=B3=D9=81 =D8=
+=B9=D9=84=D9=8A"/><input id=3D"myForm:offeredCoursesTable:42:section" name=
+=3D"myForm:offeredCoursesTable:42:section" type=3D"hidden" value=3D"5@t=D9=
+=A0=D9=A4:=D9=A0=D9=A0 =D9=85 - =D9=A0=D9=A4:=D9=A5=D9=A0 =D9=85@r100@n1@t=
+=D9=A0=D9=A8:=D9=A0=D9=A0 =D8=B5 - =D9=A0=D9=A8:=D9=A5=D9=A0 =D8=B5@r240"/>=
+<input id=3D"myForm:offeredCoursesTable:42:examPeriod" name=3D"myForm:offer=
+edCoursesTable:42:examPeriod" type=3D"hidden" value=3D""/></a></td>
+</tr>
+<tr class=3D"ROW2">
+<td data-th=3D"">=D8=B3=D9=84=D9=85 1301</td>
+<td data-th=3D"">=D8=A7=D9=84=D8=AB=D9=82=D8=A7=D9=81=D8=A9 =D8=A7=D9=84=D8=
+=A5=D8=B3=D9=84=D8=A7=D9=85=D9=8A=D8=A9</td>
+<td data-th=3D"">1343</td>
+<td data-th=3D"">=D9=86=D8=B8=D8=B1=D9=8A</td>
+<td data-th=3D"">2</td>
+<td data-th=3D""><span style=3D"color:">=D9=85=D9=81=D8=AA=D9=88=D8=AD=D8=
+=A9</span></td>
+<td data-th=3D""><a href=3D"#" onclick=3D"javascript:showToolTip(event,'43'=
+);return false;">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B5=D9=8A=D9=84<input id=
+=3D"myForm:offeredCoursesTable:43:instructor" name=3D"myForm:offeredCourses=
+Table:43:instructor" type=3D"hidden" value=3D"=D8=B9=D8=A8=D8=AF=D8=A7=D9=
+=84=D9=84=D9=87 =D8=B3=D8=B9=D9=8A=D8=AF"/><input id=3D"myForm:offeredCours=
+esTable:43:section" name=3D"myForm:offeredCoursesTable:43:section" type=3D"=
+hidden" value=3D"2 4@t=D9=A0=D9=A4:=D9=A0=D9=A0 =D9=85 - =D9=A0=D9=A4:=D9=
+=A5=D9=A0 =D9=85@r256"/><input id=3D"myForm:offeredCoursesTable:43:examPeri=
+od" name=3D"myForm:offeredCoursesTable:43:examPeriod" type=3D"hidden" value=
+=3D""/></a></td>
+</tr>
+<tr class=3D"ROW1">
+<td data-th=3D"">=D8=B3=D9=84=D9=85 1301</td>
+<td data-th=3D"">=D8=A7=D9=84=D8=AB=D9=82=D8=A7=D9=81=D8=A9 =D8=A7=D9=84=D8=
+=A5=D8=B3=D9=84=D8=A7=D9=85=D9=8A=D8=A9</td>
+<td data-th=3D"">1344</td>
+<td data-th=3D"">=D9=86=D8=B8=D8=B1=D9=8A</td>
+<td data-th=3D"">2</td>
+<td data-th=3D""><span style=3D"color:">=D9=85=D9=81=D8=AA=D9=88=D8=AD=D8=
+=A9</span></td>
+<td data-th=3D""><a href=3D"#" onclick=3D"javascript:showToolTip(event,'44'=
+);return false;">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B5=D9=8A=D9=84<input id=
+=3D"myForm:offeredCoursesTable:44:instructor" name=3D"myForm:offeredCourses=
+Table:44:instructor" type=3D"hidden" value=3D"=D8=B9=D8=A8=D8=AF=D8=A7=D9=
+=84=D9=84=D9=87 =D8=B3=D8=B9=D9=8A=D8=AF"/><input id=3D"myForm:offeredCours=
+esTable:44:section" name=3D"myForm:offeredCoursesTable:44:section" type=3D"=
+hidden" value=3D"4@t=D9=A0=D9=A8:=D9=A0=D9=A0 =D8=B5 - =D9=A0=D9=A8:=D9=A5=
+=D9=A0 =D8=B5@r380@n5@t=D9=A0=D9=A9:=D9=A0=D9=A0 =D8=B5 - =D9=A0=D9=A9:=D9=
+=A5=D9=A0 =D8=B5@r328"/><input id=3D"myForm:offeredCoursesTable:44:examPeri=
+od" name=3D"myForm:offeredCoursesTable:44:examPeriod" type=3D"hidden" value=
+=3D""/></a></td>
+</tr>
+<tr class=3D"ROW2">
+<td data-th=3D"">=D8=B3=D9=84=D9=85 1301</td>
+<td data-th=3D"">=D8=A7=D9=84=D8=AB=D9=82=D8=A7=D9=81=D8=A9 =D8=A7=D9=84=D8=
+=A5=D8=B3=D9=84=D8=A7=D9=85=D9=8A=D8=A9</td>
+<td data-th=3D"">1345</td>
+<td data-th=3D"">=D9=86=D8=B8=D8=B1=D9=8A</td>
+<td data-th=3D"">2</td>
+<td data-th=3D""><span style=3D"color:">=D9=85=D9=81=D8=AA=D9=88=D8=AD=D8=
+=A9</span></td>
+<td data-th=3D""><a href=3D"#" onclick=3D"javascript:showToolTip(event,'45'=
+);return false;">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B5=D9=8A=D9=84<input id=
+=3D"myForm:offeredCoursesTable:45:instructor" name=3D"myForm:offeredCourses=
+Table:45:instructor" type=3D"hidden" value=3D"=D8=B9=D8=A8=D8=AF=D8=A7=D9=
+=84=D9=84=D9=87 =D8=B3=D8=B9=D9=8A=D8=AF"/><input id=3D"myForm:offeredCours=
+esTable:45:section" name=3D"myForm:offeredCoursesTable:45:section" type=3D"=
+hidden" value=3D"1@t=D9=A1=D9=A0:=D9=A0=D9=A0 =D8=B5 - =D9=A1=D9=A0:=D9=A5=
+=D9=A0 =D8=B5@r336@n2@t=D9=A0=D9=A4:=D9=A0=D9=A0 =D9=85 - =D9=A0=D9=A4:=D9=
+=A5=D9=A0 =D9=85@r132"/><input id=3D"myForm:offeredCoursesTable:45:examPeri=
+od" name=3D"myForm:offeredCoursesTable:45:examPeriod" type=3D"hidden" value=
+=3D""/></a></td>
+</tr>
+<tr class=3D"ROW1">
+<td data-th=3D"">=D8=B3=D9=84=D9=85 1301</td>
+<td data-th=3D"">=D8=A7=D9=84=D8=AB=D9=82=D8=A7=D9=81=D8=A9 =D8=A7=D9=84=D8=
+=A5=D8=B3=D9=84=D8=A7=D9=85=D9=8A=D8=A9</td>
+<td data-th=3D"">1346</td>
+<td data-th=3D"">=D9=86=D8=B8=D8=B1=D9=8A</td>
+<td data-th=3D"">2</td>
+<td data-th=3D""><span style=3D"color:">=D9=85=D9=81=D8=AA=D9=88=D8=AD=D8=
+=A9</span></td>
+<td data-th=3D""><a href=3D"#" onclick=3D"javascript:showToolTip(event,'46'=
+);return false;">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B5=D9=8A=D9=84<input id=
+=3D"myForm:offeredCoursesTable:46:instructor" name=3D"myForm:offeredCourses=
+Table:46:instructor" type=3D"hidden" value=3D"=D8=A3=D8=AD=D9=85=D8=AF =D8=
+=B3=D8=A7=D9=84=D9=85"/><input id=3D"myForm:offeredCoursesTable:46:section"=
+ name=3D"myForm:offeredCoursesTable:46:section" type=3D"hidden" value=3D"2 =
+4@t=D9=A1=D9=A0:=D9=A0=D9=A0 =D8=B5 - =D9=A1=D9=A0:=D9=A5=D9=A0 =D8=B5@r388=
+"/><input id=3D"myForm:offeredCoursesTable:46:examPeriod" name=3D"myForm:of=
+feredCoursesTable:46:examPeriod" type=3D"hidden" value=3D""/></a></td>
+</tr>
+<tr class=3D"ROW2">
+<td data-th=3D"">=D8=A7=D8=AD=D8=B5 2101</td>
+<td data-th=3D"">=D9=85=D8=A8=D8=A7=D8=AF=D8=A6 =D8=A7=D9=84=D8=A5=D8=AD=D8=
+=B5=D8=A7=D8=A1</td>
+<td data-th=3D"">1347</td>
+<td data-th=3D"">=D9=86=D8=B8=D8=B1=D9=8A</td>
+<td data-th=3D"">3</td>
+<td data-th=3D""><span style=3D"color:">=D9=85=D9=81=D8=AA=D9=88=D8=AD=D8=
+=A9</span></td>
+<td data-th=3D""><a href=3D"#" onclick=3D"javascript:showToolTip(event,'47'=
+);return false;">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B5=D9=8A=D9=84<input id=
+=3D"myForm:offeredCoursesTable:47:instructor" name=3D"myForm:offeredCourses=
+Table:47:instructor" type=3D"hidden" value=3D"=D8=B9=D8=A8=D8=AF=D8=A7=D9=
+=84=D9=84=D9=87 =D8=B3=D8=B9=D9=8A=D8=AF"/><input id=3D"myForm:offeredCours=
+esTable:47:section" name=3D"myForm:offeredCoursesTable:47:section" type=3D"=
+hidden" value=3D"2 4@t=D9=A0=D9=A1:=D9=A0=D9=A0 =D9=85 - =D9=A0=D9=A1:=D9=
+=A5=D9=A0 =D9=85@r248"/><input id=3D"myForm:offeredCoursesTable:47:examPeri=
+od" name=3D"myForm:offeredCoursesTable:47:examPeriod" type=3D"hidden" value=
+=3D""/></a></td>
+</tr>
+<tr class=3D"ROW1">
+<td data-th=3D"">=D8=A7=D8=AD=D8=B5 2101</td>
+<td data-th=3D"">=D9=85=D8=A8=D8=A7=D8=AF=D8=A6 =D8=A7=D9=84=D8=A5=D8=AD=D8=
+=B5=D8=A7=D8=A1</td>
+<td data-th=3D"">1348</td>
+<td data-th=3D"">=D9=86=D8=B8=D8=B1=D9=8A</td>
+<td data-th=3D"">3</td>
+<td data-th=3D""><span style=3D"color:">=D9=85=D9=81=D8=AA=D9=88=D8=AD=D8=
+=A9</span></td>
+<td data-th=3D""><a href=3D"#" onclick=3D"javascript:showToolTip(event,'48'=
+);return false;">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B5=D9=8A=D9=84<input id=
+=3D"myForm:offeredCoursesTable:48:instructor" name=3D"myForm:offeredCourses=
+Table:48:instructor" type=3D"hidden" value=3D"=D8=B9=D8=A8=D8=AF=D8=A7=D9=
+=84=D9=84=D9=87 =D8=B3=D8=B9=D9=8A=D8=AF"/><input id=3D"myForm:offeredCours=
+esTable:48:section" name=3D"myForm:offeredCoursesTable:48:section" type=3D"=
+hidden" value=3D"5@t=D9=A1=D9=A0:=D9=A0=D9=A0 =D8=B5 - =D9=A1=D9=A0:=D9=A5=
+=D9=A0 =D8=B5@r376@n2@t=D9=A1=D9=A1:=D9=A0=D9=A0 =D8=B5 - =D9=A1=D9=A1:=D9=
+=A5=D9=A0 =D8=B5@r256"/><input id=3D"myForm:offeredCoursesTable:48:examPeri=
+od" name=3D"myForm:offeredCoursesTable:48:examPeriod" type=3D"hidden" value=
+=3D""/></a></td>
+</tr>
+<tr class=3D"ROW2">
+<td data-th=3D"">=D8=A7=D8=AD=D8=B5 2101</td>
+<td data-th=3D"">=D9=85=D8=A8=D8=A7=D8=AF=D8=A6 =D8=A7=D9=84=D8=A5=D8=AD=D8=
+=B5=D8=A7=D8=A1</td>
+<td data-th=3D"">1349</td>
+<td data-th=3D"">=D9=86=D8=B8=D8=B1=D9=8A</td>
+<td data-th=3D"">3</td>
+<td data-th=3D""><span style=3D"color:">=D9=85=D9=81=D8=AA=D9=88=D8=AD=D8=
+=A9</span></td>
+<td data-th=3D""><a href=3D"#" onclick=3D"javascript:showToolTip(event,'49'=
+);return false;">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B5=D9=8A=D9=84<input id=
+=3D"myForm:offeredCoursesTable:49:instructor" name=3D"myForm:offeredCourses=
+Table:49:instructor" type=3D"hidden" value=3D"=D8=A3=D8=AD=D9=85=D8=AF =D8=
+=B3=D8=A7=D9=84=D9=85"/><input id=3D"myForm:offeredCoursesTable:49:section"=
+ name=3D"myForm:offeredCoursesTable:49:section" type=3D"hidden" value=3D"2@=
+t=D9=A0=D9=A3:=D9=A0=D9=A0 =D9=85 - =D9=A0=D9=A3:=D9=A5=D9=A0 =D9=85@r176@n=
+1@t=D9=A0=D9=A8:=D9=A0=D9=A0 =D8=B5 - =D9=A0=D9=A8:=D9=A5=D9=A0 =D8=B5@r192=
+"/><input id=3D"myForm:offeredCoursesTable:49:examPeriod" name=3D"myForm:of=
+feredCoursesTable:49:examPeriod" type=3D"hidden" value=3D""/></a></td>
+</tr>
+<tr class=3D"ROW1">
+<td data-th=3D"">=D8=A7=D8=AD=D8=B5 2101</td>
+<td data-th=3D"">=D9=85=D8=A8=D8=A7=D8=AF=D8=A6 =D8=A7=D9=84=D8=A5=D8=AD=D8=
+=B5=D8=A7=D8=A1</td>
+<td data-th=3D"">1350</td>
+<td data-th=3D"">=D9=86=D8=B8=D8=B1=D9=8A</td>
+<td data-th=3D"">3</td>
+<td data-th=3D""><span style=3D"color:">=D9=85=D9=81=D8=AA=D9=88=D8=AD=D8=
+=A9</span></td>
+<td data-th=3D""><a href=3D"#" onclick=3D"javascript:showToolTip(event,'50'=
+);return false;">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B5=D9=8A=D9=84<input id=
+=3D"myForm:offeredCoursesTable:50:instructor" name=3D"myForm:offeredCourses=
+Table:50:instructor" type=3D"hidden" value=3D"=D8=A3=D8=AD=D9=85=D8=AF =D8=
+=B3=D8=A7=D9=84=D9=85"/><input id=3D"myForm:offeredCoursesTable:50:section"=
+ name=3D"myForm:offeredCoursesTable:50:section" type=3D"hidden" value=3D"2@=
+t=D9=A0=D9=A1:=D9=A0=D9=A0 =D9=85 - =D9=A0=D9=A1:=D9=A5=D9=A0 =D9=85@r228@n=
+3@t=D9=A1=D9=A1:=D9=A0=D9=A0 =D8=B5 - =D9=A1=D9=A1:=D9=A5=D9=A0 =D8=B5@r116=
+"/><input id=3D"myForm:offeredCoursesTable:50:examPeriod" name=3D"myForm:of=
+feredCoursesTable:50:examPeriod" type=3D"hidden" value=3D""/></a></td>
+</tr>
+<tr class=3D"ROW2">
+<td data-th=3D"">=D8=A7=D8=AD=D8=B5 2101</td>
+<td data-th=3D"">=D9=85=D8=A8=D8=A7=D8=AF=D8=A6 =D8=A7=D9=84=D8=A5=D8=AD=D8=
+=B5=D8=A7=D8=A1</td>
+<td data-th=3D"">1351</td>
+<td data-th=3D"">=D9=86=D8=B8=D8=B1=D9=8A</td>
+<td data-th=3D"">3</td>
+<td data-th=3D""><span style=3D"color:">=D9=85=D9=81=D8=AA=D9=88=D8=AD=D8=
+=A9</span></td>
+<td data-th=3D""><a href=3D"#" onclick=3D"javascript:showToolTip(event,'51'=
+);return false;">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B5=D9=8A=D9=84<input id=
+=3D"myForm:offeredCoursesTable:51:instructor" name=3D"myForm:offeredCourses=
+Table:51:instructor" type=3D"hidden" value=3D"=D8=B9=D8=A8=D8=AF=D8=A7=D9=
+=84=D9=84=D9=87 =D8=B3=D8=B9=D9=8A=D8=AF"/><input id=3D"myForm:offeredCours=
+esTable:51:section" name=3D"myForm:offeredCoursesTable:51:section" type=3D"=
+hidden" value=3D"1@t=D9=A0=D9=A4:=D9=A0=D9=A0 =D9=85 - =D9=A0=D9=A4:=D9=A5=
+=D9=A0 =D9=85@r172@n4@t=D9=A0=D9=A8:=D9=A0=D9=A0 =D8=B5 - =D9=A0=D9=A8:=D9=
+=A5=D9=A0 =D8=B5@r288"/><input id=3D"myForm:offeredCoursesTable:51:examPeri=
+od" name=3D"myForm:offeredCoursesTable:51:examPeriod" type=3D"hidden" value=
+=3D""/></a></td>
+</tr>
+<tr class=3D"ROW1">
+<td data-th=3D"">=D8=B9=D9=84=D9=85 2210</td>
+<td data-th=3D"">=D9=82=D9=88=D8=A7=D8=B9=D8=AF =D8=A7=D9=84=D8=A8=D9=8A=D8=
+=A7=D9=86=D8=A7=D8=AA</td>
+<td data-th=3D"">1352</td>
+<td data-th=3D"">=D9=86=D8=B8=D8=B1=D9=8A</td>
+<td data-th=3D"">3</td>
+<td data-th=3D""><span style=3D"color:">=D9=85=D9=81=D8=AA=D9=88=D8=AD=D8=
+=A9</span></td>
+<td data-th=3D""><a href=3D"#" onclick=3D"javascript:showToolTip(event,'52'=
+);return false;">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B5=D9=8A=D9=84<input id=
+=3D"myForm:offeredCoursesTable:52:instructor" name=3D"myForm:offeredCourses=
+Table:52:instructor" type=3D"hidden" value=3D"=D8=A3=D8=AD=D9=85=D8=AF =D8=
+=B3=D8=A7=D9=84=D9=85"/><input id=3D"myForm:offeredCoursesTable:52:section"=
+ name=3D"myForm:offeredCoursesTable:52:section" type=3D"hidden" value=3D"2 =
+4@t=D9=A1=D9=A1:=D9=A0=D9=A0 =D8=B5 - =D9=A1=D9=A1:=D9=A5=D9=A0 =D8=B5@r216=
+"/><input id=3D"myForm:offeredCoursesTable:52:examPeriod" name=3D"myForm:of=
+feredCoursesTable:52:examPeriod" type=3D"hidden" value=3D""/></a></td>
+</tr>
+<tr class=3D"ROW2">
+<td data-th=3D"">=D8=B9=D9=84=D9=85 2210</td>
+<td data-th=3D"">=D9=82=D9=88=D8=A7=D8=B9=D8=AF =D8=A7=D9=84=D8=A8=D9=8A=D8=
+=A7=D9=86=D8=A7=D8=AA</td>
+<td data-th=3D"">1353</td>
+<td data-th=3D"">=D8=B9=D9=85=D9=84=D9=8A</td>
+<td data-th=3D""></td>
+<td data-th=3D""><span style=3D"color:">=D9=85=D8=BA=D9=84=D9=82=D8=A9</spa=
+n></td>
+<td data-th=3D""><a href=3D"#" onclick=3D"javascript:showToolTip(event,'53'=
+);return false;">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B5=D9=8A=D9=84<input id=
+=3D"myForm:offeredCoursesTable:53:instructor" name=3D"myForm:offeredCourses=
+Table:53:instructor" type=3D"hidden" value=3D"=D8=A3=D8=AD=D9=85=D8=AF =D8=
+=B3=D8=A7=D9=84=D9=85"/><input id=3D"myForm:offeredCoursesTable:53:section"=
+ name=3D"myForm:offeredCoursesTable:53:section" type=3D"hidden" value=3D"5@=
+t08:00 =D8=B5 - 09:50 =D8=B5@rLAB2"/><input id=3D"myForm:offeredCoursesTabl=
+e:53:examPeriod" name=3D"myForm:offeredCoursesTable:53:examPeriod" type=3D"=
+hidden" value=3D""/></a></td>
+</tr>
+<tr class=3D"ROW1">
+<td data-th=3D"">=D8=B9=D9=84=D9=85 2210</td>
+<td data-th=3D"">=D9=82=D9=88=D8=A7=D8=B9=D8=AF =D8=A7=D9=84=D8=A8=D9=8A=D8=
+=A7=D9=86=D8=A7=D8=AA</td>
+<td data-th=3D"">1354</td>
+<td data-th=3D"">=D9=86=D8=B8=D8=B1=D9=8A</td>
+<td data-th=3D"">3</td>
+<td data-th=3D""><span style=3D"color:">=D9=85=D9=81=D8=AA=D9=88=D8=AD=D8=
+=A9</span></td>
+<td data-th=3D""><a href=3D"#" onclick=3D"javascript:showToolTip(event,'54'=
+);return false;">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B5=D9=8A=D9=84<input id=
+=3D"myForm:offeredCoursesTable:54:instructor" name=3D"myForm:offeredCourses=
+Table:54:instructor" type=3D"hidden" value=3D"=D8=B9=D8=A8=D8=AF=D8=A7=D9=
+=84=D9=84=D9=87 =D8=B3=D8=B9=D9=8A=D8=AF"/><input id=3D"myForm:offeredCours=
+esTable:54:section" name=3D"myForm:offeredCoursesTable:54:section" type=3D"=
+hidden" value=3D"1@t=D9=A0=D9=A1:=D9=A0=D9=A0 =D9=85 - =D9=A0=D9=A1:=D9=A5=
+=D9=A0 =D9=85@r116@n1@t=D9=A1=D9=A0:=D9=A0=D9=A0 =D8=B5 - =D9=A1=D9=A0:=D9=
+=A5=D9=A0 =D8=B5@r368"/><input id=3D"myForm:offeredCoursesTable:54:examPeri=
+od" name=3D"myForm:offeredCoursesTable:54:examPeriod" type=3D"hidden" value=
+=3D""/></a></td>
+</tr>
+<tr class=3D"ROW2">
+<td data-th=3D"">=D8=B9=D9=84=D9=85 2210</td>
+<td data-th=3D"">=D9=82=D9=88=D8=A7=D8=B9=D8=AF =D8=A7=D9=84=D8=A8=D9=8A=D8=
+=A7=D9=86=D8=A7=D8=AA</td>
+<td data-th=3D"">1355</td>
+<td data-th=3D"">=D8=B9=D9=85=D9=84=D9=8A</td>
+<td data-th=3D""></td>
+<td data-th=3D""><span style=3D"color:">=D9=85=D8=BA=D9=84=D9=82=D8=A9</spa=
+n></td>
+<td data-th=3D""><a href=3D"#" onclick=3D"javascript:showToolTip(event,'55'=
+);return false;">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B5=D9=8A=D9=84<input id=
+=3D"myForm:offeredCoursesTable:55:instructor" name=3D"myForm:offeredCourses=
+Table:55:instructor" type=3D"hidden" value=3D"=D8=A3=D8=AD=D9=85=D8=AF =D8=
+=B3=D8=A7=D9=84=D9=85"/><input id=3D"myForm:offeredCoursesTable:55:section"=
+ name=3D"myForm:offeredCoursesTable:55:section" type=3D"hidden" value=3D"4@=
+t08:00 =D8=B5 - 09:50 =D8=B5@rLAB7"/><input id=3D"myForm:offeredCoursesTabl=
+e:55:examPeriod" name=3D"myForm:offeredCoursesTable:55:examPeriod" type=3D"=
+hidden" value=3D""/></a></td>
+</tr>
+<tr class=3D"ROW1">
+<td data-th=3D"">=D8=B9=D9=84=D9=85 2210</td>
+<td data-th=3D"">=D9=82=D9=88=D8=A7=D8=B9=D8=AF =D8=A7=D9=84=D8=A8=D9=8A=D8=
+=A7=D9=86=D8=A7=D8=AA</td>
+<td data-th=3D"">1356</td>
+<td data-th=3D"">=D9=86=D8=B8=D8=B1=D9=8A</td>
+<td data-th=3D"">3</td>
+<td data-th=3D""><span style=3D"color:">=D9=85=D9=81=D8=AA=D9=88=D8=AD=D8=
+=A9</span></td>
+<td data-th=3D""><a href=3D"#" onclick=3D"javascript:showToolTip(event,'56'=
+);return false;">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B5=D9=8A=D9=84<input id=
+=3D"myForm:offeredCoursesTable:56:instructor" name=3D"myForm:offeredCourses=
+Table:56:instructor" type=3D"hidden" value=3D"=D8=A3=D8=AD=D9=85=D8=AF =D8=
+=B3=D8=A7=D9=84=D9=85"/><input id=3D"myForm:offeredCoursesTable:56:section"=
+ name=3D"myForm:offeredCoursesTable:56:section" type=3D"hidden" value=3D"3@=
+t=D9=A1=D9=A2:=D9=A0=D9=A0 =D9=85 - =D9=A1=D9=A2:=D9=A5=D9=A0 =D9=85@r200@n=
+1@t=D9=A0=D9=A4:=D9=A0=D9=A0 =D9=85 - =D9=A0=D9=A4:=D9=A5=D9=A0 =D9=85@r300=
+"/><input id=3D"myForm:offeredCoursesTable:56:examPeriod" name=3D"myForm:of=
+feredCoursesTable:56:examPeriod" type=3D"hidden" value=3D""/></a></td>
+</tr>
+<tr class=3D"ROW2">
+<td data-th=3D"">=D8=B9=D9=84=D9=85 2210</td>
+<td data-th=3D"">=D9=82=D9=88=D8=A7=D8=B9=D8=AF =D8=A7=D9=84=D8=A8=D9=8A=D8=
+=A7=D9=86=D8=A7=D8=AA</td>
+<td data-th=3D"">1357</td>
+<td data-th=3D"">=D8=B9=D9=85=D9=84=D9=8A</td>
+<td data-th=3D""></td>
+<td data-th=3D""><span style=3D"color:">=D9=85=D9=81=D8=AA=D9=88=D8=AD=D8=
+=A9</span></td>
+<td data-th=3D""><a href=3D"#" onclick=3D"javascript:showToolTip(event,'57'=
+);return false;">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B5=D9=8A=D9=84<input id=
+=3D"myForm:offeredCoursesTable:57:instructor" name=3D"myForm:offeredCourses=
+Table:57:instructor" type=3D"hidden" value=3D"=D8=B9=D8=A8=D8=AF=D8=A7=D9=
+=84=D9=84=D9=87 =D8=B3=D8=B9=D9=8A=D8=AF"/><input id=3D"myForm:offeredCours=
+esTable:57:section" name=3D"myForm:offeredCoursesTable:57:section" type=3D"=
+hidden" value=3D"2@t08:00 =D8=B5 - 09:50 =D8=B5@rLAB2"/><input id=3D"myForm=
+:offeredCoursesTable:57:examPeriod" name=3D"myForm:offeredCoursesTable:57:e=
+xamPeriod" type=3D"hidden" value=3D""/></a></td>
+</tr>
+<tr class=3D"ROW1">
+<td data-th=3D"">=D8=B9=D9=84=D9=85 2210</td>
+<td data-th=3D"">=D9=82=D9=88=D8=A7=D8=B9=D8=AF =D8=A7=D9=84=D8=A8=D9=8A=D8=
+=A7=D9=86=D8=A7=D8=AA</td>
+<td data-th=3D"">1358</td>
+<td data-th=3D"">=D9=86=D8=B8=D8=B1=D9=8A</td>
+<td data-th=3D"">3</td>
+<td data-th=3D""><span style=3D"color:">=D9=85=D8=BA=D9=84=D9=82=D8=A9</spa=
+n></td>
+<td data-th=3D""><a href=3D"#" onclick=3D"javascript:showToolTip(event,'58'=
+);return false;">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B5=D9=8A=D9=84<input id=
+=3D"myForm:offeredCoursesTable:58:instructor" name=3D"myForm:offeredCourses=
+Table:58:instructor" type=3D"hidden" value=3D"=D9=8A=D9=88=D8=B3=D9=81 =D8=
+=B9=D9=84=D9=8A"/><input id=3D"myForm:offeredCoursesTable:58:section" name=
+=3D"myForm:offeredCoursesTable:58:section" type=3D"hidden" value=3D"1@t=D9=
+=A0=D9=A1:=D9=A0=D9=A0 =D9=85 - =D9=A0=D9=A1:=D9=A5=D9=A0 =D9=85@r212@n5@t=
+=D9=A0=D9=A3:=D9=A0=D9=A0 =D9=85 - =D9=A0=D9=A3:=D9=A5=D9=A0 =D9=85@r344"/>=
+<input id=3D"myForm:offeredCoursesTable:58:examPeriod" name=3D"myForm:offer=
+edCoursesTable:58:examPeriod" type=3D"hidden" value=3D""/></a></td>
+</tr>
+<tr class=3D"ROW2">
+<td data-th=3D"">=D8=B9=D9=84=D9=85 2210</td>
+<td data-th=3D"">=D9=82=D9=88=D8=A7=D8=B9=D8=AF =D8=A7=D9=84=D8=A8=D9=8A=D8=
+=A7=D9=86=D8=A7=D8=AA</td>
+<td data-th=3D"">1359</td>
+<td data-th=3D"">=D8=B9=D9=85=D9=84=D9=8A</td>
+<td data-th=3D""></td>
+<td data-th=3D""><span style=3D"color:">=D9=85=D9=81=D8=AA=D9=88=D8=AD=D8=
+=A9</span></td>
+<td data-th=3D""><a href=3D"#" onclick=3D"javascript:showToolTip(event,'59'=
+);return false;">=D8=A7=D9=84=D8=AA=D9=81=D8=A7=D8=B5=D9=8A=D9=84<input id=
+=3D"myForm:offeredCoursesTable:59:instructor" name=3D"myForm:offeredCourses=
+Table:59:instructor" type=3D"hidden" value=3D"=D9=8A=D9=88=D8=B3=D9=81 =D8=
+=B9=D9=84=D9=8A"/><input id=3D"myForm:offeredCoursesTable:59:section" name=
+=3D"myForm:offeredCoursesTable:59:section" type=3D"hidden" value=3D"2@t08:0=
+0 =D8=B5 - 09:50 =D8=B5@rLAB3"/><input id=3D"myForm:offeredCoursesTable:59:=
+examPeriod" name=3D"myForm:offeredCoursesTable:59:examPeriod" type=3D"hidde=
+n" value=3D""/></a></td>
+</tr>
+</tbody></table></form>
+<script>
+// Same idea as the portal: show 15 rows, hide the rest.
+document.querySelectorAll('#myForm\\:offeredCoursesTable tbody tr').forEach=
+((r, i) =3D> { if (i >=3D 15) r.style.display =3D 'none'; });
+</script>
+</body></html>
+------MultipartBoundary--TEST------

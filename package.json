@@ -1,0 +1,23 @@
+{
+  "name": "jadwal",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Finds the best clash-free class schedule for Islamic University of Madinah students. A static site: everything runs in the browser.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "build:dev": "node tools/build.mjs --dev",
+    "start": "node tools/build.mjs && node tools/serve.mjs",
+    "dev": "node tools/build.mjs --dev && node tools/serve.mjs",
+    "test": "node --test test/*.test.js",
+    "fake-portal": "node tools/make-fake-portal.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "javascript-obfuscator": "^5.10.1",
+    "linkedom": "^0.18.15"
+  }
+}

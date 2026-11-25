@@ -1,0 +1,171 @@
+/* Donations: Jadwal is free; a card under the results, a small bar after saving, a sheet with the
+   accounts and copy buttons. Same courtyard palette: canvas and brass for the ask. */
+.sheet.sheet-wide { max-width: 680px; }
+.sheet { max-height: 92dvh; overflow-y: auto; }
+.sheet h2 { font-size: 19px; margin-bottom: 6px; }
+/* ---------- landing: banner, counter, About, price line ---------- */
+.l-banner { display: flex; align-items: center; justify-content: center; gap: 8px; background: var(--canvas); color: var(--canvas-ink); font-size: 14.5px; font-weight: 500; padding: 8px 18px; text-align: center; }
+.l-banner[hidden] { display: none; }
+.l-banner i { width: 8px; height: 8px; border-radius: 50%; background: var(--brass); flex: none; }
+.l-about { padding-block: 54px 10px; }
+.l-about-card { background: var(--surface); border-radius: 24px; padding: 26px 22px; box-shadow: var(--shadow); }
+.l-about-card h2 { font: 700 24px/1.3 var(--display); margin: 0 0 10px; }
+.l-about-text p { color: var(--ink-2); }
+.l-about-contact .btn { width: auto; padding-inline: 24px; margin-top: 4px; }
+.l-price { font-size: 18px; font-weight: 600; color: #fff !important; }
+@media (min-width: 760px) {
+  .l-about { padding-block: 90px 10px; }
+  .l-about-card { display: grid; grid-template-columns: 1fr 1.4fr; gap: 6px 40px; align-items: start; padding: 36px 40px; }
+  .l-about-card h2 { font-size: 32px; }
+  .l-about-contact { grid-column: 2; }
+}
+
+.foot { flex-wrap: wrap; align-items: center; }
+.foot-del, .foot-donate { font-size: 13.5px; color: var(--ink-2); padding: 0; min-height: 0; }
+.foot-donate { color: var(--green-deep); font-weight: 600; }
+.foot-donate[hidden] { display: none; }
+.side-foot .foot-del, .side-foot .foot-donate { color: #CFE1D6; }
+/* The «Support» button: on every page, warm brass on canvas so it is noticed without shouting. */
+.top-actions { display: flex; align-items: center; gap: 8px; }
+.donate-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 6px 14px 6px 12px; border-radius: 999px; border: 1.5px solid var(--brass);
+  background: var(--canvas); color: var(--canvas-ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-smooth-out), transform var(--duration-fast) var(--ease-smooth-out); }
+.donate-btn .ic { width: 18px; height: 18px; color: var(--brass); fill: rgba(140, 104, 32, .18); }
+.donate-btn:hover { background: #E5DCC4; }
+.donate-btn:active { transform: scale(var(--scale-small)); }
+.donate-btn[hidden] { display: none; }
+.side-foot .donate-btn { justify-self: stretch; justify-content: center; min-height: 46px; background: #F4EBD3; border-color: #F4EBD3; color: #4A3A14; }
+.l-nav .donate-btn { background: rgba(244, 235, 211, .14); border-color: rgba(244, 235, 211, .55); color: #F4EBD3; }
+.l-nav .donate-btn .ic { color: #F4EBD3; fill: rgba(244, 235, 211, .25); }
+@media (max-width: 340px) { .top .donate-btn span { display: none; } .top .donate-btn { padding-inline: 10px; } }
+
+.donate-ic { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #F4EBD3; color: var(--brass); flex: none; }
+.donate-ic .ic { width: 20px; height: 20px; fill: rgba(140, 104, 32, .22); }
+.donate-ic.big { width: 56px; height: 56px; }
+.donate-ic.big .ic { width: 28px; height: 28px; }
+
+/* Under the results. */
+.donate-card { display: grid; grid-template-columns: auto 1fr; gap: 12px 14px; align-items: start; margin-top: 16px; padding: 18px; border-radius: var(--r-lg); background: var(--canvas); color: var(--canvas-ink); border: 1px solid #D9C9A0; }
+.donate-card h2 { font-size: 17px; margin: 2px 0 4px; color: var(--ink); }
+.donate-card p { margin: 0; font-size: 14.5px; line-height: 1.7; }
+.donate-card .donate-actions { grid-column: 1 / -1; }
+.donate-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+.donate-actions .link { font-size: 13.5px; color: var(--canvas-ink); }
+@media (min-width: 760px) { .donate-card { grid-template-columns: auto 1fr auto; align-items: center; } .donate-card .donate-actions { grid-column: auto; justify-content: flex-end; } }
+
+/* While the schedules are found. */
+.search-wait { display: grid; justify-items: center; gap: 4px; padding: 18px 0 6px; }
+.search-wait p { margin: 0; color: var(--ink-2); }
+.donate-wait { max-width: 520px; margin: 14px auto 0; display: grid; justify-items: center; gap: 6px; text-align: center; padding: 22px 20px 18px; border-radius: 24px;
+  background: var(--surface); box-shadow: var(--shadow); border: 1px solid #E6DCC2; }
+.donate-wait h2 { font-size: 19px; margin: 6px 0 2px; }
+.donate-wait p { margin: 0; color: var(--ink-2); line-height: 1.8; text-wrap: balance; }
+.donate-wait .donate-actions { justify-content: center; margin-top: 10px; }
+.donate-wait .donate-actions .link { color: var(--ink-2); }
+
+/* After saving a schedule. */
+.donate-nudge { position: fixed; inset-inline: 12px; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 30; max-width: 560px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px;
+  padding: 10px 12px 10px 16px; border-radius: var(--r-lg); background: var(--surface); border: 1px solid var(--brass); box-shadow: 0 20px 40px -20px rgba(23, 38, 31, .45); font-size: 14.5px; animation: t-rise var(--duration-slow) var(--ease-smooth-out); }
+.donate-nudge > span { flex: 1 1 200px; }
+.donate-nudge .link { font-size: 13px; }
+.donate-nudge .icon-btn { margin-inline-start: auto; }
+@media (min-width: 1024px) { .donate-nudge { bottom: 20px; } }
+@media (prefers-reduced-motion: reduce) { .donate-nudge { animation: none; } }
+
+/* The donation window. */
+.sheet.sheet-donate { max-width: 560px; padding-top: 22px; }
+.d-head { display: grid; justify-items: center; text-align: center; gap: 4px; margin-bottom: 14px; }
+.d-head h2 { font-size: 21px; margin: 8px 0 0; }
+.d-head p { margin: 0; color: var(--ink-2); line-height: 1.8; text-wrap: balance; }
+.d-step { display: block; margin: 0 0 6px; font-size: 13.5px; font-weight: 600; color: var(--ink-2); }
+.d-tabs { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--marble); margin-bottom: 10px; overflow-x: auto; }
+.d-tab { flex: 1; min-height: 40px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; font: inherit; font-size: 14px; font-weight: 600; color: var(--ink-2); cursor: pointer; white-space: nowrap;
+  transition: background-color var(--duration-fast) var(--ease-smooth-out), color var(--duration-fast) var(--ease-smooth-out); }
+.d-tab[aria-selected="true"] { background: var(--surface); color: var(--green-deep); box-shadow: 0 1px 2px rgba(23, 38, 31, .1), 0 4px 10px -6px rgba(23, 38, 31, .3); }
+.d-panel { border-radius: var(--r-lg); background: var(--marble); padding: 6px 14px 12px; }
+.d-acct.has-qr { display: grid; gap: 12px; }
+.d-lines { min-width: 0; }
+.d-row { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "label copy" "value copy"; align-items: center; gap: 0 10px; padding: 10px 0; border-bottom: 1px solid var(--line-soft); }
+.d-label { grid-area: label; font-size: 12.5px; color: var(--ink-2); }
+.d-value { grid-area: value; font-size: 17px; letter-spacing: .3px; overflow-wrap: anywhere; text-align: start; font-variant-numeric: tabular-nums; }
+.d-row .btn { grid-area: copy; }
+.d-hint, .d-holder { margin: 8px 0 0; font-size: 12.5px; color: var(--ink-2); }
+.d-qr { margin: 0 0 4px; display: grid; justify-items: center; gap: 4px; }
+.d-qr img { width: 150px; height: 150px; border-radius: 12px; background: #fff; padding: 6px; box-shadow: var(--shadow); }
+.d-qr figcaption { font-size: 12px; color: var(--ink-2); }
+[dir="rtl"] .d-value { text-align: right; }
+.donate-note { margin: 14px 0 12px; padding: 10px 12px; border-radius: var(--r-sm); background: var(--canvas); color: var(--canvas-ink); font-size: 13px; line-height: 1.7; }
+
+/* The hours range on the wishes page. */
+.range-row { display: flex; flex-wrap: wrap; gap: 10px 28px; }
+.range-end { display: grid; gap: 4px; }
+.range-label { font-size: 13px; color: var(--ink-2); font-weight: 600; }
+.sum-bar .goal-band { position: absolute; top: -5px; bottom: -5px; min-width: 3px; border-radius: 4px; border: 2px solid var(--ink); background: rgba(23, 38, 31, .06);
+  transition: inset-inline-start 500ms var(--ease-smooth-out), width 500ms var(--ease-smooth-out); }
+@media (max-width: 480px) { .donate-acct.has-qr { grid-template-columns: 1fr; justify-items: center; } .donate-acct.has-qr .donate-acct-body { justify-self: stretch; } }
+.donate-note { margin: 8px 0 12px; padding: 8px 10px; border-radius: var(--r-sm); background: var(--canvas); color: var(--canvas-ink); font-size: 13px; }
+/* Import bookmark: a full-width card under the file box. */
+.bm-card { margin-top: 12px; }
+.bm-steps { margin: 6px 0 12px; padding-inline-start: 22px; display: grid; gap: 4px; font-size: 14.5px; }
+.bm-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.bm-drag { cursor: grab; }
+
+/* Bookmark guides: the Android guide is a phone too; the large view plays the same drawing. */
+.guide-anim-android canvas { aspect-ratio: 540 / 780; }
+.guide-dialog canvas { display: block; width: min(92vw, 1100px); height: auto; aspect-ratio: 960 / 600; border-radius: 16px; background: var(--marble); }
+.guide-dialog.is-tall canvas { width: auto; height: min(86dvh, 900px); max-width: 92vw; aspect-ratio: 540 / 780; }
+
+/* Guide steps: each step is a button; the one on screen is marked and can be replayed alone. */
+.gs-list { gap: 4px; }
+.gs-list li { display: block; }
+.gs-step { width: 100%; display: grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: start; text-align: start; font: inherit; font-size: 14.5px; color: var(--ink);
+  background: none; border: 1.5px solid transparent; border-radius: 12px; padding: 7px 8px; cursor: pointer; transition: background-color 250ms var(--ease-smooth-out), border-color 250ms var(--ease-smooth-out); }
+.gs-step:hover { background: var(--marble); }
+.gs-step[aria-current="true"] { background: var(--ok-soft); border-color: var(--green); }
+.gs-step[aria-current="true"] b { background: var(--green); color: #fff; }
+.gs-bar { gap: 6px; flex-wrap: wrap; }
+.gs-of { font-size: 13.5px; color: var(--ink-2); min-width: 6.5em; text-align: center; }
+.gs-bar .gs-pause { margin-inline-start: auto; }
+.gs-bar .btn.small:first-of-type { margin-inline-start: 0; }
+.gs-big-bar { position: absolute; bottom: 10px; inset-inline: 0; display: flex; justify-content: center; gap: 8px; }
+.gs-big-bar .icon-btn, .gs-big-bar .btn { background: rgba(255,255,255,.92); }
+.gs-bar [hidden] { display: none; }
+
+/* ---------- Terms, privacy, refunds ---------- */
+.legal { display: grid; gap: 16px; max-width: 760px; margin: 0 auto; padding-top: max(16px, env(safe-area-inset-top)); }
+.legal-tabs { display: flex; gap: 4px; padding: 4px; background: var(--surface); border-radius: 999px; box-shadow: var(--shadow); width: fit-content; max-width: 100%; overflow-x: auto; }
+.legal-tabs a { padding: 8px 18px; border-radius: 999px; text-decoration: none; color: var(--ink-2); font-size: 14.5px; font-weight: 500; white-space: nowrap; transition: background-color 250ms var(--ease-smooth-out), color 250ms var(--ease-smooth-out); }
+.legal-tabs a:hover { color: var(--green-deep); background: var(--marble); }
+.legal-tabs a[aria-current="page"] { background: var(--green); color: #fff; }
+.legal-head { padding: 8px 2px 0; }
+.legal-head h1 { font: 700 clamp(28px, 6vw, 38px)/1.2 var(--display); margin: 0 0 6px; }
+.legal-lead { font-size: 17px; color: var(--ink-2); margin: 0 0 10px; }
+.legal-date { display: inline-block; font-size: 12.5px; padding: 3px 12px; border-radius: 999px; background: var(--canvas); color: var(--canvas-ink); }
+.legal-sum { background: var(--green-deep); color: #fff; border-radius: var(--r-lg); padding: 18px 20px; }
+.legal-sum h2 { font-size: 15px; color: #CFE1D6; margin: 0 0 10px; font-weight: 600; }
+.legal-sum ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.legal-sum li { display: grid; grid-template-columns: 26px 1fr; gap: 10px; align-items: start; font-size: 15.5px; line-height: 1.6; }
+.legal-sum li .ic { width: 22px; height: 22px; padding: 3px; border-radius: 50%; background: rgba(255,255,255,.14); color: #fff; stroke-width: 2.4; margin-top: 2px; }
+.legal-secs { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.legal-sec { display: grid; grid-template-columns: 36px 1fr; gap: 12px; align-items: start; background: var(--surface); border-radius: var(--r-lg); padding: 18px 18px 8px; box-shadow: var(--shadow); }
+.legal-n { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: var(--tint); color: var(--green-deep); font-weight: 700; font-size: 14px; }
+.legal-sec h2 { font-size: 17px; margin: 4px 0 8px; }
+.legal-sec p { color: var(--ink-2); line-height: 1.8; margin: 0 0 10px; }
+.legal-contact { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; background: var(--canvas); color: var(--canvas-ink); border-radius: var(--r-lg); padding: 18px 20px; }
+.legal-contact h2 { color: var(--ink); margin: 0 0 2px; }
+.legal-contact p { margin: 0; }
+.legal-contact-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.legal .foot { margin-top: 8px; }
+@media (min-width: 760px) {
+  .legal-sec { grid-template-columns: 44px 1fr; padding: 22px 24px 12px; }
+  .legal-sum { padding: 22px 26px; }
+}
+.legal-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.legal-home { font: 700 26px/1 var(--display); color: var(--green-deep); text-decoration: none; }
+
+/* Guide videos: a normal player with a time bar; phones are tall, the computer wide. */
+.guide-anim video { display: block; width: 100%; height: auto; aspect-ratio: 960 / 600; border-radius: 16px; background: var(--marble); }
+.guide-anim-iphone video, .guide-anim-android video { aspect-ratio: 540 / 780; }
+.gs-bar .gs-big { margin-inline-start: auto; }
+.guide-dialog.is-tall video { width: min(92vw, 540px, calc(86vh * 540 / 780)); }
+@media (max-width: 400px) { .d-value { font-size: 15px; letter-spacing: 0; } }
