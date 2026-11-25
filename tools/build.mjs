@@ -95,8 +95,10 @@ self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url);
   // Videos, the worker itself and other sites always go to the network.
   if (e.request.method !== 'GET' || u.origin !== location.origin || u.pathname === '/sw.js' || /\\.(mp4|webm)$/.test(u.pathname)) return;
-  const key = e.request.mode === 'navigate' ? '/index.html' : u.pathname;
-  e.respondWith(caches.open(NAME).then((c) => c.match(key)).then((hit) => hit || fetch(e.request)));
+  // The page is kept as "/" (Cloudflare redirects /index.html to /). A kept answer that came
+  // through a redirect is never given to a page load: the browser refuses it.
+  const key = e.request.mode === 'navigate' ? '/' : u.pathname;
+  e.respondWith(caches.open(NAME).then((c) => c.match(key)).then((hit) => (hit && !hit.redirected ? hit : fetch(e.request))));
 });
 `;
 }
@@ -104,7 +106,8 @@ self.addEventListener('fetch', (e) => {
 const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]));
 
 export async function build({ dev = false, out = join(ROOT, 'dist'), quiet = false } = {}) {
-  const webPath = (file) => '/' + relative(out, file).split(sep).join('/');
+  // The page's address is "/", never "/index.html" (Cloudflare answers that with a redirect).
+  const webPath = (file) => ('/' + relative(out, file).split(sep).join('/')).replace(/^\/index\.html$/, '/');
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
 

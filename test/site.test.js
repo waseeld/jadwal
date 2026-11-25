@@ -55,7 +55,7 @@ test('build: static files only, bookmark without a fixed address, service worker
     assert.ok(filled.includes('var O = "https://jadwal.pages.dev";'));
     new vm.Script(filled);
     const sw = readFileSync(join(out, 'sw.js'), 'utf8');
-    assert.ok(sw.includes('"/engine/worker.js"') && sw.includes('"/config.json"') && !sw.includes('/api/'));
+    assert.ok(sw.includes('"/engine/worker.js"') && sw.includes('"/config.json"') && sw.includes('"/"') && !sw.includes('"/index.html"') && !sw.includes('/api/'));
 
     // The obfuscated engine: same answers as the plain one.
     const engine = readFileSync(join(out, 'engine', 'worker.js'), 'utf8');
