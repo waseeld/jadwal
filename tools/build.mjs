@@ -108,9 +108,9 @@ export async function build({ dev = false, out = join(ROOT, 'dist'), quiet = fal
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
 
-  // Plain files: fonts, icons, donation QR images, guide videos, Cloudflare headers.
+  // Plain files: fonts, icons, donation QR images, guide videos, Cloudflare headers and routes.
   for (const f of readdirSync(SRC, { withFileTypes: true })) {
-    if (f.isDirectory() ? ['fonts', 'banks'].includes(f.name) : /\.(svg|png|mp4|webm|ico)$|^_headers$/.test(f.name)) cpSync(join(SRC, f.name), join(out, f.name), { recursive: true });
+    if (f.isDirectory() ? ['fonts', 'banks'].includes(f.name) : /\.(svg|png|mp4|webm|ico)$|^_headers$|^_routes\.json$/.test(f.name)) cpSync(join(SRC, f.name), join(out, f.name), { recursive: true });
   }
 
   const cfg = JSON.parse(readFileSync(join(ROOT, 'site.config.json'), 'utf8'));
@@ -161,7 +161,7 @@ export async function build({ dev = false, out = join(ROOT, 'dist'), quiet = fal
 
   // The service worker: every file the site uses (not videos, not the guide drawings), and a
   // version made from their content, so any change reaches the devices on the next visit.
-  const files = walk(out).filter((f) => !/\.(mp4|webm)$|[\\/]_headers$/.test(f) && !GUIDE_ONLY.some((g) => f.endsWith(sep + g))).sort();
+  const files = walk(out).filter((f) => !/\.(mp4|webm)$|[\\/]_headers$|[\\/]_routes\.json$/.test(f) && !GUIDE_ONLY.some((g) => f.endsWith(sep + g))).sort();
   const h = createHash('sha1');
   for (const f of files) h.update(webPath(f) + ':').update(readFileSync(f)).update(';');
   const version = h.digest('hex').slice(0, 12);

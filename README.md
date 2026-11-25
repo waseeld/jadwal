@@ -28,6 +28,7 @@ npm start          # builds dist/ and serves it on http://localhost:3000
 | `site.config.json` | Term, registration banner, WhatsApp, donation accounts |
 | `tools/build.mjs` | Builds `dist/`: bundles and minifies the code, obfuscates the engine, makes `config.json`, the import bookmark and the service worker |
 | `tools/serve.mjs` | Small local server for `dist/` |
+| `functions/` | One tiny Cloudflare function: sends the guide videos in parts (iPhone Safari needs it) |
 | `test/` | Tests (`npm test`) |
 
 ## Settings

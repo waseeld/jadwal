@@ -72,3 +72,20 @@ test('build: static files only, bookmark without a fixed address, service worker
     }
   } finally { rmSync(out, { recursive: true, force: true }); }
 });
+
+test('videos are sent in parts on Cloudflare (iPhone Safari needs 206)', async () => {
+  const { videoPart } = await import('../functions/_middleware.js');
+  const whole = () => new Response(new Uint8Array(1000).map((_, i) => i % 256), { status: 200, headers: { 'content-type': 'video/mp4' } });
+  const r = await videoPart('bytes=0-1', whole());
+  assert.equal(r.status, 206);
+  assert.equal(r.headers.get('content-range'), 'bytes 0-1/1000');
+  assert.deepEqual([...new Uint8Array(await r.arrayBuffer())], [0, 1]);
+  const tail = await videoPart('bytes=-10', whole());
+  assert.equal(tail.headers.get('content-range'), 'bytes 990-999/1000');
+  const open = await videoPart('bytes=500-', whole());
+  assert.equal(open.headers.get('content-length'), '500');
+  assert.equal((await videoPart('bytes=2000-', whole())).status, 416);
+  assert.equal((await videoPart(null, whole())).status, 200);
+  const routes = JSON.parse(readFileSync(new URL('../public/_routes.json', import.meta.url), 'utf8'));
+  assert.deepEqual(routes.include, ['/guide-bm-*'], 'only the videos go through the function');
+});
