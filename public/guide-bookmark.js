@@ -3,7 +3,7 @@
 //   pc       Chrome on a computer: Ctrl/⌘ + Shift + B shows the bookmarks bar, drag the «جدول»
 //            button onto it, open the offered-courses page, click the bookmark.
 //   iphone   Safari on iPhone: copy the link, add any bookmark, edit it (name + paste the link),
-//            then on the courses page open it from the Bookmarks button (never the address bar:
+//            then on the courses page open it from ⋯ → Bookmarks (never the address bar:
 //            Safari won't run a bookmarklet picked there).
 //   android  Chrome on Android: copy the link, ⋮ → ☆, Edit (name + paste the link), then type
 //            «جدول» in the address bar on the courses page.
@@ -482,6 +482,22 @@ function safariBars(ctx, L, url, hot = {}) {
   rr(ctx, SW / 2 - 62, SH - 9, 124, 5, 3, '#111');
   return { addr: [SW / 2, SH - 84], share: [xs[2], y], book: [xs[3], y] };
 }
+const softShadow = (ctx, c = 'transparent', blur = 0, dy = 0) => { ctx.shadowColor = c; ctx.shadowBlur = blur; ctx.shadowOffsetY = dy; };
+// Safari's compact bottom bar (iOS 26): back, the address pill, ⋯ (always left to right).
+function compactBar(ctx, url, hot = {}) {
+  const y = SH - 46;
+  const g = ctx.createLinearGradient(0, SH - 100, 0, SH); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.45, 'rgba(255,255,255,.92)');
+  ctx.fillStyle = g; ctx.fillRect(0, SH - 100, SW, 100);
+  const pillC = (x, r, on) => { softShadow(ctx, 'rgba(0,0,0,.12)', 10, 2); ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = on ? '#E2E2E7' : '#F4F4F6'; ctx.fill(); softShadow(ctx); };
+  pillC(32, 22); pillC(SW - 32, 22, hot.more);
+  softShadow(ctx, 'rgba(0,0,0,.12)', 10, 2); rr(ctx, 62, y - 22, SW - 124, 44, 22, '#F4F4F6'); softShadow(ctx);
+  ctx.strokeStyle = '#1C1C1E'; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(36, y - 8); ctx.lineTo(28, y); ctx.lineTo(36, y + 8); ctx.stroke();
+  ctx.fillStyle = '#1C1C1E'; for (const d of [-7, 0, 7]) { ctx.beginPath(); ctx.arc(SW - 32 + d, y, 2, 0, Math.PI * 2); ctx.fill(); }
+  text(ctx, url, SW / 2, y, { size: 11.5, weight: 600, color: '#1C1C1E', align: 'center', rtl: false });
+  rr(ctx, SW / 2 - 62, SH - 9, 124, 5, 3, '#111');
+  return { more: [SW - 32, y], addr: [SW / 2, y] };
+}
 // A sheet that rises from the bottom; returns its top.
 function sheet(ctx, top) {
   ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(0, 0, SW, SH);
@@ -517,7 +533,7 @@ function drawIphone(ctx, t, L) {
   if (step === 1) keys.push([S[1], sx(SW / 2), sy(SH - 60), 1.9], [S[1] + 900, W / 2, 330, 1], [S[1] + 2500, sx(SW / 2), sy(120), 1.7], [S[1] + 3400, W / 2, 330, 1]);
   if (step === 2) keys.push([S[2], sx(SW - 88), sy(SH - 60), 1.9], [S[2] + 900, W / 2, 330, 1], [S[2] + 1100, sx(rtl ? 90 : SW - 90), sy(SH - 80), 1.7], [S[2] + 2200, sx(SW / 2), sy(230), 1.6], [S[2] + 3400, W / 2, 330, 1]);
   if (step === 3) keys.push([S[3], sx(SW / 2), sy(130), 1.8], [S[3] + 1700, sx(SW / 2), sy(200), 1.8], [S[3] + 3400, W / 2, 330, 1]);
-  if (step === 4) keys.push([S[4] + 100, sx(SW - 88), sy(SH - 60), 1.9], [S[4] + 1100, W / 2, 330, 1], [S[4] + 1700, sx(SW / 2), sy(200), 1.6], [S[4] + 3000, W / 2, 330, 1]);
+  if (step === 4) keys.push([S[4] + 100, sx(SW - 60), sy(SH - 60), 1.9], [S[4] + 1100, sx(SW - 110), sy(SH - 170), 1.6], [S[4] + 2100, sx(SW / 2), sy(200), 1.6], [S[4] + 3350, W / 2, 330, 1]);
   ctx.save();
   camera(ctx, W, H, keys, t);
   phoneBody(ctx, 'iphone');
@@ -611,15 +627,43 @@ function drawIphone(ctx, t, L) {
       text(ctx, P.done, X(SW - 22), 82, { size: 13, weight: 700, color: DEV.blue, align: rtl ? 'left' : 'right', rtl });
     }
   } else if (step === 4) {
-    // On the portal's offered-courses page: the Bookmarks button, then «جدول» in the list.
-    // (Not the address bar: Safari refuses to run a bookmark picked from the address bar's
-    // suggestions, or from the Favorites on a new tab, with "Cannot Run Script".)
+    // On the portal's offered-courses page (Safari's compact bar, iOS 26): ⋯ → «Bookmarks» →
+    // «جدول» in the list. (Not the address bar: Safari refuses to run a bookmark picked from the
+    // address bar's suggestions, or from the Favorites on a new tab, with "Cannot Run Script".)
     ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, SW, SH);
     portalCourses(ctx, page, L, seg(r, 0, 700));
     statusBar(ctx, 'iphone', rtl);
-    const bars = safariBars(ctx, L, P.portalUrl, { book: r > 700 && r < 1100 });
-    tx = bars.book[0]; ty = bars.book[1]; k = press(t, S[4] + 850);
-    const up = back(seg(r, 1000, 1450)) * (1 - inout(seg(r, 2800, 3100)));
+    const bars = compactBar(ctx, P.portalUrl, { more: r > 700 && r < 1100 });
+    tx = bars.more[0]; ty = bars.more[1]; k = press(t, S[4] + 850);
+    // the ⋯ menu, rising from the button
+    const pop = back(seg(r, 950, 1250)) * (1 - inout(seg(r, 1900, 2050)));
+    if (pop > 0) {
+      const mw = 210, mx = SW - 10 - mw, items = P.more, bh = 62;
+      const mh = items.length * 38 + 10 + bh, my = SH - 76 - mh;
+      ctx.save(); ctx.globalAlpha = Math.min(1, pop);
+      ctx.translate(SW - 34, SH - 46); ctx.scale(0.6 + 0.4 * pop, 0.6 + 0.4 * pop); ctx.translate(-(SW - 34), -(SH - 46));
+      softShadow(ctx, 'rgba(0,0,0,.18)', 24, 6);
+      rr(ctx, mx, my, mw, mh, 22, 'rgba(250,250,252,.98)');
+      softShadow(ctx);
+      const MX = (v) => (rtl ? mx + mw - v : mx + v);
+      items.forEach((s, i) => text(ctx, s, MX(20), my + 24 + i * 38, { size: 12.5, weight: 500, color: '#1C1C1E', align: al, rtl }));
+      ctx.fillStyle = DEV.sep; ctx.fillRect(mx + 16, my + items.length * 38 + 4, mw - 32, 1);
+      // bottom row: «Bookmarks» (book) and «All Tabs», mirrored in Arabic like iOS
+      const by = my + items.length * 38 + 10, bx = MX(mw / 4), ax = MX(mw * 3 / 4);
+      const hl = seg(r, 1650, 1750) * (1 - seg(r, 1950, 2000));
+      if (hl > 0) rr(ctx, bx - 48, by + 4, 96, bh - 12, 14, `rgba(209,209,214,${hl})`);
+      ctx.strokeStyle = '#1C1C1E'; ctx.lineWidth = 1.7; ctx.lineJoin = 'round';
+      const iy = by + 18;
+      ctx.beginPath(); ctx.moveTo(bx, iy - 6); ctx.quadraticCurveTo(bx - 5, iy - 9, bx - 10, iy - 7); ctx.lineTo(bx - 10, iy + 7); ctx.quadraticCurveTo(bx - 5, iy + 5, bx, iy + 8);
+      ctx.quadraticCurveTo(bx + 5, iy + 5, bx + 10, iy + 7); ctx.lineTo(bx + 10, iy - 7); ctx.quadraticCurveTo(bx + 5, iy - 9, bx, iy - 6); ctx.lineTo(bx, iy + 8); ctx.stroke();
+      ctx.strokeRect(ax - 6, iy - 4, 11, 11); ctx.beginPath(); ctx.moveTo(ax - 2, iy - 8); ctx.lineTo(ax + 9, iy - 8); ctx.lineTo(ax + 9, iy + 3); ctx.stroke();
+      text(ctx, P.bookmarks, bx, by + 42, { size: 11.5, weight: 600, color: '#1C1C1E', align: 'center', rtl });
+      text(ctx, P.allTabs, ax, by + 42, { size: 11.5, weight: 600, color: '#1C1C1E', align: 'center', rtl });
+      ctx.restore();
+      if (r > 1250) { const m = inout(seg(r, 1250, 1650)); tx = mix(bars.more[0], bx, m); ty = mix(bars.more[1], by + 28, m); k = press(t, S[4] + 1700); }
+    }
+    // the Bookmarks list, then «جدول»
+    const up = back(seg(r, 1950, 2350)) * (1 - inout(seg(r, 3300, 3550)));
     if (up > 0) {
       const top = 120 + (1 - Math.min(1, up)) * (SH - 120);
       sheet(ctx, top);
@@ -627,10 +671,10 @@ function drawIphone(ctx, t, L) {
       const rows = [[P.favorites, 'folder'], [L.brand, 'book']];
       let hit;
       rows.forEach(([s, icon], i) => {
-        const p = iosRow(ctx, top + 64 + i * 42, s, { rtl, icon, first: i === 0, last: i === rows.length - 1, hl: i === 1 ? seg(r, 2350, 2450) * (1 - seg(r, 2700, 2800)) : 0 });
+        const p = iosRow(ctx, top + 64 + i * 42, s, { rtl, icon, first: i === 0, last: i === rows.length - 1, hl: i === 1 ? seg(r, 2900, 3000) * (1 - seg(r, 3250, 3350)) : 0 });
         if (i === 1) hit = p;
       });
-      if (r > 1500) { const m = inout(seg(r, 1550, 2250)); tx = mix(bars.book[0], hit[0], m); ty = mix(bars.book[1], hit[1], m); k = press(t, S[4] + 2450); }
+      if (r > 2350) { const m = inout(seg(r, 2400, 2850)); tx = mix(tx, hit[0], m); ty = mix(ty, hit[1], m); k = press(t, S[4] + 2950); }
     }
   } else {
     ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, SW, SH);

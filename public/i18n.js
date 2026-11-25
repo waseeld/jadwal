@@ -43,9 +43,9 @@ export const STR = {
       },
       iphone: {
         jadwalUrl: 'jadwal', portalUrl: 'eduportal.iu.edu.sa', copy: 'نسخ', readingList: 'إضافة إلى قائمة القراءة', addBookmark: 'إضافة إشارة مرجعية', addFavorite: 'إضافة إلى المفضلة',
-        addBookmarkTitle: 'إضافة إشارة مرجعية', cancel: 'إلغاء', save: 'حفظ', pageName: 'جدول - استيراد المقررات', bookmarks: 'الإشارات', favorites: 'المفضلة',
+        addBookmarkTitle: 'إضافة إشارة مرجعية', cancel: 'إلغاء', save: 'حفظ', pageName: 'جدول - استيراد المقررات', bookmarks: 'الإشارات', favorites: 'المفضلة', allTabs: 'كل علامات التبويب', more: ['مشاركة', 'إضافة إلى الإشارات', 'إضافة إشارة إلى…', 'علامة تبويب جديدة'],
         edit: 'تعديل', done: 'تم', editBookmark: 'تعديل الإشارة', titleLabel: 'الاسم', addressLabel: 'العنوان', paste: 'لصق', bookmarksSection: 'الإشارات والسجل',
-        captions: ['انسخ رابط الاستيراد من جدول', 'مشاركة ← «إضافة إشارة مرجعية» ← حفظ', 'الإشارات ← «تعديل» ← اختر الإشارة', 'سمّها «جدول» والصق الرابط في العنوان', 'في صفحة المقررات اضغط زر الإشارات واختر «جدول»', 'يفتح جدول وتصل مقرراتك'],
+        captions: ['انسخ رابط الاستيراد من جدول', 'مشاركة ← «إضافة إشارة مرجعية» ← حفظ', 'الإشارات ← «تعديل» ← اختر الإشارة', 'سمّها «جدول» والصق الرابط في العنوان', 'في صفحة المقررات: ⋯ ← الإشارات ← «جدول»', 'يفتح جدول وتصل مقرراتك'],
       },
       android: {
         jadwalUrl: 'jadwal', portalUrl: 'eduportal.iu.edu.sa', menuItems: ['علامة تبويب جديدة', 'السجل', 'التنزيلات', 'الإشارات', 'علامات التبويب الأخيرة', 'مشاركة…', 'البحث في الصفحة'],
@@ -115,7 +115,7 @@ export const STR = {
     importIntro: 'سجّل دخولك في البوابة وافتح صفحة «المقررات المطروحة وفق الخطة»، ثم اختر طريقتك:',
     tabAndroid: 'أندرويد', tabBookmark: 'آيفون أو كمبيوتر', tabPaste: 'لصق',
     chooseFile: 'اختر ملف الصفحة',
-    bookmarkSteps: ['انسخ رابط الاستيراد بالزر أدناه.', 'أضف أي صفحة للمفضلة، ثم عدّل المفضلة: سمّها «جدول» والصق الرابط مكان العنوان.', 'في صفحة المقررات، افتح المفضلة «جدول». في آيفون: اضغط زر الإشارات (الكتاب) في الأسفل واخترها، لا تكتبها في شريط العنوان. في كروم: اكتب «جدول» في شريط العنوان واخترها.', 'ستفتح صفحة جدول وتصل مقرراتك تلقائياً.'],
+    bookmarkSteps: ['انسخ رابط الاستيراد بالزر أدناه.', 'أضف أي صفحة للمفضلة، ثم عدّل المفضلة: سمّها «جدول» والصق الرابط مكان العنوان.', 'في صفحة المقررات، افتح المفضلة «جدول». في آيفون: اضغط زر ⋯ في الأسفل ثم «الإشارات» واخترها، لا تبحث عنها في شريط العنوان. في كروم: اكتب «جدول» في شريط العنوان واخترها.', 'ستفتح صفحة جدول وتصل مقرراتك تلقائياً.'],
     copyBookmark: 'نسخ رابط الاستيراد', copied: 'تم النسخ',
     bmTitle: 'الاستيراد بزر المفضلة', bmWhy: 'يأخذ جدول المقررات مع أوقات المحاضرات مباشرة من صفحة البوابة المفتوحة، بلا حفظ ملف.',
     noTimesTitle: 'الملف بلا أوقات المحاضرات', noTimesText: 'حفظ الصفحة كملف في كروم يحذف أوقات الشعب. استخدم زر المفضلة أدناه من صفحة المقررات المفتوحة.',
@@ -301,9 +301,9 @@ export const STR = {
       },
       iphone: {
         jadwalUrl: 'jadwal', portalUrl: 'eduportal.iu.edu.sa', copy: 'Copy', readingList: 'Add to Reading List', addBookmark: 'Add Bookmark', addFavorite: 'Add to Favorites',
-        addBookmarkTitle: 'Add Bookmark', cancel: 'Cancel', save: 'Save', pageName: 'Jadwal - Import', bookmarks: 'Bookmarks', favorites: 'Favorites',
+        addBookmarkTitle: 'Add Bookmark', cancel: 'Cancel', save: 'Save', pageName: 'Jadwal - Import', bookmarks: 'Bookmarks', favorites: 'Favorites', allTabs: 'All Tabs', more: ['Share', 'Add to Bookmarks', 'Add Bookmark to…', 'New Tab'],
         edit: 'Edit', done: 'Done', editBookmark: 'Edit Bookmark', titleLabel: 'Title', addressLabel: 'Address', paste: 'Paste', bookmarksSection: 'Bookmarks and History',
-        captions: ['Copy the import link in Jadwal', 'Share → «Add Bookmark» → Save', 'Bookmarks → «Edit» → pick the bookmark', 'Name it «جدول» and paste the link as the address', 'On the courses page tap Bookmarks, then «جدول»', 'Jadwal opens with your courses'],
+        captions: ['Copy the import link in Jadwal', 'Share → «Add Bookmark» → Save', 'Bookmarks → «Edit» → pick the bookmark', 'Name it «جدول» and paste the link as the address', 'On the courses page: ⋯ → Bookmarks → «جدول»', 'Jadwal opens with your courses'],
       },
       android: {
         jadwalUrl: 'jadwal', portalUrl: 'eduportal.iu.edu.sa', menuItems: ['New tab', 'History', 'Downloads', 'Bookmarks', 'Recent tabs', 'Share…', 'Find in page'],
@@ -373,7 +373,7 @@ export const STR = {
     importIntro: 'Log in to the portal and open "المقررات المطروحة وفق الخطة". Then pick your way:',
     tabAndroid: 'Android', tabBookmark: 'iPhone or computer', tabPaste: 'Paste',
     chooseFile: 'Choose the page file',
-    bookmarkSteps: ['Copy the import link with the button below.', 'Bookmark any page, then edit the bookmark: name it "Jadwal" and paste the link as its address.', 'On the courses page, open the "Jadwal" bookmark. On iPhone, tap the Bookmarks button (the book) and pick it there, not from the address bar. In Chrome, type "Jadwal" in the address bar and pick it.', 'Jadwal opens and your courses arrive by themselves.'],
+    bookmarkSteps: ['Copy the import link with the button below.', 'Bookmark any page, then edit the bookmark: name it "Jadwal" and paste the link as its address.', 'On the courses page, open the "Jadwal" bookmark. On iPhone, tap ⋯ at the bottom, then Bookmarks, and pick it there, not from the address bar. In Chrome, type "Jadwal" in the address bar and pick it.', 'Jadwal opens and your courses arrive by themselves.'],
     copyBookmark: 'Copy the import link', copied: 'Copied',
     bmTitle: 'Import with a bookmark', bmWhy: 'Takes the course table with the class times straight from the open portal page, without saving a file.',
     noTimesTitle: 'This file has no class times', noTimesText: 'Saving the page as a file in Chrome removes the section times. Use the bookmark below on the open courses page.',
