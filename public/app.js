@@ -151,7 +151,7 @@ function layout(active, ...content) {
     h('div', { class: 'side-foot' },
       // The community QR, always in the side bar on computers: scan it with the phone to join.
       !IS_DEMO && siteConfig.community && siteConfig.communityQr ? h('a', { class: 'side-qr', href: siteConfig.community, target: '_blank', rel: 'noopener' },
-        h('img', { src: siteConfig.communityQr, alt: '', width: 92, height: 92 }),
+        h('img', { src: siteConfig.communityQr, alt: '', width: 156, height: 156 }),
         h('span', {}, h('b', {}, t.communityShort), h('small', {}, t.scanToJoinShort))) : null,
       donateButton('side-donate'),
       h('button', { class: 'lang', onclick: switchLang }, t.langSwitch),
@@ -163,7 +163,7 @@ function layout(active, ...content) {
       h('a', { class: 'brand', href: '#/' }, logo(t.brand)),
       h('div', { class: 'top-actions' }, donateButton(), h('button', { class: 'lang', onclick: switchLang }, t.langSwitch))),
     side,
-    h('main', { id: 'main', class: active ? 'with-tabs' : null }, ...content),
+    h('main', { id: 'main', class: active ? 'with-tabs' : null }, ...content, active ? communityCard() : null),
     active ? h('nav', { class: 'tabs', 'aria-label': t.brand },
       tab('#/import', t.navImport, 'import'), tab('#/plan', t.navPlan, 'plan'),
       tab('#/results', t.navResults, 'results'), tab('#/data', t.navData, 'data')) : null].filter(Boolean);
@@ -352,6 +352,16 @@ function flipPlay(rects) {
       { duration: 400, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
   }
 }
+// Phones and tablets (no side bar): a join-the-community card at the bottom of every page; it opens WhatsApp.
+function communityCard() {
+  const t = T();
+  if (IS_DEMO || !siteConfig.community) return null;
+  return h('a', { class: 'm-community', href: siteConfig.community, target: '_blank', rel: 'noopener' },
+    h('span', { class: 'm-community-ic', 'aria-hidden': 'true' }, '💬'),
+    h('span', { class: 'm-community-txt' }, h('b', {}, t.joinCommunity), h('small', {}, t.communityWhy)),
+    h('span', { class: 'm-community-go', 'aria-hidden': 'true' }, state.lang === 'ar' ? '←' : '→'));
+}
+
 function footer() {
   const t = T();
   // The demo has no terms: it takes no data. The «Support» link is always here
@@ -437,6 +447,7 @@ function home() {
       h('section', { class: 'l-band' },
         reveal(h('div', {}, h('h2', {}, t.landCtaTitle), h('p', { class: 'l-price' }, t.priceLine()), h('p', {}, t.priceNote()),
           h('a', { class: 'btn big l-band-btn', href: go }, state.imported ? t.continue : t.start)))),
+      communityCard(),
       footer()));
   startLanding();
   tryRender(true);
@@ -1439,7 +1450,7 @@ async function legal(name) {
         contactHref() ? h('a', { class: 'btn primary', href: contactHref(), target: '_blank', rel: 'noopener' }, siteConfig.community ? t.joinCommunity : L.contactBtn) : null,
         h('a', { class: 'btn', href: '#/' }, L.back)));
     const el = document.getElementById('legal');
-    el.replaceChildren(h('div', { class: 'legal-top' }, h('a', { class: 'legal-home', href: '#/', 'aria-label': L.back }, logo(t.brand)), tabs), head, summary, sections, contact, footer());
+    el.replaceChildren(h('div', { class: 'legal-top' }, h('a', { class: 'legal-home', href: '#/', 'aria-label': L.back }, logo(t.brand)), tabs), head, summary, sections, contact, communityCard(), footer());
     el.classList.add('t-enter');
   } catch { document.getElementById('legal').replaceChildren(h('p', {}, t.netError)); }
 }

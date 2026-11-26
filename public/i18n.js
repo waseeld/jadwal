@@ -199,6 +199,7 @@ export const STR = {
     contactWhats: 'راسلنا على واتساب',
     joinCommunity: 'انضم لمجتمع جدول على واتساب',
     scanToJoin: 'أو امسح الرمز بجوالك',
+    communityWhy: 'أسئلة، تحديثات، وموعد فتح التسجيل',
     communityShort: 'مجتمع جدول', scanToJoinShort: 'امسح الرمز بجوالك للانضمام على واتساب',
 
     resultsTitle: 'النتائج',
@@ -460,6 +461,7 @@ export const STR = {
     contactWhats: 'Message us on WhatsApp',
     joinCommunity: 'Join the Jadwal community on WhatsApp',
     scanToJoin: 'Or scan it with your phone',
+    communityWhy: 'Questions, updates and when registration opens',
     communityShort: 'Jadwal community', scanToJoinShort: 'Scan with your phone to join on WhatsApp',
 
     resultsTitle: 'Results',
