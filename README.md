@@ -25,6 +25,7 @@ npm start          # builds dist/ and serves it on http://localhost:3000
 | `public/` | The site: page, code, styles, fonts, guide videos |
 | `public/engine/` | The search engine (branch and bound, best schedules first) and its worker |
 | `public/import/` | Reads the portal page: the bookmark's table, `.html`, `.mhtml` or `.webarchive` |
+| `demo/` | The demo site (تجريبي): example data per major and its styles (`npm run build:demo`) |
 | `site.config.json` | Term, registration banner, WhatsApp, donation accounts |
 | `tools/build.mjs` | Builds `dist/`: bundles and minifies the code, obfuscates the engine, makes `config.json`, the import bookmark and the service worker |
 | `tools/serve.mjs` | Small local server for `dist/` |

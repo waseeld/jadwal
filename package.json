@@ -9,8 +9,10 @@
   },
   "scripts": {
     "build": "node tools/build.mjs",
+    "build:demo": "node tools/build.mjs --demo",
     "build:dev": "node tools/build.mjs --dev",
     "start": "node tools/build.mjs && node tools/serve.mjs",
+    "start:demo": "node tools/build.mjs --demo && node tools/serve.mjs",
     "dev": "node tools/build.mjs --dev && node tools/serve.mjs",
     "test": "node --test test/*.test.js",
     "fake-portal": "node tools/make-fake-portal.mjs"

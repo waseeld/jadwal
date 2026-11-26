@@ -105,7 +105,9 @@ self.addEventListener('fetch', (e) => {
 
 const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]));
 
-export async function build({ dev = false, out = join(ROOT, 'dist'), quiet = false } = {}) {
+// demo: the demo site (تجريبي) instead: the same app marked with data-demo="1", example data from
+// demo/data (days, times and section numbers changed on purpose), no import, no donations, no videos.
+export async function build({ dev = false, demo = false, out = join(ROOT, 'dist'), quiet = false } = {}) {
   // The page's address is "/", never "/index.html" (Cloudflare answers that with a redirect).
   const webPath = (file) => ('/' + relative(out, file).split(sep).join('/')).replace(/^\/index\.html$/, '/');
   rmSync(out, { recursive: true, force: true });
@@ -113,12 +115,20 @@ export async function build({ dev = false, out = join(ROOT, 'dist'), quiet = fal
 
   // Plain files: fonts, icons, donation QR images, guide videos, Cloudflare headers and routes.
   for (const f of readdirSync(SRC, { withFileTypes: true })) {
+    if (demo && (f.name === 'banks' || /\.(mp4|webm|png)$|^_routes\.json$/.test(f.name))) continue;
     if (f.isDirectory() ? ['fonts', 'banks'].includes(f.name) : /\.(svg|png|mp4|webm|ico)$|^_headers$|^_routes\.json$/.test(f.name)) cpSync(join(SRC, f.name), join(out, f.name), { recursive: true });
   }
 
-  const cfg = JSON.parse(readFileSync(join(ROOT, 'site.config.json'), 'utf8'));
-  writeFileSync(join(out, 'config.json'), JSON.stringify(siteConfig(cfg)));
-  writeFileSync(join(out, 'bookmarklet.txt'), bookmarklet());
+  if (demo) {
+    // Kept out of search engines; the example data and the demo styles.
+    writeFileSync(join(out, '_headers'), readFileSync(join(SRC, '_headers'), 'utf8').replace(/^(\/\*\n)/m, '$1  X-Robots-Tag: noindex\n'));
+    cpSync(join(ROOT, 'demo', 'data'), join(out, 'demo-data'), { recursive: true });
+    cpSync(join(ROOT, 'demo', 'demo.css'), join(out, 'demo.css'));
+  } else {
+    const cfg = JSON.parse(readFileSync(join(ROOT, 'site.config.json'), 'utf8'));
+    writeFileSync(join(out, 'config.json'), JSON.stringify(siteConfig(cfg)));
+    writeFileSync(join(out, 'bookmarklet.txt'), bookmarklet());
+  }
 
   const css = CSS_PARTS.map((f) => readFileSync(join(SRC, f), 'utf8')).join('\n');
   let html = readFileSync(join(SRC, 'index.html'), 'utf8');
@@ -159,8 +169,22 @@ export async function build({ dev = false, out = join(ROOT, 'dist'), quiet = fal
     // One script now: the separate module hints and the HTML comments go.
     html = html.replace(/^\s*<link rel="modulepreload"[^>]*>\n/gm, '').replace(/^\s*<!--[\s\S]*?-->\n/gm, '');
   }
+  if (demo) {
+    html = html.replace('<html lang="ar" dir="rtl">', '<html lang="ar" dir="rtl" data-demo="1">')
+      .replace('<title>جدول</title>', '<title>جدول · تجريبي</title>\n  <meta name="robots" content="noindex">')
+      .replace('</head>', '  <link rel="stylesheet" href="/demo.css">\n</head>');
+    if (!html.includes('data-demo="1"') || !html.includes('/demo.css')) throw new Error('index.html changed: demo flag or styles not set');
+  }
   writeFileSync(join(out, 'index.html'), html);
   for (const m of html.matchAll(/(?:href|src)="\/([^"]+)"/g)) if (!existsSync(join(out, m[1]))) throw new Error('index.html loads a missing file: ' + m[1]);
+
+  if (demo) {
+    // Donations are on the main site only: no account detail may end up in the demo.
+    for (const f of walk(out)) if (/\.(js|json|html)$/.test(f) && /SA\d{22}/.test(readFileSync(f, 'utf8'))) throw new Error('account detail found in ' + f);
+    // The demo keeps nothing on the device (no service worker).
+    if (!quiet) console.log(`Built the demo site into ${relative(ROOT, out) || out}`);
+    return { files: walk(out).map(webPath) };
+  }
 
   // The service worker: every file the site uses (not videos, not the guide drawings), and a
   // version made from their content, so any change reaches the devices on the next visit.
@@ -177,5 +201,5 @@ export async function build({ dev = false, out = join(ROOT, 'dist'), quiet = fal
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const a = process.argv.slice(2);
-  await build({ dev: a.includes('--dev'), ...(a.includes('--out') ? { out: a[a.indexOf('--out') + 1] } : {}) });
+  await build({ dev: a.includes('--dev'), demo: a.includes('--demo'), ...(a.includes('--out') ? { out: a[a.indexOf('--out') + 1] } : {}) });
 }
