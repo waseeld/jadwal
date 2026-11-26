@@ -149,6 +149,10 @@ function layout(active, ...content) {
       sideItem('#/results', 'results', t.navResults, res?.results?.length ? t.sideResults(res.results.length) : null),
       sideItem('#/data', 'data', t.navData, imp ? t.sectionsN(imp.counts.sections) : null)),
     h('div', { class: 'side-foot' },
+      // The community QR, always in the side bar on computers: scan it with the phone to join.
+      !IS_DEMO && siteConfig.community && siteConfig.communityQr ? h('a', { class: 'side-qr', href: siteConfig.community, target: '_blank', rel: 'noopener' },
+        h('img', { src: siteConfig.communityQr, alt: '', width: 92, height: 92 }),
+        h('span', {}, h('b', {}, t.communityShort), h('small', {}, t.scanToJoinShort))) : null,
       donateButton('side-donate'),
       h('button', { class: 'lang', onclick: switchLang }, t.langSwitch),
       footer())) : null;
