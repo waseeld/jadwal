@@ -12,6 +12,14 @@
 .l-about-card h2 { font: 700 24px/1.3 var(--display); margin: 0 0 10px; }
 .l-about-text p { color: var(--ink-2); }
 .l-about-contact .btn { width: auto; padding-inline: 24px; margin-top: 4px; }
+/* The community QR: only on computers (on a phone the button opens WhatsApp directly). */
+.l-qr { display: none; }
+@media (min-width: 760px) {
+  .l-about-contact { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+  .l-qr { display: flex; align-items: center; gap: 12px; margin: 4px 0 0; }
+  .l-qr img { width: 132px; height: 132px; border-radius: 14px; box-shadow: var(--shadow); background: #fff; }
+  .l-qr figcaption { font-size: 13.5px; color: var(--ink-2); max-width: 9em; }
+}
 .l-price { font-size: 18px; font-weight: 600; color: #fff !important; }
 @media (min-width: 760px) {
   .l-about { padding-block: 90px 10px; }

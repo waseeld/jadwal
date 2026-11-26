@@ -198,6 +198,7 @@ export const STR = {
     ],
     contactWhats: 'راسلنا على واتساب',
     joinCommunity: 'انضم لمجتمع جدول على واتساب',
+    scanToJoin: 'أو امسح الرمز بجوالك',
 
     resultsTitle: 'النتائج',
     searching: 'نبحث عن أفضل الجداول…',
@@ -457,6 +458,7 @@ export const STR = {
     ],
     contactWhats: 'Message us on WhatsApp',
     joinCommunity: 'Join the Jadwal community on WhatsApp',
+    scanToJoin: 'Or scan it with your phone',
 
     resultsTitle: 'Results',
     searching: 'Finding your best schedules…',

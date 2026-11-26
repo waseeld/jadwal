@@ -5,6 +5,7 @@
 // app.bundle.css (the six style files as one) and sw.js (keeps the site on the device).
 import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { qrSvg } from './qr.mjs';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -128,7 +129,10 @@ export async function build({ dev = false, demo = false, out = join(ROOT, 'dist'
     cpSync(join(ROOT, 'demo', 'demo.css'), join(out, 'demo.css'));
   } else {
     const cfg = JSON.parse(readFileSync(join(ROOT, 'site.config.json'), 'utf8'));
-    writeFileSync(join(out, 'config.json'), JSON.stringify(siteConfig(cfg)));
+    const site = siteConfig(cfg);
+    // The community's QR code, drawn from its link in the Jadwal style (shown next to the button on computers).
+    if (site.community) { writeFileSync(join(out, 'community-qr.svg'), qrSvg(site.community)); site.communityQr = '/community-qr.svg'; }
+    writeFileSync(join(out, 'config.json'), JSON.stringify(site));
     writeFileSync(join(out, 'bookmarklet.txt'), bookmarklet());
   }
 

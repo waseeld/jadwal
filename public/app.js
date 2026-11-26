@@ -379,7 +379,11 @@ function home() {
   fillBanner(); configReady.then(fillBanner);
   // Schedules made this term: shown only from 100 up, so a small number never shows.
   const whats = h('div', { class: 'l-about-contact' });
-  const fillWhats = () => whats.replaceChildren(...(contactHref() ? [h('a', { class: 'btn big l-whats', href: contactHref(), target: '_blank', rel: 'noopener' }, siteConfig.community ? t.joinCommunity : t.contactWhats)] : []));
+  // The community button, and on computers its QR code to scan with the phone.
+  const fillWhats = () => whats.replaceChildren(...(contactHref() ? [
+    h('a', { class: 'btn big l-whats', href: contactHref(), target: '_blank', rel: 'noopener' }, siteConfig.community ? t.joinCommunity : t.contactWhats),
+    siteConfig.communityQr ? h('figure', { class: 'l-qr' }, h('img', { src: siteConfig.communityQr, alt: t.joinCommunity, width: 132, height: 132, loading: 'lazy' }), h('figcaption', {}, t.scanToJoin)) : null,
+  ] : []));
   fillWhats(); configReady.then(fillWhats);
   const go = state.imported ? '#/plan' : '#/import';
   const jump = (id) => (e) => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth' }); };
