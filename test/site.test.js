@@ -37,6 +37,8 @@ test('donation accounts from site.config.json: IBAN checked, optional phone numb
   assert.equal(c.accounts[4].qr, '/banks/alrajhi.png');
   assert.equal(c.registration, 'soon');
   assert.equal(c.term, '1448-2');
+  assert.equal(siteConfig({ community: 'https://chat.whatsapp.com/AbC123xyz' }).community, 'https://chat.whatsapp.com/AbC123xyz');
+  assert.equal(siteConfig({ community: 'https://evil.example/x' }).community, '', 'only WhatsApp invite links');
 });
 
 test('build: static files only, bookmark without a fixed address, service worker, no source maps', async () => {

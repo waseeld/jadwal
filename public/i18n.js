@@ -197,6 +197,7 @@ export const STR = {
       'لا يطلب كلمة مرور البوابة أبداً، ولا يسجّل الشعب نيابة عنك. أنت تسجّل بنفسك، وجدول يوفّر عليك ساعات الترتيب.',
     ],
     contactWhats: 'راسلنا على واتساب',
+    joinCommunity: 'انضم لمجتمع جدول على واتساب',
 
     resultsTitle: 'النتائج',
     searching: 'نبحث عن أفضل الجداول…',
@@ -455,6 +456,7 @@ export const STR = {
       'It never asks for your portal password and never registers for you. You register yourself; Jadwal saves you the hours of puzzling it out.',
     ],
     contactWhats: 'Message us on WhatsApp',
+    joinCommunity: 'Join the Jadwal community on WhatsApp',
 
     resultsTitle: 'Results',
     searching: 'Finding your best schedules…',

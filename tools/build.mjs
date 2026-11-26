@@ -47,6 +47,8 @@ export function siteConfig(cfg, publicDir = SRC) {
     termWeeks: Number.isInteger(cfg.termWeeks) && cfg.termWeeks > 0 && cfg.termWeeks < 30 ? cfg.termWeeks : 16,
     portalOrigins: (Array.isArray(cfg.portalOrigins) && cfg.portalOrigins.length ? cfg.portalOrigins : ['https://eduportal.iu.edu.sa']).filter((o) => /^https:\/\/[\w.-]+$/.test(o)),
     accounts: donationAccounts(cfg, publicDir),
+    // A WhatsApp community or group invite link (shown as «join the community»); only WhatsApp's own links.
+    community: /^https:\/\/chat\.whatsapp\.com\/[\w/-]+$/.test(cfg.community || '') ? cfg.community : '',
     whatsapp: String(cfg.whatsapp || '').replace(/\D/g, ''),
     registration: ['soon', 'open', 'off'].includes(cfg.registration) ? cfg.registration : 'soon',
   };

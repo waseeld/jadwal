@@ -27,7 +27,6 @@ export const DEMO_STR = {
       ['هل هذا جدولي الحقيقي؟', 'لا. أسماء المقررات ورموزها حقيقية، لكن الأيام والأوقات وأرقام الشعب مغيّرة عمداً.'],
       ['هل جدول تابع للجامعة؟', 'لا. جدول أداة مستقلة لتخطيط الجدول، وليست تابعة للجامعة.'],
       ['هل يسجّل الشعب نيابة عني؟', 'لا. جدول يخطط فقط. أنت تسجل الشعب بنفسك في البوابة.'],
-      ['هل التجربة مجانية؟', 'نعم، بلا دفع وبلا حساب.'],
     ],
   },
   en: {
@@ -52,7 +51,6 @@ export const DEMO_STR = {
       ['Is this my real timetable?', 'No. Course names and codes are real, but days, times and section numbers are changed on purpose.'],
       ['Is Jadwal part of the university?', 'No. Jadwal is an independent planning tool, not run by the university.'],
       ['Does it register sections for me?', 'No. Jadwal only plans. You register the sections yourself in the portal.'],
-      ['Is the demo free?', 'Yes, no payment and no account.'],
     ],
   },
 };

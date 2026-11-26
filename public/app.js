@@ -39,7 +39,9 @@ for (const k of ['code', 'device', 'importId', 'info', 'pending', 'codeExpires',
 const save = () => localStorage.setItem(KEY, JSON.stringify(state));
 save();
 
-let siteConfig = { portalOrigins: ['https://eduportal.iu.edu.sa'], accounts: [], whatsapp: '', registration: 'soon' };
+let siteConfig = { portalOrigins: ['https://eduportal.iu.edu.sa'], accounts: [], community: '', whatsapp: '', registration: 'soon' };
+// Where students reach us: the WhatsApp community when there is one, else a WhatsApp number, else nothing.
+const contactHref = () => siteConfig.community || (siteConfig.whatsapp ? `https://wa.me/${siteConfig.whatsapp}` : '');
 // Site settings (term, donation accounts, WhatsApp): a static file made by the build from
 // site.config.json. The demo site has none.
 const configReady = IS_DEMO ? Promise.resolve() : fetch('/config.json').then((r) => r.json()).then((c) => { siteConfig = { ...siteConfig, ...c }; }).catch(() => {});
@@ -377,7 +379,7 @@ function home() {
   fillBanner(); configReady.then(fillBanner);
   // Schedules made this term: shown only from 100 up, so a small number never shows.
   const whats = h('div', { class: 'l-about-contact' });
-  const fillWhats = () => whats.replaceChildren(...(siteConfig.whatsapp ? [h('a', { class: 'btn big l-whats', href: `https://wa.me/${siteConfig.whatsapp}`, target: '_blank', rel: 'noopener' }, t.contactWhats)] : []));
+  const fillWhats = () => whats.replaceChildren(...(contactHref() ? [h('a', { class: 'btn big l-whats', href: contactHref(), target: '_blank', rel: 'noopener' }, siteConfig.community ? t.joinCommunity : t.contactWhats)] : []));
   fillWhats(); configReady.then(fillWhats);
   const go = state.imported ? '#/plan' : '#/import';
   const jump = (id) => (e) => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth' }); };
@@ -1426,7 +1428,7 @@ async function legal(name) {
     const contact = h('section', { class: 'legal-contact' },
       h('div', {}, h('h2', {}, L.contactTitle), h('p', {}, L.contactText)),
       h('div', { class: 'legal-contact-btns' },
-        siteConfig.whatsapp ? h('a', { class: 'btn primary', href: `https://wa.me/${siteConfig.whatsapp}`, target: '_blank', rel: 'noopener' }, L.contactBtn) : null,
+        contactHref() ? h('a', { class: 'btn primary', href: contactHref(), target: '_blank', rel: 'noopener' }, siteConfig.community ? t.joinCommunity : L.contactBtn) : null,
         h('a', { class: 'btn', href: '#/' }, L.back)));
     const el = document.getElementById('legal');
     el.replaceChildren(h('div', { class: 'legal-top' }, h('a', { class: 'legal-home', href: '#/', 'aria-label': L.back }, logo(t.brand)), tabs), head, summary, sections, contact, footer());
@@ -1914,6 +1916,6 @@ if (!IS_DEMO && 'serviceWorker' in navigator && (location.protocol === 'https:' 
 
 // Start (kept last, so every const above is ready before the first render).
 route();
-// Donation accounts and the WhatsApp link come from /config.json: draw the app pages again
+// Donation accounts and the WhatsApp links come from /config.json: draw the app pages again
 // once they arrive (the landing page fills its own parts).
 configReady.then(() => { if ((location.hash || '#/') !== '#/') route(); });

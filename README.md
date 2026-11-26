@@ -41,6 +41,7 @@ and a QR is shown only if its image is in `public/banks/`.
 | --- | --- |
 | `term`, `termStart`, `termWeeks` | Current term (e.g. `1448-2`), first Sunday of classes, weeks (for the calendar file) |
 | `registration` | Landing banner: `soon`, `open` or `off` |
+| `community` | WhatsApp community invite link (`https://chat.whatsapp.com/...`), shown as «انضم لمجتمع جدول»; used before `whatsapp` |
 | `whatsapp` | WhatsApp number, digits only (empty hides the link) |
 | `portalOrigins` | Pages the import bookmark is accepted from |
 | `accountName` | Name shown on the donation accounts |
