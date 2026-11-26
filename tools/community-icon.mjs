@@ -1,6 +1,6 @@
 // Makes the WhatsApp community picture: the Jadwal logo (the timetable cells that spell «جدول»)
 // on the brand green, kept inside the middle so WhatsApp's round crop never cuts it.
-// Usage: node tools/community-icon.mjs [out.svg]   (turn it into a PNG with any browser screenshot)
+// Usage: node tools/community-icon.mjs [out.svg] [community|announcements|general]   (turn it into a PNG with any browser screenshot)
 import { writeFileSync } from 'node:fs';
 const COLS = 21, ROWS = 9;
 const RUNS = [
@@ -26,4 +26,33 @@ export function communityIcon(size = 1024) {
     + `<rect width="${size}" height="${size}" fill="url(#g)"/>${cells.join('')}</svg>`;
 }
 
-if (process.argv[1] && process.argv[1].endsWith('community-icon.mjs')) writeFileSync(process.argv[2] || 'community-icon.svg', communityIcon());
+
+// The two groups inside the community, drawn with the same cells: a megaphone for Announcements
+// and a speech bubble for General. 1 = white, 2 = gold, 3 = a dark hole, . = an empty cell.
+const PICTURES = {
+  announcements: [
+    '.........1...', '.......111..2', '.....11111.2.', '1111111111...', '1111111111.22',
+    '1111111111...', '..11.11111.2.', '..11...111..2', '..11.....1...',
+  ],
+  general: [
+    '.111111111.', '11111111111', '11111111111', '11311311311', '11111111111',
+    '11111111111', '.111111111.', '..111......', '..11.......', '..1........',
+  ],
+};
+export function groupIcon(name, size = 1024) {
+  const rows = PICTURES[name], R = rows.length, C = rows[0].length;
+  const u = (size * 0.56) / Math.max(C, R), x0 = (size - u * C) / 2, y0 = (size - u * R) / 2;
+  const fills = { '1': '#FFFFFF', '2': '#F2C766', '3': '#1F4D38', '.': 'rgba(255,255,255,0.10)' };
+  const cells = [];
+  rows.forEach((row, r) => [...row].forEach((ch, c) => {
+    cells.push(`<rect x="${(x0 + c * u + u * 0.08).toFixed(1)}" y="${(y0 + r * u + u * 0.08).toFixed(1)}" width="${(u * 0.84).toFixed(1)}" height="${(u * 0.84).toFixed(1)}" rx="${(u * 0.16).toFixed(1)}" fill="${fills[ch]}"/>`);
+  }));
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}">`
+    + `<defs><radialGradient id="g" cx="50%" cy="42%" r="70%"><stop offset="0" stop-color="#2E6A4E"/><stop offset="1" stop-color="#1F4D38"/></radialGradient></defs>`
+    + `<rect width="${size}" height="${size}" fill="url(#g)"/>${cells.join('')}</svg>`;
+}
+
+if (process.argv[1] && process.argv[1].endsWith('community-icon.mjs')) {
+  const kind = process.argv[3] || 'community';
+  writeFileSync(process.argv[2] || kind + '-icon.svg', kind === 'community' ? communityIcon() : groupIcon(kind));
+}
