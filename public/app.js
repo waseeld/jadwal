@@ -6,7 +6,7 @@ import { solveOnDevice } from './engine/run.js';
 import { readPage } from './import/read.js';
 import { exportPng, exportIcs } from './export.js';
 import { translateCourse } from './glossary.js';
-import { logo } from './logo.js';
+import { logo, drawLogo } from './logo.js';
 import { GUIDE_STEPS, GUIDE_SPEED } from './guide-steps.js';
 import { IS_DEMO, DEMO_STR, loadIndex, loadMajor, toImport } from './demo-mode.js';
 
@@ -1209,13 +1209,18 @@ function resultCard(res, i) {
   const t = T();
   const lastEnd = Math.max(...res.courses.flatMap((c) => c.meetings.map((m) => m.end)));
   const off = offDaysOf(res);
-  const stat = (big, small) => h('div', { class: 'stat' }, h('b', { 'data-swap': '' }, big), h('span', { 'data-swap': '' }, small));
+  const stat = ([big, small]) => h('div', { class: 'stat' }, h('b', { 'data-swap': '' }, big), h('span', { 'data-swap': '' }, small));
+  const stats = [
+    [t.offDaysN(res.metrics.daysOff), off.map((d) => t.days[d]).join(t.andJoin) || '—'],
+    [t.hoursN(res.metrics.hours), t.hoursRange(state.prefs.minHours, state.prefs.maxHours)],
+    [fmt(lastEnd), t.lastClass],
+    [res.metrics.gapMinutes ? t.minShort(res.metrics.gapMinutes) : t.noGaps, t.gapsLabel]];
+  const term = /^(\d{4})-(\d)$/.exec(siteConfig.term || '');
+  const savePng = () => exportPng(res, { lang: state.lang, t, fmtRange, tints: TINTS, busy: state.prefs.busy, lunches: lunchBlocks(res.courses),
+    stats, name: cname, imported: state.imported?.courses || [], term: term ? t.termName(term[1], Number(term[2])) : '', drawLogo })
+    .catch((e) => toast(e.message));
   return h('article', { class: 'result' },
-    h('div', { class: 'stats' },
-      stat(t.offDaysN(res.metrics.daysOff), off.map((d) => t.days[d]).join(t.andJoin) || '—'),
-      stat(t.hoursN(res.metrics.hours), t.hoursRange(state.prefs.minHours, state.prefs.maxHours)),
-      stat(fmt(lastEnd), t.lastClass),
-      stat(res.metrics.gapMinutes ? t.minShort(res.metrics.gapMinutes) : t.noGaps, t.gapsLabel)),
+    h('div', { class: 'stats' }, stats.map(stat)),
     i === 0 || res.needsStaff ? h('div', { class: 'chips' },
       i === 0 ? h('span', { class: 'chip best' }, t.best) : null,
       res.needsStaff ? h('span', { class: 'chip staff' }, t.needsStaff) : null) : null,
@@ -1232,7 +1237,7 @@ function resultCard(res, i) {
             c.choices.slice(1).map((ch) => ch.sections.map((s) => s.number).join('+')).join('، ')) : null);
       }))),
     h('div', { class: 'actions' },
-      h('button', { class: 'btn primary', onclick: () => { exportPng(res, { lang: state.lang, t, fmt, tints: TINTS, busy: state.prefs.busy }); donateNudge(); } }, t.savePng),
+      h('button', { class: 'btn primary', onclick: () => { savePng(); donateNudge(); } }, t.savePng),
       h('button', { class: 'btn', onclick: () => { exportIcs(res, { term: siteConfig, t }); donateNudge(); } }, t.addCalendar)));
 }
 

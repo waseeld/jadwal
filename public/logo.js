@@ -32,3 +32,12 @@ export function logo(label = 'جدول', cls = 'logo') {
   }
   return s;
 }
+
+// The same logo on a canvas (the saved schedule image). x, y: top left; u: one cell.
+export function drawLogo(g, x, y, u, { empty, fill, dot }) {
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    const on = FILLED.has(r * 100 + c), isDot = r === DOT[0] && c === DOT[1];
+    g.fillStyle = isDot ? dot : on ? fill : empty;
+    g.beginPath(); g.roundRect(x + c * u + u * .05, y + r * u + u * .05, u * .9, u * .9, u * .14); g.fill();
+  }
+}
