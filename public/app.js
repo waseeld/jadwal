@@ -977,17 +977,12 @@ function plan() {
     option('includeClosed', t.includeClosed, t.includeClosedSub),
     option('unlink', t.unlink, t.unlinkSub));
 
-  // On a phone the wishes are one column, in the order a student fills them in.
-  [courses, target, goals, lunch, busy, staff].forEach((el, i) => el.style.setProperty('--w-order', i + 1));
   layout('plan',
     h('h1', {}, t.planTitle),
-    // Phone: one column. Wide screen: courses on one side, the rest of the wishes beside them.
-    h('div', { class: 'plan-grid' },
-      // Courses and the staff options on one side; hours (with the summary that checks them), priorities,
-      // lunch and busy times on the other: the two columns end at about the same height.
-      h('div', { class: 'col-a' }, courses, staff, dataNudge('plan')),
-      h('div', { class: 'col-b' }, target, planSummary(), goals, lunch, busy)),
-    // One big search button across the whole page, always in reach at the bottom.
+    // All the wishes in the order a student fills them in. Phone: one column. Wide screen: the same
+    // cards flow into two balanced columns (CSS columns), so neither side ends far above the other.
+    h('div', { class: 'plan-flow' }, courses, target, planSummary(), goals, lunch, busy, staff, dataNudge('plan')),
+    // One big search button under all the wishes, as wide as them.
     h('div', { class: 'dock plan-dock' }, h('div', { class: 'inner' },
       h('button', { class: 'btn primary big find-btn', onclick: () => findSchedules() }, icon('results'), h('span', {}, t.find)))));
 }

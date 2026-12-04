@@ -677,20 +677,6 @@ body { background: transparent; }
 /* Wishes: the search button spans the page and is the biggest thing on it. */
 .find-btn { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 60px; font-size: 18px; font-weight: 600; box-shadow: 0 10px 24px -12px rgba(31, 77, 56, .6); }
 .find-btn .ic { width: 24px; height: 24px; }
-@media (min-width: 1024px) {
-  /* Both columns flow with the page (no inner scroll), so neither leaves a gap. */
-  .plan-grid .col-b { position: static; max-height: none; overflow: visible; padding: 0; display: grid; gap: 12px; align-content: start; }
-  .plan-grid .col-b > .card { margin: 0; }
-  .plan-dock { position: sticky; inset-inline: auto; bottom: 0; z-index: 12; margin-top: 6px; padding: 14px 0 18px; background: linear-gradient(to top, var(--marble) 78%, transparent); }
-  .plan-dock .inner { max-width: none; }
-  .find-btn { min-height: 66px; font-size: 19px; border-radius: var(--r-lg); }
-}
-@media (max-width: 1023.98px) {
-  .plan-grid { display: flex; flex-direction: column; }
-  .plan-grid .col-a, .plan-grid .col-b { display: contents; }
-  .plan-grid .card { order: var(--w-order, 3); }
-  .plan-grid .sum-card { order: 2; }
-  .plan-grid .nudge { order: 9; }
 }
 
 /* Results: the sections, always open; and the way back to the wishes across the whole width. */
@@ -708,3 +694,19 @@ body { background: transparent; }
 .sl-who { color: var(--ink-2); }
 .res-secs .alt { font-size: 12.5px; color: var(--ink-2); }
 .back-wishes { max-width: none; width: 100%; margin: 18px 0 8px; padding: 14px 18px; }
+
+/* Wishes: one flow of cards. Wide screens: two balanced columns; the search button sits under them,
+   as wide as both, and never floats over a card. */
+.plan-flow > * { margin: 0 0 12px; }
+@media (min-width: 1024px) {
+  .plan-flow { columns: 2; column-gap: 18px; }
+  .plan-flow > * { break-inside: avoid; page-break-inside: avoid; }
+  .plan-dock { position: static; padding: 4px 0 24px; background: none; }
+  .plan-dock .inner { max-width: none; }
+  .find-btn { min-height: 66px; font-size: 19px; border-radius: var(--r-lg); }
+}
+/* The summary's «your range» band: a soft green window over the bar, not a black box. */
+.sum-card .sum-bar { overflow: visible; }
+.sum-card .sum-bar i.opt:last-of-type { border-radius: 0 999px 999px 0; }
+[dir="rtl"] .sum-card .sum-bar i.opt:last-of-type { border-radius: 999px 0 0 999px; }
+.sum-card .sum-bar .goal-band { top: -4px; bottom: -4px; border-radius: 999px; border: 2px solid var(--green); background: rgba(46, 106, 78, .16); box-shadow: 0 0 0 3px rgba(46, 106, 78, .1); }
