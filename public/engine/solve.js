@@ -31,6 +31,7 @@ export function defaultPrefs() {
     lockedSections: {},     // code -> [section numbers]; course must use one of them
     lockedTeachers: {},     // code -> teacher name; course must use this teacher
     blockedTeachers: [],    // never use these teachers
+    excludedSections: {},   // code -> [section numbers]; never use these sections
     busy: [],               // [{day, start, end}] never put a class here
     lunch: { on: false, slot: 'before', minutes: 30 },
     order: DEFAULT_ORDER.slice(),
@@ -56,8 +57,13 @@ function signature(meetings) {
 
 // Returns { classes, why } for one course.
 export function buildCourseOptions(course, prefs) {
-  const why = { unknownTime: 0, closed: 0, blockedTeacher: 0, busy: 0, locked: 0, innerClash: 0 };
-  const usable = course.sections.filter((s) => sectionUsable(s, prefs, why));
+  const why = { unknownTime: 0, closed: 0, blockedTeacher: 0, busy: 0, locked: 0, innerClash: 0, excluded: 0 };
+  // Sections the student left out on the Data page are never used (a theory left out takes its practicals with it).
+  const excluded = (prefs.excludedSections || {})[course.code] || [];
+  const usable = course.sections.filter((s) => {
+    if (excluded.includes(s.number)) { why.excluded++; return false; }
+    return sectionUsable(s, prefs, why);
+  });
   const theories = usable.filter((s) => s.type !== 'practical');
   const practicals = usable.filter((s) => s.type === 'practical');
   const hasPracticals = course.sections.some((s) => s.type === 'practical');
@@ -361,6 +367,7 @@ function diagnose(input, prefs, items) {
     ['lockedSections', { lockedSections: {} }],
     ['lockedTeachers', { lockedTeachers: {} }],
     ['blockedTeachers', { blockedTeachers: [] }],
+    ['excludedSections', { excludedSections: {} }],
     ['closedSections', { includeClosed: true }],
     ['linking', { unlink: true }],
   ];

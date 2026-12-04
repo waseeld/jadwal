@@ -34,6 +34,8 @@ export function cleanInput(input) {
   for (const [k, v] of Object.entries(p.modes || {})) if (['required', 'optional', 'avoid'].includes(v)) modes[str(k, 40)] = v;
   const lockedSections = {};
   for (const [k, v] of Object.entries(p.lockedSections || {})) if (Array.isArray(v)) lockedSections[str(k, 40)] = v.slice(0, 20).map((x) => str(x, 20));
+  const excludedSections = {};
+  for (const [k, v] of Object.entries(p.excludedSections || {})) if (Array.isArray(v)) excludedSections[str(k, 40)] = v.slice(0, 60).map((x) => str(x, 20));
   const lockedTeachers = {};
   for (const [k, v] of Object.entries(p.lockedTeachers || {})) lockedTeachers[str(k, 40)] = str(v, 80);
   const busy = [];
@@ -53,6 +55,7 @@ export function cleanInput(input) {
       unlink: p.unlink === true,
       lockedSections,
       lockedTeachers,
+      excludedSections,
       blockedTeachers: (Array.isArray(p.blockedTeachers) ? p.blockedTeachers : []).slice(0, 40).map((x) => str(x, 80)),
       busy,
       lunch: { on: lunch.on === true, slot: lunch.slot === 'after' ? 'after' : 'before', minutes: [30, 40, 60].includes(lunch.minutes) ? lunch.minutes : 30 },

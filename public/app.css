@@ -430,3 +430,106 @@ details[open]::details-content { block-size: auto; opacity: 1; }
 .boot-bar { width: 96px; height: 3px; border-radius: 3px; background: linear-gradient(90deg, var(--tint) 0 30%, var(--green) 50%, var(--tint) 70% 100%); background-size: 300% 100%; animation: boot-bar 1.1s linear infinite; }
 @keyframes boot-bar { from { background-position: 100% 0; } to { background-position: 0 0; } }
 @media (prefers-reduced-motion: reduce) { .boot-bar { animation: none; } }
+
+/* ---------- wishes: heads, «?» explanations, two-handle bars, drag to reorder ---------- */
+.wish-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 4px 12px; }
+.wish-head > .hint { flex-basis: 100%; }
+.wish-title { position: relative; flex: 1 1 0; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.wish-title h2 { margin: 0; }
+.wish-head + * { margin-top: 2px; }
+.tip { display: inline-flex; flex: none; }
+/* 24px circle, 40px reach for a finger */
+.tip-btn {
+  position: relative; width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--line); background: var(--marble);
+  color: var(--green-deep); font: 600 13px/1 var(--font); cursor: help; display: grid; place-items: center; padding: 0;
+  transition: background-color .18s var(--ease), border-color .18s var(--ease), color .18s var(--ease);
+}
+.tip-btn::before { content: ""; position: absolute; inset: -8px; }
+.tip.open .tip-btn, .tip-btn:hover { background: var(--green); border-color: var(--green); color: #fff; }
+.tip-pop {
+  /* As wide as the title row (never past the card), just under it. */
+  position: absolute; z-index: 30; top: calc(100% + 8px); inset-inline: -6px; max-width: 420px;
+  background: var(--green-deep); color: #fff; border-radius: var(--r); padding: 11px 14px;
+  font-size: 13.5px; font-weight: 400; line-height: 1.65; box-shadow: 0 12px 28px -10px rgba(23, 38, 31, .45);
+  opacity: 0; visibility: hidden; transform: translateY(-4px); pointer-events: none;
+  transition: opacity .16s var(--ease), transform .16s var(--ease), visibility 0s linear .16s;
+}
+.tip.open .tip-pop, .tip-btn:focus-visible + .tip-pop { opacity: 1; visibility: visible; transform: none; pointer-events: auto; transition-delay: 0s; }
+@media (hover: hover) and (pointer: fine) { .tip:hover .tip-pop { opacity: 1; visibility: visible; transform: none; pointer-events: auto; transition-delay: 0s; } }
+.card:has(.tip.open), .card:has(.tip:hover), .card:has(.tip-btn:focus-visible) { position: relative; z-index: 6; }
+
+.set-all { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-2); padding-bottom: 8px; border-bottom: 1px solid var(--line-soft); }
+.chip { border: 1.5px solid var(--line); background: var(--surface); border-radius: 999px; padding: 4px 12px; min-height: 34px; font-size: 13px; color: var(--green-deep); cursor: pointer; }
+.chip:hover { border-color: var(--green); }
+
+/* the two-handle bar */
+.range-read { font: 600 22px/1.3 var(--display); color: var(--green-deep); margin: 6px 0 4px; }
+.range-read.small { font-size: 15px; font-weight: 500; color: var(--ink); margin: 8px 0 0; }
+.dual { position: relative; height: 44px; margin: 4px 14px 22px; --thumb: 28px; touch-action: pan-y; }
+.dual-track { position: absolute; inset-inline: 0; top: 50%; height: 8px; margin-top: -4px; border-radius: 999px; background: var(--line-soft); box-shadow: inset 0 0 0 1px var(--line); cursor: pointer; }
+.dual-fill { position: absolute; top: 0; bottom: 0; inset-inline-start: var(--a); inset-inline-end: calc(100% - var(--b)); border-radius: 999px; background: var(--green); }
+.dual input[type="range"] {
+  position: absolute; inset-inline: calc(var(--thumb) / -2); top: 0; width: calc(100% + var(--thumb)); height: 100%; margin: 0;
+  appearance: none; -webkit-appearance: none; background: none; pointer-events: none; outline: none;
+}
+.dual input.hi { z-index: 2; }
+.dual input.lo { z-index: 3; }
+.dual:not(.lo-top) input.lo { z-index: 1; }
+.dual input[type="range"]::-webkit-slider-runnable-track { background: none; border: 0; height: 100%; }
+.dual input[type="range"]::-moz-range-track { background: none; border: 0; }
+.dual input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none; pointer-events: auto; cursor: grab; margin-top: calc((44px - var(--thumb)) / 2);
+  width: var(--thumb); height: var(--thumb); border-radius: 50%; background: #fff; border: 2.5px solid var(--green);
+  box-shadow: 0 2px 6px rgba(23, 38, 31, .28); transition: transform .15s var(--ease), box-shadow .15s var(--ease);
+}
+.dual input[type="range"]::-moz-range-thumb {
+  pointer-events: auto; cursor: grab; width: var(--thumb); height: var(--thumb); border-radius: 50%; background: #fff;
+  border: 2.5px solid var(--green); box-shadow: 0 2px 6px rgba(23, 38, 31, .28); box-sizing: border-box;
+}
+.dual input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; transform: scale(1.12); box-shadow: 0 0 0 8px rgba(46, 106, 78, .16), 0 2px 6px rgba(23, 38, 31, .28); }
+.dual input[type="range"]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px var(--tint), 0 0 0 6px var(--green); }
+.dual input[type="range"]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--tint), 0 0 0 6px var(--green); }
+.dual-ticks { position: absolute; inset-inline: 0; top: calc(50% + 14px); height: 16px; pointer-events: none; }
+.dual-ticks span { position: absolute; transform: translateX(50%); font-size: 11.5px; color: var(--ink-2); white-space: nowrap; }
+:root[dir="ltr"] .dual-ticks span { transform: translateX(-50%); }
+
+/* priorities */
+.goals li { touch-action: auto; background: var(--surface); position: relative; padding-inline: 6px; margin-inline: -6px; }
+.goals .grip { display: grid; place-items: center; width: 28px; height: 40px; margin-inline-start: -6px; color: var(--ink-2); cursor: grab; touch-action: none; flex: none; border-radius: 8px; }
+.goals .grip:hover { background: var(--marble); color: var(--green-deep); }
+.goals .grip .ic { width: 20px; height: 20px; stroke-width: 3.2; }
+.goals .g { display: grid; gap: 1px; }
+.goals .g b { font-weight: 500; }
+.goals .g small { font-size: 12.5px; color: var(--ink-2); font-weight: 400; line-height: 1.45; }
+.goals li { transition: box-shadow .2s var(--ease), border-radius .2s var(--ease); }
+.goals li.dragging { z-index: 5; border-radius: var(--r); box-shadow: 0 14px 30px -10px rgba(23, 38, 31, .4), 0 0 0 1.5px var(--green); border-bottom-color: transparent; cursor: grabbing; user-select: none; }
+.goals li.settling { z-index: 5; }
+.goals.is-sorting { user-select: none; -webkit-user-select: none; }
+.goals.is-sorting li:not(.dragging) .grip { opacity: .5; }
+.goals .arrows { display: grid; gap: 2px; flex: none; }
+.goals .arrow { width: 34px; height: 24px; display: grid; place-items: center; border: 1.5px solid var(--line); background: var(--surface); color: var(--green-deep); border-radius: 8px; cursor: pointer; padding: 0; }
+.goals .arrow .ic { width: 16px; height: 16px; }
+.goals .arrow:disabled { opacity: .3; cursor: default; }
+.goals .arrow:hover:not(:disabled) { border-color: var(--green); }
+.goals li.dragging .grip { cursor: grabbing; }
+
+/* lunch: small questions */
+.switch.only { padding: 0; }
+.ask { display: grid; gap: 6px; }
+.ask-q { font-size: 13.5px; color: var(--ink-2); font-weight: 500; }
+.ask .seg { justify-self: start; }
+
+/* busy times */
+.busy-item { padding: 10px 0 0; border-top: 1px solid var(--line-soft); margin-top: 8px; }
+.busy-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.seg.days button { padding: 7px 9px; min-width: 44px; }
+.empty-note { font-size: 13.5px; color: var(--ink-2); background: var(--marble); border-radius: var(--r-sm); padding: 10px 12px; margin: 8px 0 0; }
+
+/* staff options */
+.opt-row { align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--line-soft); }
+.opt-row > span { display: grid; gap: 2px; }
+.opt-row b { font-weight: 500; }
+.opt-row small { font-size: 12.5px; color: var(--ink-2); line-height: 1.5; }
+.opt-row input { margin-top: 2px; }
+
+@media (prefers-reduced-motion: reduce) { .tip-pop, .tip-btn, .dual input[type="range"]::-webkit-slider-thumb { transition: none !important; } }

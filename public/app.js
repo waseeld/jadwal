@@ -17,7 +17,7 @@ if (IS_DEMO) for (const l of Object.keys(DEMO_STR)) Object.assign(STR[l], DEMO_S
 const KEY = IS_DEMO ? 'jadwal.demo.v1' : 'jadwal.v1';
 const blankPrefs = () => ({
   modes: {}, minHours: 12, maxHours: 20, includeClosed: false, unlink: false,
-  lockedSections: {}, lockedTeachers: {}, blockedTeachers: [], busy: [],
+  lockedSections: {}, lockedTeachers: {}, blockedTeachers: [], excludedSections: {}, busy: [],
   lunch: { on: false, slot: 'before', minutes: 30 },
   // Ismail's order (2026-11-25), the same on the main site and the demo.
   order: ['daysOff', 'gaps', 'hours', 'finishEarly', 'startLate'],
@@ -65,6 +65,9 @@ function delegate(type) {
     }
   });
 }
+// Ismail's rule: the site shows only 0-9, never Arabic-Indic digits (٠-٩ or ۰-۹), even in text
+// that comes from the portal (course names, rooms, teachers). Every text node goes through here.
+const latinDigits = (s) => s.replace(/[\u0660-\u0669\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) % 16));
 function h(tag, attrs, ...kids) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs || {})) {
@@ -76,7 +79,7 @@ function h(tag, attrs, ...kids) {
   }
   for (const kid of kids.flat()) {
     if (kid === null || kid === undefined || kid === false) continue;
-    el.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+    el.append(kid instanceof Node ? kid : document.createTextNode(latinDigits(String(kid))));
   }
   return el;
 }
@@ -107,6 +110,7 @@ const ICONS = {
   pin: 'M9 4h6M10 4v5l-3 4h10l-3-4V4M12 13v7',
   teacher: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20c0-3.3 2.7-6 6-6 1.6 0 3 .6 4.1 1.6M15 17.5l2 2 4-4.5',
   ban: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM5.6 5.6l12.8 12.8',
+  grip: 'M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01',
   up: 'm6 15 6-6 6 6', down: 'm6 9 6 6 6-6', check: 'm5 12 5 5 9-10', close: 'M6 6l12 12M18 6 6 18',
   pause: 'M9 6v12M15 6v12', play: 'M8 5.5v13l11-6.5z',
   prev: 'm9 6 6 6-6 6', next: 'm15 6-6 6 6 6', lock: 'M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z',
@@ -134,11 +138,13 @@ function layout(active, ...content) {
   document.documentElement.lang = state.lang;
   document.documentElement.dir = state.lang === 'ar' ? 'rtl' : 'ltr';
   document.title = t.brand;
-  const tab = (href, label, key) => h('a', { href, 'aria-current': active === key ? 'page' : null }, icon(key), h('span', {}, label));
+  // Until the student has opened the Data page once, a small brass dot on its tab says there is more there.
+  const newDot = (key) => (key === 'data' && state.imported && !state.dataSeen && active !== 'data' ? h('span', { class: 'new-dot', 'aria-label': t.newHere }) : null);
+  const tab = (href, label, key) => h('a', { href, 'aria-current': active === key ? 'page' : null }, icon(key), h('span', {}, label), newDot(key));
   const switchLang = () => { state.lang = state.lang === 'ar' ? 'en' : 'ar'; save(); route(); };
   // Wide screens: a side rail with the steps and what each one holds right now.
   const sideItem = (href, key, label, note) => h('a', { href, class: 'side-item', 'aria-current': active === key ? 'page' : null },
-    h('span', { class: 'side-ic' }, icon(key)), h('span', { class: 'side-txt' }, h('b', {}, label), note ? h('small', {}, note) : null));
+    h('span', { class: 'side-ic' }, icon(key)), h('span', { class: 'side-txt' }, h('b', {}, label), note ? h('small', {}, note) : null), newDot(key));
   const imp = state.imported, res = state.result;
   const side = active ? h('aside', { class: 'side', 'aria-label': t.brand },
     h('a', { class: 'side-brand', href: '#/' }, logo(t.brand)),
@@ -579,10 +585,11 @@ async function uploadPage(body, status) {
     const r = readPage(new Uint8Array(await body.arrayBuffer()));
     if (!r.ok) return fail(t.impErr[r.reason] || t.errFile);
     acceptImport({ ok: true, ...r.imported });
-    // Next: the wishes (required courses, hours, days off), never straight to the results.
-    toast(t.importedGoPlan(r.imported.counts));
-    location.hash = '#/plan';
+    // Stay on the import page: it now shows what came in, with the next step (wishes) and the
+    // way to the details (Data). Never straight to the results.
+    if (location.hash !== '#/import') history.replaceState(null, '', '#/import');
     route();
+    window.scrollTo({ top: 0, behavior: reduceMotion() ? 'auto' : 'smooth' });
   } catch (e) { fail(e.message); }
 }
 
@@ -597,20 +604,13 @@ function importPage(params) {
   // Arrived from the import bookmark on the portal page: wait for the course table.
   if (params.get('from') === 'bookmark' && !bookmarkListening) listenForBookmark(status);
 
-  const done = state.imported ? h('div', { class: 'card ok t-reveal' },
-    h('h2', { class: 'with-ic' }, icon('check'), t.importDone),
-    h('p', { style: 'margin:0' }, t.importSummary(state.imported.counts)),
-    state.imported.counts.unknownTime ? h('p', { class: 'hint', style: 'margin:6px 0 0' }, t.unknownTimeNote(state.imported.counts.unknownTime)) : null,
-    warningsList(state.imported.warnings),
-    h('a', { class: 'btn primary big', href: '#/plan', style: 'margin-top:12px' }, t.goPlan)) : null;
-
-  // Layout: what came in (if anything), the import bookmark, then the three guides.
+  // Layout: what came in (if anything), then the import bookmark and the three guides (to import again).
   layout('import',
-    h('h1', {}, t.importTitle),
+    h('h1', {}, state.imported ? t.importedTitle : t.importTitle),
     status,
-    done,
+    state.imported ? importDone() : null,
+    state.imported ? h('h2', { class: 'again-title' }, t.importAgain) : null,
     bookmarkCard(),
-    state.imported ? importedList() : null,
     importGuides());
   startGuide();
 }
@@ -751,6 +751,127 @@ async function listenForBookmark(status) {
 
 }
 
+// ---------- wish controls ----------
+// A «?» beside a title, with a short plain explanation. With a mouse it shows on hover; on a phone a
+// tap opens it and a tap anywhere else (or Esc) closes it. Keyboard: Tab to it, Enter opens it.
+function closeTips(except) {
+  for (const w of document.querySelectorAll('.tip.open')) {
+    if (w === except) continue;
+    w.classList.remove('open'); w.querySelector('.tip-btn')?.setAttribute('aria-expanded', 'false');
+  }
+}
+document.addEventListener('click', (e) => { if (!e.target.closest?.('.tip')) closeTips(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeTips(); });
+function tip(key, title, text) {
+  const id = 'tip-' + key;
+  return h('span', { class: 'tip' },
+    h('button', { type: 'button', class: 'tip-btn', 'aria-label': T().tipLabel(title), 'aria-expanded': 'false', 'aria-controls': id, 'aria-describedby': id,
+      onclick: (e, el) => {
+        const w = el.parentNode, open = !w.classList.contains('open');
+        closeTips(w); w.classList.toggle('open', open); el.setAttribute('aria-expanded', String(open));
+      } }, '?'),
+    h('span', { class: 'tip-pop', role: 'tooltip', id }, text));
+}
+
+// One bar with two handles («from» and «to»). It is two native range inputs on top of each other,
+// so arrow keys, screen readers and touch all work; only their round handles take the pointer.
+// Tapping the bar itself moves the nearer handle there. The two ends never cross (gap apart).
+function dualRange({ id, min, max, step, lo, hi, gap = 0, labelLo, labelHi, text, ticks = [], tickText = String, onInput, onChange }) {
+  const pct = (v) => ((v - min) / (max - min)) * 100;
+  // Handlers always work on the live bar (root), never on the copy built here: the page keeps its
+  // old elements when it redraws and only takes the new handlers.
+  const paint = (root, a, b) => {
+    root.style.setProperty('--a', pct(a) + '%'); root.style.setProperty('--b', pct(b) + '%');
+    // When both handles meet at the top end, the «from» one must be the one on top, or it could not move.
+    root.classList.toggle('lo-top', a === b && a > (min + max) / 2);
+  };
+  const read = (root) => [Number(root.querySelector('.lo').value), Number(root.querySelector('.hi').value)];
+  const update = (el) => {
+    const root = el.closest('.dual');
+    let [a, b] = read(root);
+    if (el.classList.contains('lo') && a > b - gap) { a = Math.max(min, b - gap); el.value = a; }
+    if (el.classList.contains('hi') && b < a + gap) { b = Math.min(max, a + gap); el.value = b; }
+    root.querySelector('.lo').setAttribute('aria-valuetext', text(a));
+    root.querySelector('.hi').setAttribute('aria-valuetext', text(b));
+    paint(root, a, b); onInput(a, b);
+  };
+  const input = (cls, v, label) => h('input', { type: 'range', class: cls, min, max, step, value: v, 'aria-label': label, 'aria-valuetext': text(v),
+    oninput: (e, el) => update(el), onchange: () => onChange() });
+  const wrap = h('div', { class: 'dual', id: 'dual-' + id, style: `--a:${pct(lo)}%;--b:${pct(hi)}%`,
+    onpointerdown: (e, root) => {
+      if (!e.target.classList.contains('dual-track') && !e.target.classList.contains('dual-fill')) return;
+      const r = root.querySelector('.dual-track').getBoundingClientRect();
+      const rtl = getComputedStyle(root).direction === 'rtl';
+      const f = Math.max(0, Math.min(1, rtl ? (r.right - e.clientX) / r.width : (e.clientX - r.left) / r.width));
+      const v = Math.round((min + f * (max - min)) / step) * step;
+      const [a, b] = read(root);
+      const pick = root.querySelector(v <= a || (v < b && v - a <= b - v) ? '.lo' : '.hi');
+      pick.value = v; update(pick); pick.focus(); onChange();
+    } },
+    h('div', { class: 'dual-track' }, h('div', { class: 'dual-fill' })),
+    input('lo', lo, labelLo), input('hi', hi, labelHi),
+    ticks.length ? h('div', { class: 'dual-ticks', 'aria-hidden': 'true' },
+      ticks.map((v) => h('span', { style: `inset-inline-start:${pct(v)}%` }, tickText(v)))) : null);
+  paint(wrap, lo, hi);
+  return wrap;
+}
+
+// Priorities: drag a row by its handle (mouse or finger). The row lifts and follows the pointer;
+// when it passes the middle of a neighbour, that neighbour glides into the freed place. On release
+// the row settles into its slot, then the new order is saved and the page redrawn.
+function dragGoal(e, li, done) {
+  if (e.button > 0 || li.classList.contains('settling')) return;
+  e.preventDefault();
+  const list = li.parentNode;
+  const calm = reduceMotion();
+  const startY = e.clientY;
+  const base = li.getBoundingClientRect().top;
+  let dy = 0;
+  li.classList.add('dragging');
+  list.classList.add('is-sorting');
+  const ranks = () => [...list.children].forEach((x, i) => { const r = x.querySelector('.rank'); if (r && r.textContent !== String(i + 1)) { r.textContent = i + 1; replay(r, 't-swap'); } });
+  // The neighbour that moved: from where it was to where it is now.
+  const glide = (x, before) => {
+    if (calm) return;
+    const after = x.getBoundingClientRect().top;
+    x.animate([{ transform: `translateY(${before - after}px)` }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+  };
+  const follow = (y) => {
+    li.style.transform = '';
+    const nat = li.getBoundingClientRect().top;
+    dy = y - startY + base - nat;
+    li.style.transform = `translateY(${dy}px) scale(1.02)`;
+  };
+  const onMove = (ev) => {
+    follow(ev.clientY);
+    const prev = li.previousElementSibling, next = li.nextElementSibling;
+    const mid = (x) => { const r = x.getBoundingClientRect(); return r.top + r.height / 2; };
+    let moved = null;
+    if (prev && ev.clientY < mid(prev)) { const t0 = prev.getBoundingClientRect().top; list.insertBefore(li, prev); moved = [prev, t0]; }
+    else if (next && ev.clientY > mid(next)) { const t0 = next.getBoundingClientRect().top; list.insertBefore(next, li); moved = [next, t0]; }
+    if (moved) { follow(ev.clientY); glide(...moved); ranks(); navigator.vibrate?.(6); }
+  };
+  const onUp = () => {
+    document.removeEventListener('pointermove', onMove);
+    document.removeEventListener('pointerup', onUp);
+    document.removeEventListener('pointercancel', onUp);
+    const finish = () => {
+      li.classList.remove('dragging', 'settling'); li.style.transform = ''; list.classList.remove('is-sorting');
+      const order = [...list.children].map((x) => x.dataset.key).filter(Boolean);
+      if (order.join() !== state.prefs.order.join()) { state.prefs.order = order; done(); }
+    };
+    if (calm || Math.abs(dy) < 1) return finish();
+    // Settle: from where the finger let go into the row's place, with a small overshoot.
+    li.classList.add('settling');
+    li.style.transform = '';
+    li.animate([{ transform: `translateY(${dy}px) scale(1.02)` }, { transform: 'translateY(0) scale(1)' }],
+      { duration: 280, easing: 'cubic-bezier(0.34, 1.4, 0.64, 1)' }).finished.then(finish, finish);
+  };
+  document.addEventListener('pointermove', onMove);
+  document.addEventListener('pointerup', onUp);
+  document.addEventListener('pointercancel', onUp);
+}
+
 // ---------- plan ----------
 function plan() {
   const t = T();
@@ -758,8 +879,19 @@ function plan() {
   if (!state.imported) return layout('plan', h('h1', {}, t.planTitle), h('div', { class: 'card' }, t.noCourses, ' ', h('a', { href: '#/import' }, t.navImport)));
   const rerender = () => { save(); route(); };
 
+  // Every wish has the same head: its title, a «?» with a short plain explanation, and one hint line.
+  const head = (key, title, hint, side) => h('div', { class: 'wish-head' },
+    h('div', { class: 'wish-title' }, h('h2', {}, title), tip(key, title, t.tips[key])),
+    side || null,
+    hint ? h('p', { class: 'hint' }, hint) : null);
+
+  // Courses: three plain choices for each course, and a quick way to set them all at once.
+  const setAll = (m) => { for (const c of state.imported.courses) p.modes[c.code] = m; rerender(); };
   const courses = h('div', { class: 'card' },
-    h('h2', {}, t.coursesTitle), h('p', { class: 'hint' }, t.coursesHint),
+    head('courses', t.coursesTitle, t.coursesHint),
+    h('div', { class: 'set-all' }, h('span', {}, t.setAll),
+      h('button', { class: 'chip', onclick: () => setAll('required') }, t.required),
+      h('button', { class: 'chip', onclick: () => setAll('optional') }, t.optional)),
     state.imported.courses.map((c) => {
       const mode = p.modes[c.code] || 'optional';
       const btn = (m, label, cls) => h('button', { class: cls, 'aria-pressed': String(mode === m), onclick: () => { p.modes[c.code] = m; rerender(); } }, label);
@@ -769,65 +901,86 @@ function plan() {
           btn('required', t.required, 'req'), btn('optional', t.optional, 'opt'), btn('avoid', t.avoid, 'avo')));
     }));
 
-  // Hours: a range («from 12 to 20»). The two ends never cross; 1 to 30.
-  const setHours = (k, d) => {
-    const v = p[k] + d;
-    if (v < 1 || v > 30) return;
-    stepRoll = { id: 'hours-' + k, dir: d, from: p[k] };
-    p[k] = v;
-    if (p.minHours > p.maxHours) { if (k === 'minHours') p.maxHours = v; else p.minHours = v; }
-    rerender();
-  };
-  const stepper = (k, label) => h('div', { class: 'range-end' }, h('span', { class: 'range-label' }, label),
-    h('div', { class: 'stepper' },
-      h('button', { 'aria-label': `${label}: ${t.hoursLess}`, onclick: () => setHours(k, -1) }, '−'),
-      h('output', { id: 'hours-' + k, 'aria-live': 'polite' }, h('span', {}, p[k])),
-      h('button', { 'aria-label': `${label}: ${t.hoursMore}`, onclick: () => setHours(k, 1) }, '+')));
+  // Hours: one bar with two handles, «from» and «to». Dragging only redraws the bar and the
+  // number; letting go saves and updates the rest of the page (summary, side rail).
+  const H_MIN = 1, H_MAX = 30;
+  p.minHours = Math.max(H_MIN, Math.min(H_MAX, p.minHours));
+  p.maxHours = Math.max(p.minHours, Math.min(H_MAX, p.maxHours));
+  const hoursText = () => (p.minHours === p.maxHours ? t.hoursExact(p.minHours) : t.hoursBetween(p.minHours, p.maxHours));
   const target = h('div', { class: 'card' },
-    h('h2', {}, t.targetTitle), h('p', { class: 'hint' }, t.targetHint),
-    h('div', { class: 'range-row' }, stepper('minHours', t.hoursFrom), stepper('maxHours', t.hoursTo)));
+    head('hours', t.targetTitle, t.targetHint),
+    h('p', { class: 'range-read', id: 'hours-read', 'aria-hidden': 'true' }, hoursText()),
+    dualRange({
+      id: 'hours', min: H_MIN, max: H_MAX, step: 1, lo: p.minHours, hi: p.maxHours,
+      labelLo: t.hoursMinLabel, labelHi: t.hoursMaxLabel, text: (v) => t.hoursN(v), ticks: [1, 6, 12, 18, 24, 30],
+      onInput: (lo, hi) => { p.minHours = lo; p.maxHours = hi; const r = document.getElementById('hours-read'); if (r) r.textContent = hoursText(); },
+      onChange: rerender,
+    }));
 
+  // Priorities: drag a row by its handle (mouse or finger), or use the arrows (keyboard).
   const move = (i, d) => { const o = p.order; const j = i + d; if (j < 0 || j >= o.length) return; [o[i], o[j]] = [o[j], o[i]]; rerender(); };
   const goals = h('div', { class: 'card' },
-    h('h2', {}, t.goalsTitle), h('p', { class: 'hint' }, t.goalsHint),
-    h('ol', { class: 'goals' }, p.order.map((k, i) => h('li', { 'data-flip': 'goal-' + k },
+    head('goals', t.goalsTitle, t.goalsHint),
+    h('ol', { class: 'goals' }, p.order.map((k, i) => h('li', { 'data-flip': 'goal-' + k, 'data-key': k },
+      h('span', { class: 'grip', 'aria-hidden': 'true', onpointerdown: (e, el) => dragGoal(e, el.closest('li'), rerender) }, icon('grip')),
       h('span', { class: 'rank', 'aria-hidden': 'true' }, (i + 1)),
-      h('span', { class: 'g' }, t.goals[k]),
-      h('button', { class: 'icon-btn', 'aria-label': `${t.up}: ${t.goals[k]}`, disabled: i === 0, onclick: () => move(i, -1) }, icon('up')),
-      h('button', { class: 'icon-btn', 'aria-label': `${t.down}: ${t.goals[k]}`, disabled: i === p.order.length - 1, onclick: () => move(i, 1) }, icon('down'))))));
+      h('span', { class: 'g' }, h('b', {}, t.goals[k]), h('small', {}, t.goalsDesc[k])),
+      h('span', { class: 'arrows' },
+        h('button', { class: 'arrow', 'aria-label': `${t.up}: ${t.goals[k]}`, disabled: i === 0, onclick: () => move(i, -1) }, icon('up')),
+        h('button', { class: 'arrow', 'aria-label': `${t.down}: ${t.goals[k]}`, disabled: i === p.order.length - 1, onclick: () => move(i, 1) }, icon('down')))))));
 
+  // Lunch: on/off in the head; when on, two short questions: when, and how long.
   const lunch = h('div', { class: 'card' },
-    h('label', { class: 'switch' }, h('span', {}, h('h2', {}, t.lunchTitle), h('span', { class: 'hint' }, t.lunchHint)),
-      h('input', { type: 'checkbox', checked: p.lunch.on, onchange: (e) => { p.lunch.on = e.target.checked; rerender(); } })),
-    p.lunch.on ? h('div', { class: 'stack t-reveal', style: 'margin-top:10px' },
-      h('div', { class: 'seg' },
-        h('button', { 'aria-pressed': String(p.lunch.slot === 'before'), onclick: () => { p.lunch.slot = 'before'; rerender(); } }, t.lunchBefore),
-        h('button', { 'aria-pressed': String(p.lunch.slot === 'after'), onclick: () => { p.lunch.slot = 'after'; rerender(); } }, t.lunchAfter)),
-      h('div', { class: 'seg' }, [30, 40, 60].map((m) =>
-        h('button', { 'aria-pressed': String(p.lunch.minutes === m), onclick: () => { p.lunch.minutes = m; rerender(); } }, t.minutes(m))))) : null);
+    head('lunch', t.lunchTitle, t.lunchHint,
+      h('label', { class: 'switch only' }, h('span', { class: 'sr-only' }, t.lunchTitle),
+        h('input', { type: 'checkbox', checked: p.lunch.on, onchange: (e) => { p.lunch.on = e.target.checked; rerender(); } }))),
+    p.lunch.on ? h('div', { class: 'stack t-reveal', style: 'margin-top:4px' },
+      h('div', { class: 'ask' }, h('span', { class: 'ask-q' }, t.lunchWhen),
+        h('div', { class: 'seg', role: 'group', 'aria-label': t.lunchWhen },
+          h('button', { 'aria-pressed': String(p.lunch.slot === 'before'), onclick: () => { p.lunch.slot = 'before'; rerender(); } }, t.lunchBefore),
+          h('button', { 'aria-pressed': String(p.lunch.slot === 'after'), onclick: () => { p.lunch.slot = 'after'; rerender(); } }, t.lunchAfter))),
+      h('div', { class: 'ask' }, h('span', { class: 'ask-q' }, t.lunchHowLong),
+        h('div', { class: 'seg', role: 'group', 'aria-label': t.lunchHowLong }, [30, 40, 60].map((m) =>
+          h('button', { 'aria-pressed': String(p.lunch.minutes === m), onclick: () => { p.lunch.minutes = m; rerender(); } }, t.minutes(m)))))) : null);
 
-  const toMin = (v) => { const [a, b] = v.split(':').map(Number); return a * 60 + b; };
-  const toVal = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+  // Busy times: for each one, tap the day, then drag the two ends of the time bar (half-hour steps).
+  const B_MIN = 7 * 60, B_MAX = 22 * 60;
+  const addBusy = () => {
+    const used = new Set(p.busy.map((b) => b.day));
+    const day = [1, 2, 3, 4, 5].find((d) => !used.has(d)) || 1;
+    p.busy.push({ day, start: 8 * 60, end: 12 * 60 }); rerender();
+  };
   const busy = h('div', { class: 'card' },
-    h('h2', {}, t.busyTitle), h('p', { class: 'hint' }, t.busyHint),
-    p.busy.map((b, i) => h('div', { class: 'busy-row t-reveal' },
-      h('select', { 'aria-label': t.days[b.day], onchange: (e) => { b.day = Number(e.target.value); save(); } },
-        [1, 2, 3, 4, 5].map((d) => h('option', { value: d, selected: d === b.day }, t.days[d]))),
-      h('input', { type: 'time', 'aria-label': t.from, value: toVal(b.start), onchange: (e) => { b.start = toMin(e.target.value); if (b.end <= b.start) b.end = b.start + 60; save(); } }),
-      h('input', { type: 'time', 'aria-label': t.to, value: toVal(b.end), onchange: (e) => { const v = toMin(e.target.value); if (v > b.start) b.end = v; save(); } }),
-      h('button', { class: 'icon-btn', 'aria-label': t.remove, onclick: () => { p.busy.splice(i, 1); rerender(); } }, icon('close')))),
-    h('button', { class: 'btn small', style: 'margin-top:10px', onclick: () => { p.busy.push({ day: 1, start: 8 * 60, end: 12 * 60 }); rerender(); } }, '+ ', t.addBusy));
+    head('busy', t.busyTitle, t.busyHint),
+    p.busy.map((b, i) => h('div', { class: 'busy-item t-reveal' },
+      h('div', { class: 'busy-top' },
+        h('div', { class: 'seg days', role: 'group', 'aria-label': t.busyDay }, [1, 2, 3, 4, 5].map((d) =>
+          h('button', { 'aria-pressed': String(b.day === d), 'aria-label': t.days[d], onclick: () => { b.day = d; rerender(); } }, t.daysShort[d]))),
+        h('button', { class: 'icon-btn', 'aria-label': `${t.remove}: ${t.days[b.day]}`, onclick: () => { p.busy.splice(i, 1); rerender(); } }, icon('close'))),
+      h('p', { class: 'range-read small', id: 'busy-read-' + i, 'aria-hidden': 'true' }, t.busyRead(t.days[b.day], fmt(b.start), fmt(b.end))),
+      dualRange({
+        id: 'busy-' + i, min: B_MIN, max: B_MAX, step: 30, lo: Math.max(B_MIN, Math.min(B_MAX - 30, b.start)), hi: Math.max(B_MIN + 30, Math.min(B_MAX, b.end)), gap: 30,
+        labelLo: t.from, labelHi: t.to, text: fmt, ticks: [7 * 60, 10 * 60, 13 * 60, 16 * 60, 19 * 60, 22 * 60], tickText: (m) => fmt(m).replace(':00', ''),
+        onInput: (lo, hi) => { b.start = lo; b.end = hi; const r = document.getElementById('busy-read-' + i); if (r) r.textContent = t.busyRead(t.days[b.day], fmt(lo), fmt(hi)); },
+        onChange: rerender,
+      }))),
+    p.busy.length ? null : h('p', { class: 'empty-note' }, t.busyEmpty),
+    h('button', { class: 'btn small', style: 'margin-top:10px', onclick: addBusy }, '+ ', t.addBusy));
 
+  // Options only a staff member can register: each says in plain words what it means.
+  const option = (key, label, sub) => h('label', { class: 'switch opt-row' },
+    h('span', {}, h('b', {}, label), h('small', {}, sub)),
+    h('input', { type: 'checkbox', checked: p[key], onchange: (e) => { p[key] = e.target.checked; save(); } }));
   const staff = h('div', { class: 'card' },
-    h('h2', {}, t.moreTitle), h('p', { class: 'hint' }, t.staffHint),
-    h('label', { class: 'switch' }, h('span', {}, t.includeClosed), h('input', { type: 'checkbox', checked: p.includeClosed, onchange: (e) => { p.includeClosed = e.target.checked; save(); } })),
-    h('label', { class: 'switch' }, h('span', {}, t.unlink), h('input', { type: 'checkbox', checked: p.unlink, onchange: (e) => { p.unlink = e.target.checked; save(); } })));
+    head('staff', t.moreTitle, t.staffHint),
+    option('includeClosed', t.includeClosed, t.includeClosedSub),
+    option('unlink', t.unlink, t.unlinkSub));
 
   layout('plan',
     h('h1', {}, t.planTitle),
     // Phone: one column. Wide screen: courses on one side, the rest of the wishes beside them.
     h('div', { class: 'plan-grid' },
-      h('div', { class: 'col-a' }, courses, planSummary()),
+      h('div', { class: 'col-a' }, courses, planSummary(), dataNudge('plan')),
       h('div', { class: 'col-b' }, target, goals, lunch, busy, staff,
         h('div', { class: 'dock' }, h('div', { class: 'inner' }, h('button', { class: 'btn primary big', onclick: () => findSchedules() }, t.find))))));
 }
@@ -1159,11 +1312,16 @@ function cardBody(key) {
       h('span', { class: 'tag' + (s.status === 'closed' ? ' closed' : ' open') }, t[s.status] || s.status),
       s.instructor ? h('div', { class: 'who' }, t.teacher, ': ', s.instructor) : null))),
     c.choices.length > 1 ? h('div', { class: 'meta' }, t.otherChoices(c.choices.length - 1)) : null,
+    // The shortest way to the Data page: from the class the student is looking at, to its sections.
+    h('button', { class: 'to-data', tabindex: '-1', onclick: () => { state.dataOpen = c.code; save(); location.hash = '#/data'; } }, t.toData, ' ', icon(state.lang === 'ar' ? 'prev' : 'next', 'ic sm')),
   ].filter(Boolean);
 }
 function weekHover(e, wrap) {
+  // The pointer reached the open card (it holds a link to the Data page): keep it open.
+  if (e.target.closest && e.target.closest('.blk-card')) { clearTimeout(wrap._hideT); return; }
   const blk = e.target.closest && e.target.closest('.blk[data-code]');
   const card = wrap.querySelector('.blk-card');
+  clearTimeout(wrap._hideT);
   if (!blk) { if (e.type === 'click') hideCard(wrap); return; }
   if (wrap.dataset.hl === blk.dataset.flip && card.dataset.show === 'true') return;
   wrap.dataset.hl = blk.dataset.flip;
@@ -1188,7 +1346,8 @@ function weekOut(e, wrap) {
   if (e.pointerType === 'touch') return;
   if (!(e.relatedTarget && wrap.contains(e.relatedTarget))) slotHide(wrap);
   if (e.relatedTarget && wrap.contains(e.relatedTarget)) {
-    if (!e.relatedTarget.closest('.blk[data-code]') && !e.relatedTarget.closest('.blk-card')) hideCard(wrap);
+    // A short grace time, so the pointer can cross the gap from the class to its card.
+    if (!e.relatedTarget.closest('.blk[data-code]') && !e.relatedTarget.closest('.blk-card')) { clearTimeout(wrap._hideT); wrap._hideT = setTimeout(() => hideCard(wrap), 260); }
     return;
   }
   hideCard(wrap);
@@ -1283,10 +1442,27 @@ function results() {
           arcade(offDaysOf(x), 'arcade mini-arcade'));
       })),
       h('div', { class: 'res-main' }, resultCard(r.results[shownResult], shownResult))),
+    dataNudge('results'),
     donateCard(),
     h('a', { class: 'btn ghost big change-rules', href: '#/plan' }, t.changeRules));
 }
 let shownResult = 0;
+
+// A quiet pointer to the Data page, at the two moments it helps: while setting the wishes, and after
+// seeing the schedules. One line, one button, and a × that hides it for good. It is not shown once the
+// student has opened the Data page (wishes) or has already pinned or left out anything (results).
+function dataNudge(where) {
+  const t = T(), p = state.prefs;
+  const hints = state.hints || {};
+  const customized = Object.keys(p.lockedSections).length || Object.keys(p.excludedSections).length || Object.keys(p.lockedTeachers).length || p.blockedTeachers.length;
+  if (!state.imported || hints[where] || (where === 'plan' && state.dataSeen) || (where === 'results' && customized)) return null;
+  const hide = () => { state.hints = { ...(state.hints || {}), [where]: true }; save(); route(); };
+  return h('aside', { class: 'nudge t-reveal', 'aria-label': t.nudgeLabel },
+    h('span', { class: 'nudge-ic', 'aria-hidden': 'true' }, icon('pin')),
+    h('p', {}, where === 'plan' ? t.nudgePlan : t.nudgeResults, h('small', {}, where === 'plan' ? t.nudgePlanSub : t.nudgeResultsSub)),
+    h('a', { class: 'btn small', href: '#/data' }, t.nudgeBtn),
+    h('button', { class: 'icon-btn', 'aria-label': t.nudgeHide, onclick: hide }, icon('close')));
+}
 
 // ---------- data ----------
 function data() {
@@ -1330,55 +1506,96 @@ function data() {
           }))))),
         h('div', { class: 'heat-axis' }, h('span', { class: 'heat-day' }), h('div', {}, hoursAxis)))));
 
-  // One card per course: a small week map of every section, then the sections.
+  // One card per course: a small week map of every section. Only one course shows its sections at a
+  // time (opening one closes the other); the open one spans the full width, and its title and week
+  // map stay pinned at the top while its sections scroll under them.
+  const ex = (code) => p.excludedSections[code] || [];
+  const pinned = (code) => p.lockedSections[code] || [];
+  const mark = (code, num, how) => {
+    const pins = pinned(code).filter((x) => x !== num), outs = ex(code).filter((x) => x !== num);
+    if (how === 'pin') pins.push(num); if (how === 'out') outs.push(num);
+    if (pins.length) p.lockedSections[code] = pins; else delete p.lockedSections[code];
+    if (outs.length) p.excludedSections[code] = outs; else delete p.excludedSections[code];
+  };
+  const toggleOpen = (code) => {
+    state.dataOpen = state.dataOpen === code ? null : code;
+    save(); route();
+    const el = document.getElementById('dc-' + code);
+    if (el && state.dataOpen === code) requestAnimationFrame(() => el.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' }));
+  };
+  // Theory first, then the practicals linked to it, so each pair reads as one group.
+  const groups = (c) => {
+    const theories = c.sections.filter((s) => s.type !== 'practical');
+    const used = new Set();
+    const out = theories.map((th) => {
+      const kids = c.sections.filter((s) => s.type === 'practical' && s.linkedTo === th.number);
+      kids.forEach((k) => used.add(k)); return [th, ...kids];
+    });
+    const rest = c.sections.filter((s) => s.type === 'practical' && !used.has(s));
+    return rest.length ? [...out, rest] : out;
+  };
+  const secRow = (c, s, child) => {
+    const isPinned = pinned(c.code).includes(s.number), isOut = ex(c.code).includes(s.number);
+    const blocked = !!s.instructor && p.blockedTeachers.includes(s.instructor);
+    const teacherLocked = !!s.instructor && p.lockedTeachers[c.code] === s.instructor;
+    const act = (how, ic, on, label, hint, tone) => h('button', { class: 'sa ' + tone, 'aria-pressed': String(on), title: hint, 'aria-label': `${label} ${s.number}`,
+      onclick: () => { mark(c.code, s.number, on ? null : how); state.dataDirty = true; save(); route(); } }, icon(on ? 'check' : ic), h('span', {}, label));
+    const teach = (on, label, hint, change, tone = '') => h('button', { class: 'ta ' + tone, 'aria-pressed': String(on), title: hint,
+      onclick: () => { change(); state.dataDirty = true; save(); route(); } }, label);
+    return h('li', { class: 'sr' + (child ? ' child' : '') + (isOut || blocked ? ' out' : '') + (isPinned ? ' pinned' : ''), 'data-sec': s.number },
+      h('div', { class: 'sr-id' },
+        h('b', {}, s.number),
+        h('span', { class: 'tag' }, t[s.type]),
+        s.status === 'closed' ? h('span', { class: 'tag closed' }, t.closed) : null),
+      h('div', { class: 'sr-times' }, s.unknownTime ? h('span', {}, t.byArrangement)
+        : s.meetings.map((m) => h('span', {}, h('i', {}, t.daysShort[m.day]), ' ', fmtRange(m.start, m.end)))),
+      h('div', { class: 'sr-who' },
+        h('span', { class: 'sr-name' }, s.instructor || '—'),
+        s.instructor ? h('span', { class: 'sr-teach' },
+          teach(teacherLocked, teacherLocked ? t.teachOnlyOn : t.teachOnly, t.actTeacherHint(s.instructor), () => {
+            if (teacherLocked) delete p.lockedTeachers[c.code]; else p.lockedTeachers[c.code] = s.instructor;
+          }),
+          teach(blocked, blocked ? t.teachOutOn : t.teachOut, t.actBanHint(s.instructor), () => {
+            p.blockedTeachers = blocked ? p.blockedTeachers.filter((x) => x !== s.instructor) : [...p.blockedTeachers, s.instructor];
+          }, 'warn')) : null),
+      h('div', { class: 'sr-acts' },
+        act('pin', 'pin', isPinned, isPinned ? t.pinnedShort : t.pinShort, t.actPinHint, ''),
+        act('out', 'ban', isOut, isOut ? t.outShort : t.excludeShort, t.actExcludeHint, 'warn')));
+  };
   const courseCard = (c) => {
     const closed = c.sections.filter((s) => s.status === 'closed').length;
-    const lockedList = p.lockedSections[c.code] || [];
+    const isOpen = state.dataOpen === c.code;
+    const pins = pinned(c.code), outs = ex(c.code);
     const map = h('div', { class: 'cmap', 'aria-hidden': 'true' },
       [1, 2, 3, 4, 5].map((d) => h('div', { class: 'cmap-day' },
         h('span', {}, t.daysShort[d]),
         h('div', { class: 'cmap-track' }, c.sections.flatMap((s) => (s.unknownTime ? [] : s.meetings.filter((m) => m.day === d).map((m) =>
-          h('i', { class: 'bar' + (s.status === 'closed' ? ' closed' : '') + (lockedList.includes(s.number) ? ' locked' : ''), 'data-sec': s.number,
+          h('i', { class: 'bar' + (s.status === 'closed' ? ' closed' : '') + (pins.includes(s.number) ? ' locked' : '') + (outs.includes(s.number) ? ' excluded' : ''), 'data-sec': s.number,
             style: `inset-inline-start:${pct(m.start)}%;width:${pct(m.end) - pct(m.start)}%` }))))))));
-    return h('article', { class: 'card dc', onpointerover: dataHover, onpointerout: dataOut },
-      h('header', { class: 'dc-head' },
-        h('div', {}, h('strong', {}, cname(c)), h('div', { class: 'hint', style: 'margin:0' }, c.code, ' · ', t.hoursUnit(c.hours))),
-        h('div', { class: 'dc-count' }, h('b', {}, c.sections.length), h('span', {}, t.sectionsWord))),
-      h('div', { class: 'dc-bar', title: `${t.openN(c.sections.length - closed)} · ${t.closedN(closed)}` },
-        h('i', { style: `flex:${c.sections.length - closed}` }), closed ? h('i', { class: 'closed', style: `flex:${closed}` }) : null),
-      map,
-      h('details', { class: 'more' }, h('summary', {}, t.sectionsN(c.sections.length)),
-      h('ul', { class: 'sec-cards' }, c.sections.map((s) => {
-        const locked = (p.lockedSections[c.code] || []).includes(s.number);
-        const blocked = !!s.instructor && p.blockedTeachers.includes(s.instructor);
-        const teacherLocked = !!s.instructor && p.lockedTeachers[c.code] === s.instructor;
-        return h('li', { class: blocked ? 'muted' : null, 'data-sec': s.number },
-          h('div', { class: 'row' },
-            h('strong', {}, s.number),
-            h('span', { class: 'tag' }, t[s.type]),
-            h('span', { class: 'tag' + (s.status === 'closed' ? ' closed' : '') }, t[s.status]),
-            locked ? h('span', { class: 'tag lock' }, icon('lock'), t.locked) : null,
-            s.linkedTo ? h('span', { class: 'alt' }, t.linkedTo(s.linkedTo)) : null),
-          h('div', { class: 'times' }, s.unknownTime ? t.byArrangement
-            : s.meetings.map((m) => h('span', {}, `${t.daysShort[m.day]} ${fmtRange(m.start, m.end)}`))),
-          h('div', { class: 'alt' }, t.teacher, ': ', s.instructor || '—',
-            teacherLocked ? h('span', { class: 'tag lock' }, icon('lock'), t.locked) : null,
-            blocked ? h('span', { class: 'tag closed' }, t.blocked) : null),
-          // The three choices, each with its icon, a clear name and one line on what it does.
-          // Pressing one again undoes it. After any of them, the bar at the bottom asks to update the schedule.
-          h('div', { class: 'sec-acts' },
-            secAction('pin', locked, locked ? t.actPinOff : t.actPin, t.actPinHint, () => {
-              const list = p.lockedSections[c.code] || [];
-              p.lockedSections[c.code] = locked ? list.filter((x) => x !== s.number) : [...list, s.number];
-            }),
-            s.instructor ? secAction('teacher', teacherLocked, teacherLocked ? t.actTeacherOff : t.actTeacher, t.actTeacherHint(s.instructor), () => {
-              if (teacherLocked) delete p.lockedTeachers[c.code]; else p.lockedTeachers[c.code] = s.instructor;
-            }) : null,
-            s.instructor ? secAction('ban', blocked, blocked ? t.actBanOff : t.actBan, t.actBanHint(s.instructor), () => {
-              p.blockedTeachers = blocked ? p.blockedTeachers.filter((x) => x !== s.instructor) : [...p.blockedTeachers, s.instructor];
-            }, 'warn') : null));
-      }))));
+    const marks = [pins.length ? t.pinnedN(pins.length) : null, outs.length ? t.outN(outs.length) : null].filter(Boolean).join(' · ');
+    const shown = isOpen && state.dataOpenOnly ? groups(c).map((g) => g.filter((s) => s.status !== 'closed')).filter((g) => g.length) : isOpen ? groups(c) : [];
+    return h('article', { class: 'card dc' + (isOpen ? ' open' : ''), id: 'dc-' + c.code, onpointerover: dataHover, onpointerout: dataOut },
+      h('div', { class: 'dc-pin' },
+        h('header', { class: 'dc-head' },
+          h('div', {}, h('strong', {}, cname(c)), h('div', { class: 'hint', style: 'margin:0' }, c.code, ' · ', t.hoursUnit(c.hours), marks ? h('span', { class: 'dc-marks' }, ' · ', marks) : null)),
+          h('div', { class: 'dc-count' }, h('b', {}, c.sections.length), h('span', {}, t.sectionsWord))),
+        h('div', { class: 'dc-bar', title: `${t.openN(c.sections.length - closed)} · ${t.closedN(closed)}` },
+          h('i', { style: `flex:${c.sections.length - closed}` }), closed ? h('i', { class: 'closed', style: `flex:${closed}` }) : null),
+        map,
+        isOpen ? h('div', { class: 'dc-legend', 'aria-hidden': 'true' },
+          h('span', {}, h('i', { class: 'k-open' }), t.legendOpen), h('span', {}, h('i', { class: 'k-closed' }), t.legendClosed),
+          h('span', {}, h('i', { class: 'k-pin' }), t.legendLocked), h('span', {}, h('i', { class: 'k-out' }), t.legendOut),
+          h('span', { class: 'dc-legend-tip' }, t.mapHoverHint)) : null),
+      h('button', { class: 'dc-toggle', 'aria-expanded': String(isOpen), 'aria-controls': 'secs-' + c.code, onclick: () => toggleOpen(c.code) },
+        h('span', {}, isOpen ? t.hideSections : t.showSections(c.sections.length)), icon(isOpen ? 'up' : 'down')),
+      isOpen ? h('div', { class: 'dc-body t-reveal', id: 'secs-' + c.code },
+        closed ? h('div', { class: 'seg dc-filter', role: 'group', 'aria-label': t.sectionsWord },
+          h('button', { 'aria-pressed': String(!state.dataOpenOnly), onclick: () => { state.dataOpenOnly = false; save(); route(); } }, t.allSections),
+          h('button', { 'aria-pressed': String(!!state.dataOpenOnly), onclick: () => { state.dataOpenOnly = true; save(); route(); } }, t.openOnly)) : null,
+        h('ul', { class: 'sec-groups' }, shown.map((g) => h('li', { class: 'sg' + (g.length > 1 ? ' pair' : '') },
+          h('ul', {}, g.map((s, i) => secRow(c, s, i > 0 && s.type === 'practical' && s.linkedTo))))))) : null);
   };
+  state.dataSeen = true; save();
   layout('data', h('h1', {}, t.dataTitle), h('p', { class: 'lead' }, t.dataHint),
     actsLegend(),
     overview,
@@ -1396,13 +1613,14 @@ function secAction(ic, on, label, hint, change, tone = '') {
   h('span', { class: 'sec-act-ic', 'aria-hidden': 'true' }, icon(on ? 'check' : ic)),
   h('span', { class: 'sec-act-txt' }, h('b', {}, label), h('small', {}, hint)));
 }
-// The three choices explained once at the top of the Data page.
+// The four choices explained once at the top of the Data page: two for a section, two for its teacher.
 function actsLegend() {
   const t = T();
-  const item = (ic, name, text, tone = '') => h('li', { class: tone }, h('span', { class: 'sec-act-ic', 'aria-hidden': 'true' }, icon(ic)), h('span', {}, h('b', {}, name), ' ', text));
+  const item = (ic, name, text, tone = '') => h('li', { class: tone }, h('span', { class: 'sec-act-ic', 'aria-hidden': 'true' }, icon(ic)), h('span', {}, h('b', {}, name), h('small', {}, text)));
   return h('div', { class: 'card acts-legend' },
     h('h2', {}, t.actsTitle),
-    h('ul', {}, item('pin', t.actPin, t.actPinHint), item('teacher', t.actTeacher, t.actTeacherHintAny), item('ban', t.actBan, t.actBanHintAny, 'warn')),
+    h('ul', {}, item('pin', t.pinShort, t.actPinHint), item('ban', t.excludeShort, t.actExcludeHint, 'warn'),
+      item('teacher', t.teachOnly, t.actTeacherHintAny), item('ban', t.teachOut, t.actBanHintAny, 'warn')),
     h('p', { class: 'hint', style: 'margin:8px 0 0' }, t.actsAfter));
 }
 // After a choice changed: a bar that says the schedule does not show it yet, with the button that updates it.
@@ -1641,19 +1859,38 @@ function planSummary() {
 }
 
 
-// Import: after importing, list what came in, each course with its open and closed sections.
-function importedList() {
-  const t = T();
-  return h('div', { class: 'card imp-list' },
-    h('h2', {}, t.coursesTitle),
-    h('ul', {}, state.imported.courses.map((c, i) => {
-      const closed = c.sections.filter((s) => s.status === 'closed').length;
-      return h('li', { style: `--i:${i}` },
-        h('div', {}, h('strong', {}, cname(c)), h('span', { class: 'hint', style: 'margin:0;display:block' }, c.code, ' · ', t.hoursUnit(c.hours))),
-        h('div', { class: 'imp-count' }, h('b', {}, c.sections.length), h('span', {}, t.sectionsWord)),
-        h('div', { class: 'dc-bar' }, h('i', { style: `flex:${c.sections.length - closed}` }), closed ? h('i', { class: 'closed', style: `flex:${closed}` }) : null));
-    })),
-    h('a', { class: 'link', href: '#/data' }, t.navData));
+// Import: after importing, what came in at a glance: three big numbers, one open/closed bar, the
+// courses as a short list (each with its colour, hours and sections), then the two ways on: the next
+// step (wishes) and the details (Data). Kept simple on purpose: the Data page has the rest.
+function importDone() {
+  const t = T(), imp = state.imported, cs = imp.courses;
+  const secs = cs.reduce((n, c) => n + c.sections.length, 0);
+  const closed = cs.reduce((n, c) => n + c.sections.filter((s) => s.status === 'closed').length, 0);
+  const hours = cs.reduce((n, c) => n + (c.hours || 0), 0);
+  const teachers = new Set(cs.flatMap((c) => c.sections.map((s) => s.instructor)).filter(Boolean)).size;
+  const tile = (n, label, cls = '') => h('div', { class: 'id-tile ' + cls }, h('b', {}, n), h('span', {}, label));
+  return h('section', { class: 'card id-card t-reveal', 'aria-label': t.importDone },
+    h('div', { class: 'id-head' },
+      h('span', { class: 'id-check', 'aria-hidden': 'true' }, icon('check')),
+      h('div', {}, h('h2', {}, t.importDone), h('p', { class: 'hint', style: 'margin:0' }, t.importDoneSub))),
+    h('div', { class: 'id-tiles' },
+      tile(cs.length, t.coursesTitle), tile(hours, t.hoursWord), tile(secs, t.sectionsWord), tile(teachers, t.teachersLabel)),
+    h('div', { class: 'id-open', title: `${t.openN(secs - closed)} · ${t.closedN(closed)}` },
+      h('div', { class: 'id-open-bar', 'aria-hidden': 'true' }, h('i', { style: `flex:${secs - closed}` }), closed ? h('i', { class: 'closed', style: `flex:${closed}` }) : null),
+      h('div', { class: 'id-open-legend' }, h('span', { class: 'o' }, t.openN(secs - closed)), closed ? h('span', { class: 'c' }, t.closedN(closed)) : null)),
+    imp.counts.unknownTime ? h('p', { class: 'hint', style: 'margin:10px 0 0' }, t.unknownTimeNote(imp.counts.unknownTime)) : null,
+    warningsList(imp.warnings),
+    h('ul', { class: 'id-courses' }, cs.map((c, i) => h('li', { style: `--i:${i};--tint:${TINTS[i % TINTS.length]}` },
+      h('span', { class: 'id-dot', 'aria-hidden': 'true' }),
+      h('span', { class: 'id-name' }, h('b', {}, cname(c)), h('small', {}, c.code)),
+      h('span', { class: 'id-meta' }, h('b', {}, c.hours || '—'), h('small', {}, t.hoursWord)),
+      h('span', { class: 'id-meta' }, h('b', {}, c.sections.length), h('small', {}, t.sectionsWord))))),
+    h('div', { class: 'id-next' },
+      h('a', { class: 'btn primary big', href: '#/plan' }, t.goPlan),
+      h('a', { class: 'id-data', href: '#/data' },
+        h('span', { class: 'id-data-ic', 'aria-hidden': 'true' }, icon('data')),
+        h('span', {}, h('b', {}, t.seeData), h('small', {}, t.seeDataSub)),
+        icon(state.lang === 'ar' ? 'prev' : 'next'))));
 }
 
 

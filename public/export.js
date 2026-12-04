@@ -1,4 +1,6 @@
 // Save a schedule as an image (PNG) or as calendar events (.ics).
+// Only 0-9 in the picture, the PDF and the calendar file (portal text can carry Arabic-Indic digits).
+const latin = (s) => String(s).replace(/[\u0660-\u0669\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) % 16));
 
 function download(blob, name) {
   const a = document.createElement('a');
@@ -83,7 +85,7 @@ async function render(res, o, kind) {
   const text = (s, x, y, { px = 13, wt = 400, color = INK, align = 'start', maxW } = {}) => {
     g.font = font(px, wt); g.fillStyle = color; g.textBaseline = 'alphabetic';
     g.textAlign = align; // start / end follow the canvas direction
-    g.fillText(s, X(x), y, maxW);
+    g.fillText(latin(s), X(x), y, maxW);
   };
   const mg = document.createElement('canvas').getContext('2d');
   const measure = (s, px, wt) => { mg.font = font(px, wt); return mg.measureText(s).width; };
@@ -368,7 +370,7 @@ export function exportIcs(res, { term, t }) {
   const weeks = term.termWeeks || 16;
   const pad = (n) => String(n).padStart(2, '0');
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
-  const esc = (s) => String(s).replace(/[\\;,]/g, (c) => '\\' + c).replace(/\n/g, '\\n');
+  const esc = (s) => latin(String(s)).replace(/[\\;,]/g, (c) => '\\' + c).replace(/\n/g, '\\n');
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Jadwal//EN', 'CALSCALE:GREGORIAN',
     'BEGIN:VTIMEZONE', 'TZID:Asia/Riyadh', 'BEGIN:STANDARD', 'DTSTART:19700101T000000', 'TZOFFSETFROM:+0300', 'TZOFFSETTO:+0300', 'TZNAME:+03', 'END:STANDARD', 'END:VTIMEZONE'];
   let n = 0;
