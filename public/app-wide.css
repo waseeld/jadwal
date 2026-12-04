@@ -673,3 +673,22 @@ body { background: transparent; }
   .res-side { display: block; height: 0; min-height: 100%; }
   .res-side .res-list { max-height: min(calc(100dvh - 40px), 100%); scrollbar-width: thin; }
 }
+
+/* Wishes: the search button spans the page and is the biggest thing on it. */
+.find-btn { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 60px; font-size: 18px; font-weight: 600; box-shadow: 0 10px 24px -12px rgba(31, 77, 56, .6); }
+.find-btn .ic { width: 24px; height: 24px; }
+@media (min-width: 1024px) {
+  /* Both columns flow with the page (no inner scroll), so neither leaves a gap. */
+  .plan-grid .col-b { position: static; max-height: none; overflow: visible; padding: 0; display: grid; gap: 12px; align-content: start; }
+  .plan-grid .col-b > .card { margin: 0; }
+  .plan-dock { position: sticky; inset-inline: auto; bottom: 0; z-index: 12; margin-top: 6px; padding: 14px 0 18px; background: linear-gradient(to top, var(--marble) 78%, transparent); }
+  .plan-dock .inner { max-width: none; }
+  .find-btn { min-height: 66px; font-size: 19px; border-radius: var(--r-lg); }
+}
+@media (max-width: 1023.98px) {
+  .plan-grid { display: flex; flex-direction: column; }
+  .plan-grid .col-a, .plan-grid .col-b { display: contents; }
+  .plan-grid .card { order: var(--w-order, 3); }
+  .plan-grid .sum-card { order: 2; }
+  .plan-grid .nudge { order: 9; }
+}
