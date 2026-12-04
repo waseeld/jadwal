@@ -113,6 +113,7 @@ const ICONS = {
   grip: 'M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01',
   up: 'm6 15 6-6 6 6', down: 'm6 9 6 6 6-6', check: 'm5 12 5 5 9-10', close: 'M6 6l12 12M18 6 6 18',
   pause: 'M9 6v12M15 6v12', play: 'M8 5.5v13l11-6.5z',
+  back: 'M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11',
   prev: 'm9 6 6 6-6 6', next: 'm15 6-6 6 6 6', lock: 'M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z',
 };
 const SVGNS = 'http://www.w3.org/2000/svg';
@@ -1413,7 +1414,7 @@ function results() {
     const reasons = r.status === 'timeout' ? [t.timeoutNone] : (r.reasons || []).map((x) => (t.reason[x.kind] ? t.reason[x.kind](x) : x.kind)).filter(Boolean);
     return layout('results', h('h1', {}, t.resultsTitle),
       h('div', { class: 'card bad' }, h('h2', {}, t.noneTitle), h('p', {}, t.noneText), h('ul', { class: 'reasons' }, reasons.map((x) => h('li', {}, x)))),
-      h('a', { class: 'btn primary big', href: '#/plan' }, t.changeRules));
+      backToWishes('primary'));
   }
   const n = r.results.length;
   shownResult = Math.min(Math.max(0, shownResult), n - 1);
@@ -1432,7 +1433,8 @@ function results() {
     r.unknownTime && r.unknownTime.length ? h('p', { class: 'hint' }, t.unknownTimeNote(r.unknownTime.length)) : null,
     h('div', { class: 'res-grid' },
       // Wide screens: all schedules in a list, each with its own small week of arches.
-      h('nav', { class: 'res-list', 'aria-label': t.schedules }, r.results.map((x, i) => {
+      // The list never runs longer than the schedule beside it: it scrolls inside its own column.
+      h('div', { class: 'res-side' }, h('nav', { class: 'res-list', 'aria-label': t.schedules }, r.results.map((x, i) => {
         const last = Math.max(...x.courses.flatMap((c) => c.meetings.map((m) => m.end)));
         return h('button', { class: 'res-item', 'aria-pressed': String(i === shownResult), onclick: () => { shownResult = i; route(); } },
           h('span', { class: 'res-n' }, i + 1),
@@ -1440,13 +1442,22 @@ function results() {
             h('b', {}, t.offDaysN(x.metrics.daysOff)),
             h('small', {}, `${t.hoursN(x.metrics.hours)} · ${fmt(last)}`)),
           arcade(offDaysOf(x), 'arcade mini-arcade'));
-      })),
+      }))),
       h('div', { class: 'res-main' }, resultCard(r.results[shownResult], shownResult))),
     dataNudge('results'),
     donateCard(),
-    h('a', { class: 'btn ghost big change-rules', href: '#/plan' }, t.changeRules));
+    backToWishes());
 }
 let shownResult = 0;
+// Back to the wishes: a clear button with a return arrow and the wishes icon, and one line on what
+// the student can change there.
+function backToWishes(tone = '') {
+  const t = T();
+  return h('a', { class: 'back-wishes ' + tone, href: '#/plan' },
+    h('span', { class: 'bw-ic', 'aria-hidden': 'true' }, icon('back')),
+    h('span', { class: 'bw-txt' }, h('b', {}, t.changeRules), h('small', {}, t.changeRulesSub)),
+    icon('plan', 'ic bw-arrow'));
+}
 
 // A quiet pointer to the Data page, at the two moments it helps: while setting the wishes, and after
 // seeing the schedules. One line, one button, and a × that hides it for good. It is not shown once the

@@ -259,7 +259,7 @@ export const STR = {
       badInput: () => 'بيانات غير صالحة. أعد الاستيراد.',
     },
     timeoutNone: 'استغرق البحث وقتاً طويلاً. جرّب تقليل المقررات التي اخترت لها «إن ناسب».',
-    changeRules: 'تعديل الرغبات',
+    changeRules: 'العودة لتعديل الرغبات', changeRulesSub: 'غيّر الساعات أو الأيام أو الأولويات، ثم ابحث من جديد.',
     savePng: 'حفظ كصورة', savePdf: 'حفظ PDF', popupBlocked: 'المتصفح منع فتح نافذة الحفظ. اسمح بالنوافذ المنبثقة لجدول وحاول مرة ثانية.', addCalendar: 'إضافة للتقويم',
     busyServer: 'تعذر إكمال البحث على جهازك. حاول مرة أخرى.', netError: 'تعذر الاتصال. تحقق من الإنترنت.',
 
@@ -547,7 +547,7 @@ export const STR = {
       badInput: () => 'The data is not valid. Import again.',
     },
     timeoutNone: 'The search took too long. Try fewer «If it fits» courses.',
-    changeRules: 'Change my wishes',
+    changeRules: 'Back to edit my wishes', changeRulesSub: 'Change the hours, days or priorities, then search again.',
     savePng: 'Save as image', savePdf: 'Save PDF', popupBlocked: 'The browser blocked the save window. Allow pop-ups for Jadwal and try again.', addCalendar: 'Add to calendar',
     busyServer: 'The search could not finish on your device. Try again.', netError: 'Could not connect. Check your internet.',
 
