@@ -4,7 +4,7 @@ import { STR } from './i18n.js';
 import { LUNCH_WINDOWS } from './engine/time.js';
 import { solveOnDevice } from './engine/run.js';
 import { readPage } from './import/read.js';
-import { exportPng, exportIcs } from './export.js';
+import { exportPng, exportPdf, exportIcs } from './export.js';
 import { translateCourse } from './glossary.js';
 import { logo, drawLogo } from './logo.js';
 import { GUIDE_STEPS, GUIDE_SPEED } from './guide-steps.js';
@@ -1216,9 +1216,10 @@ function resultCard(res, i) {
     [fmt(lastEnd), t.lastClass],
     [res.metrics.gapMinutes ? t.minShort(res.metrics.gapMinutes) : t.noGaps, t.gapsLabel]];
   const term = /^(\d{4})-(\d)$/.exec(siteConfig.term || '');
-  const savePng = () => exportPng(res, { lang: state.lang, t, fmtRange, tints: TINTS, busy: state.prefs.busy, lunches: lunchBlocks(res.courses),
-    stats, name: cname, imported: state.imported?.courses || [], term: term ? t.termName(term[1], Number(term[2])) : '', drawLogo })
-    .catch((e) => toast(e.message));
+  const exportOpts = () => ({ lang: state.lang, t, fmtRange, tints: TINTS, busy: state.prefs.busy, lunches: lunchBlocks(res.courses),
+    stats, name: cname, imported: state.imported?.courses || [], term: term ? t.termName(term[1], Number(term[2])) : '', drawLogo });
+  const savePng = () => exportPng(res, exportOpts()).catch((e) => toast(e.message));
+  const savePdf = () => exportPdf(res, exportOpts()).catch((e) => toast(e.message));
   return h('article', { class: 'result' },
     h('div', { class: 'stats' }, stats.map(stat)),
     i === 0 || res.needsStaff ? h('div', { class: 'chips' },
@@ -1237,7 +1238,8 @@ function resultCard(res, i) {
             c.choices.slice(1).map((ch) => ch.sections.map((s) => s.number).join('+')).join('، ')) : null);
       }))),
     h('div', { class: 'actions' },
-      h('button', { class: 'btn primary', onclick: () => { savePng(); donateNudge(); } }, t.savePng),
+      h('button', { class: 'btn primary', onclick: () => { savePdf(); donateNudge(); } }, t.savePdf),
+      h('button', { class: 'btn', onclick: () => { savePng(); donateNudge(); } }, t.savePng),
       h('button', { class: 'btn', onclick: () => { exportIcs(res, { term: siteConfig, t }); donateNudge(); } }, t.addCalendar)));
 }
 

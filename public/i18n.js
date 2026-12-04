@@ -243,7 +243,7 @@ export const STR = {
     },
     timeoutNone: 'استغرق البحث وقتاً طويلاً. جرّب تقليل المقررات الاختيارية.',
     changeRules: 'تعديل الرغبات',
-    savePng: 'حفظ كصورة', addCalendar: 'إضافة للتقويم',
+    savePng: 'حفظ كصورة', savePdf: 'حفظ PDF', popupBlocked: 'المتصفح منع فتح نافذة الحفظ. اسمح بالنوافذ المنبثقة لجدول وحاول مرة ثانية.', addCalendar: 'إضافة للتقويم',
     busyServer: 'تعذر إكمال البحث على جهازك. حاول مرة أخرى.', netError: 'تعذر الاتصال. تحقق من الإنترنت.',
 
     dataTitle: 'البيانات',
@@ -505,7 +505,7 @@ export const STR = {
     },
     timeoutNone: 'The search took too long. Try fewer Optional courses.',
     changeRules: 'Change my wishes',
-    savePng: 'Save as image', addCalendar: 'Add to calendar',
+    savePng: 'Save as image', savePdf: 'Save PDF', popupBlocked: 'The browser blocked the save window. Allow pop-ups for Jadwal and try again.', addCalendar: 'Add to calendar',
     busyServer: 'The search could not finish on your device. Try again.', netError: 'Could not connect. Check your internet.',
 
     dataTitle: 'Data',

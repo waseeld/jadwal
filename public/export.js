@@ -12,7 +12,8 @@ function download(blob, name) {
 // The image is drawn the way the results page draws the week: the same card, day heads, hour
 // marks, off days, lunch and busy times, and course colors. Every class block also carries its
 // section, teacher and room, and a list under the week gives every detail of every section.
-// It is drawn on a canvas (not a copy of the page), so it looks the same on every phone.
+// It is drawn on a canvas (not a copy of the page), so it looks the same on every phone. The
+// PDF runs the same drawing through SvgContext below, so both always match.
 
 const INK = '#17261F', INK2 = '#4F5F57', LINE = '#D6DDD8', LINE_SOFT = '#E8ECE9', GREEN = '#2E6A4E', GREEN_DEEP = '#1F4D38';
 const TINT = '#DCEAE1', MARBLE = '#F3F5F2', CANVAS = '#ECE6D6', CANVAS_INK = '#5E4A1C';
@@ -33,7 +34,7 @@ function joinMeetings(list) {
   return out;
 }
 
-export async function exportPng(res, o) {
+async function render(res, o, kind) {
   const { lang, t, fmtRange: fmtRange0, tints, busy = [], lunches = [], stats = [], name = (c) => c.name, imported = [], term = '', drawLogo } = o;
   const w = WORDS[lang] || WORDS.ar;
   // Canvas text ignores the isolate marks the page uses, so each number is held left to right
@@ -84,7 +85,8 @@ export async function exportPng(res, o) {
     g.textAlign = align; // start / end follow the canvas direction
     g.fillText(s, X(x), y, maxW);
   };
-  const measure = (s, px, wt) => { g.font = font(px, wt); return g.measureText(s).width; };
+  const mg = document.createElement('canvas').getContext('2d');
+  const measure = (s, px, wt) => { mg.font = font(px, wt); return mg.measureText(s).width; };
   // Breaks text into lines that fit; the last allowed line ends with … if text is left over.
   const wrap = (s, maxW, px, wt, maxLines = 99) => {
     const words = String(s).split(/\s+/).filter(Boolean), lines = [];
@@ -171,17 +173,22 @@ export async function exportPng(res, o) {
     return yy - detGap + pad - y;
   }
 
-  g = document.createElement('canvas').getContext('2d');
   const detH = details(detailsTop, false);
   const H = Math.ceil(detailsTop + detH + 18 + 26 + P);
 
-  const canvas = document.createElement('canvas');
-  canvas.width = W * S; canvas.height = H * S;
-  g = canvas.getContext('2d');
-  g.scale(S, S);
+  let canvas;
+  if (kind === 'pdf') g = new SvgContext(W, H, mg, rtl);
+  else {
+    canvas = document.createElement('canvas');
+    canvas.width = W * S; canvas.height = H * S;
+    g = canvas.getContext('2d');
+    g.scale(S, S);
+  }
   g.direction = rtl ? 'rtl' : 'ltr';
   g.fillStyle = MARBLE; g.fillRect(0, 0, W, H);
+  // A soft shadow on the image; in the PDF a thin line instead (a shadow there would be pixels).
   const card = (y, hh) => {
+    if (kind === 'pdf') return rr(cardX, y, cardW, hh, 20, '#FFFFFF', LINE_SOFT);
     g.save(); g.shadowColor = 'rgba(23,38,31,.12)'; g.shadowBlur = 22; g.shadowOffsetY = 8;
     rr(cardX, y, cardW, hh, 20, '#FFFFFF'); g.restore();
   };
@@ -262,9 +269,91 @@ export async function exportPng(res, o) {
   details(detailsTop, true);
   text(rtl ? 'صُنع بجدول' : 'Made with Jadwal', W / 2, H - P + 4, { px: 12, color: INK2, align: 'center' });
 
+  if (kind === 'pdf') return printSvg(g.toString(), W, H, o);
   const blob = await new Promise((r) => canvas.toBlob(r, 'image/png'));
   if (o.onBlob) return o.onBlob(blob);
   download(blob, 'jadwal.png');
+}
+
+export const exportPng = (res, o) => render(res, o, 'png');
+
+// The PDF: the same drawing as shapes and real text (no pixels), so it stays sharp at any zoom
+// and its words can be selected and searched. The browser's own "Save as PDF" makes the file,
+// so Arabic letters join exactly as on the page. The window is opened at the tap (before any
+// wait), or phones would block it.
+export function exportPdf(res, o) {
+  const win = o.win || window.open('', '_blank');
+  if (!win) return Promise.reject(new Error(o.t.popupBlocked || 'popup blocked'));
+  return render(res, { ...o, win }, 'pdf');
+}
+
+function printSvg(svg, W, H, o) {
+  const win = o.win;
+  const base = location.origin;
+  win.document.open();
+  win.document.write(`<!DOCTYPE html><html lang="${o.lang}" dir="${o.lang === 'ar' ? 'rtl' : 'ltr'}"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>jadwal</title><style>
+@font-face { font-family: "Readex Pro"; src: url(${base}/fonts/readex-arabic.woff2) format("woff2"); font-weight: 160 700;
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FEFC; }
+@font-face { font-family: "Readex Pro"; src: url(${base}/fonts/readex-latin.woff2) format("woff2"); font-weight: 160 700;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@page { size: ${W}px ${H}px; margin: 0; }
+html, body { margin: 0; background: ${MARBLE}; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+svg { display: block; width: 100%; height: auto; }
+@media print { svg { width: ${W}px; height: ${H}px; } }
+</style></head><body>${svg}</body></html>`);
+  win.document.close();
+  return new Promise((done) => {
+    const go = () => { win.focus(); win.print(); done(); };
+    // Print once the fonts are in, so the PDF carries Readex Pro and not a fallback.
+    win.document.fonts.ready.then(() => setTimeout(go, 150), () => setTimeout(go, 150));
+  });
+}
+
+// A small stand-in for a canvas 2D context that writes SVG: only what render() uses.
+const esc = (x) => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const n2 = (v) => Math.round(v * 100) / 100;
+class SvgContext {
+  constructor(W, H, measurer, rtl) {
+    this.W = W; this.H = H; this.m = measurer; this.rtl = rtl;
+    this.out = []; this.defs = []; this.stack = []; this.path = ''; this.ids = 0;
+    Object.assign(this, { fillStyle: '#000', strokeStyle: '#000', lineWidth: 1, font: '10px sans-serif', textAlign: 'start', textBaseline: 'alphabetic', direction: 'inherit', dash: [] });
+  }
+  save() { this.stack.push({ fillStyle: this.fillStyle, strokeStyle: this.strokeStyle, lineWidth: this.lineWidth, font: this.font, textAlign: this.textAlign, dash: this.dash, clipId: this.clipId }); }
+  restore() { Object.assign(this, this.stack.pop() || {}); }
+  scale() {}
+  setLineDash(d) { this.dash = d; }
+  beginPath() { this.path = ''; }
+  moveTo(x, y) { this.path += `M${n2(x)} ${n2(y)}`; }
+  lineTo(x, y) { this.path += `L${n2(x)} ${n2(y)}`; }
+  rect(x, y, w, h) { this.path += `M${n2(x)} ${n2(y)}h${n2(w)}v${n2(h)}h${n2(-w)}Z`; }
+  roundRect(x, y, w, h, r) {
+    let [tl, tr, br, bl] = Array.isArray(r) ? (r.length === 4 ? r : [r[0], r[0], r[0], r[0]]) : [r, r, r, r];
+    // Like canvas: radii that do not fit shrink together.
+    const f = Math.min(1, w / ((tl + tr) || 1), w / ((bl + br) || 1), h / ((tl + bl) || 1), h / ((tr + br) || 1));
+    [tl, tr, br, bl] = [tl * f, tr * f, br * f, bl * f].map(n2);
+    this.path += `M${n2(x + tl)} ${n2(y)}H${n2(x + w - tr)}${tr ? `A${tr} ${tr} 0 0 1 ${n2(x + w)} ${n2(y + tr)}` : ''}V${n2(y + h - br)}${br ? `A${br} ${br} 0 0 1 ${n2(x + w - br)} ${n2(y + h)}` : ''}H${n2(x + bl)}${bl ? `A${bl} ${bl} 0 0 1 ${n2(x)} ${n2(y + h - bl)}` : ''}V${n2(y + tl)}${tl ? `A${tl} ${tl} 0 0 1 ${n2(x + tl)} ${n2(y)}` : ''}Z`;
+  }
+  clipAttr() { return this.clipId ? ` clip-path="url(#${this.clipId})"` : ''; }
+  fill() { if (this.path) this.out.push(`<path d="${this.path}" fill="${this.fillStyle}"${this.clipAttr()}/>`); }
+  stroke() {
+    if (!this.path) return;
+    const dash = this.dash.length ? ` stroke-dasharray="${this.dash.join(' ')}"` : '';
+    this.out.push(`<path d="${this.path}" fill="none" stroke="${this.strokeStyle}" stroke-width="${this.lineWidth}"${dash}${this.clipAttr()}/>`);
+  }
+  clip() { const id = 'c' + this.ids++; this.defs.push(`<clipPath id="${id}"><path d="${this.path}"/></clipPath>`); this.clipId = id; }
+  fillRect(x, y, w, h) { this.out.push(`<rect x="${n2(x)}" y="${n2(y)}" width="${n2(w)}" height="${n2(h)}" fill="${this.fillStyle}"/>`); }
+  measureText(s) { this.m.font = this.font; return this.m.measureText(s); }
+  fillText(s, x, y, maxW) {
+    const [, wt, px] = /^(\d+) ([\d.]+)px/.exec(this.font) || [0, 400, 10];
+    const anchor = this.textAlign === 'center' ? 'middle' : this.textAlign === 'end' ? 'end' : 'start';
+    const width = this.measureText(s).width;
+    const squeeze = maxW && width > maxW ? ` textLength="${n2(maxW)}" lengthAdjust="spacingAndGlyphs"` : '';
+    this.out.push(`<text x="${n2(x)}" y="${n2(y)}" font-size="${px}" font-weight="${wt}" fill="${this.fillStyle}" text-anchor="${anchor}" direction="${this.rtl ? 'rtl' : 'ltr'}"${squeeze}${this.clipAttr()}>${esc(s)}</text>`);
+  }
+  toString() {
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${this.W} ${this.H}" width="${this.W}" height="${this.H}" font-family='${FACE.replace(/'/g, '')}'><defs>${this.defs.join('')}</defs>${this.out.join('')}</svg>`;
+  }
 }
 
 // The color strip in the details: the course tint, a little deeper so it reads on light gray.
