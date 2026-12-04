@@ -1394,12 +1394,18 @@ function resultCard(res, i) {
     weekGrid(res),
     res.needsStaff ? h('div', { class: 'note', style: 'margin-top:12px' }, h('strong', {}, t.staffAsk),
       h('ul', { class: 'reasons' }, res.staffRequests.map((q) => h('li', {}, q.kind === 'closed' ? t.askClosed(q.code, q.number) : t.askUnlinked(q.code, q.numbers))))) : null,
-    h('details', { class: 'more' }, h('summary', {}, t.sections),
-      h('ul', { class: 'sec-list' }, res.courses.map((c) => {
+    // The sections of this schedule, always shown: one card per course, each section on its own line
+    // with its type, number, teacher and whether it is closed.
+    h('section', { class: 'res-secs', 'aria-label': t.sections },
+      h('h2', {}, t.sections),
+      h('ul', { class: 'sec-list' }, res.courses.map((c, i) => {
         const best = c.choices[0];
-        return h('li', {},
-          h('strong', {}, cname(c)), ' · ', c.code, h('br'),
-          best.sections.map((s) => `${t[s.type]} ${s.number}${s.instructor ? ' — ' + s.instructor : ''}${s.status === 'closed' ? ' (' + t.closed + ')' : ''}`).join(' + '),
+        return h('li', { style: `--tint:${TINTS[i % TINTS.length]}` },
+          h('div', { class: 'sl-head' }, h('strong', {}, cname(c)), h('span', {}, c.code)),
+          best.sections.map((s) => h('div', { class: 'sl-sec' },
+            h('span', { class: 'tag' }, t[s.type]), h('b', {}, s.number),
+            s.instructor ? h('span', { class: 'sl-who' }, s.instructor) : null,
+            s.status === 'closed' ? h('span', { class: 'tag closed' }, t.closed) : null)),
           c.choices.length > 1 ? h('div', { class: 'alt' }, t.otherChoices(c.choices.length - 1), ': ',
             c.choices.slice(1).map((ch) => ch.sections.map((s) => s.number).join('+')).join('، ')) : null);
       }))),

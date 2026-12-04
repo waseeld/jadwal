@@ -692,3 +692,19 @@ body { background: transparent; }
   .plan-grid .sum-card { order: 2; }
   .plan-grid .nudge { order: 9; }
 }
+
+/* Results: the sections, always open; and the way back to the wishes across the whole width. */
+.res-secs { margin-top: 14px; }
+.res-secs h2 { font-size: 16px; margin: 0 0 8px; }
+.res-secs .sec-list { margin: 0; gap: 8px; }
+@media (min-width: 700px) { .res-secs .sec-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.res-secs .sec-list li { border-inline-start: 5px solid var(--tint); box-shadow: 0 1px 2px rgba(23, 38, 31, .05); display: grid; gap: 5px; align-content: start; }
+.sl-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.sl-head strong { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sl-head span { font-size: 12.5px; color: var(--ink-2); flex: none; }
+.sl-sec { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 13.5px; }
+.sl-sec .tag { margin: 0; }
+.sl-sec b { font-weight: 600; }
+.sl-who { color: var(--ink-2); }
+.res-secs .alt { font-size: 12.5px; color: var(--ink-2); }
+.back-wishes { max-width: none; width: 100%; margin: 18px 0 8px; padding: 14px 18px; }
