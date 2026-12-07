@@ -236,7 +236,7 @@ export const STR = {
     regTitle: 'سجّل هذه الشعب',
     regTip: 'هذه أرقام الشعب التي تكتبها في البوابة لتحصل على هذا الجدول. علّم كل شعبة بعد تسجيلها. «أو» شعبة أخرى بالأوقات نفسها، تصلح بدلاً منها إن امتلأت.',
     regOr: 'أو', regCopy: 'انسخ الأرقام', regProgress: (a, b) => `سجّلت ${a} من ${b}`, regMark: (c) => `سجّلت ${c}`,
-    dataTip: 'افتح أي مقرر لترى شعبه. «ثبّت الشعبة»: جدولك يأخذها. «استبعد الشعبة»: لا يستخدمها أبداً. «هذا المحاضر فقط»: المقرر مع هذا المحاضر وحده. «استبعد المحاضر»: لا يظهر في أي مقرر. اضغط الزر مرة أخرى للإلغاء، وبعد أي تغيير اضغط «حدّث الجدول».',
+    dataTip: 'كل مقرر قوس: اختر قوساً لترى شعب مقرره تحته. «ثبّت الشعبة»: جدولك يأخذها. «استبعد الشعبة»: لا يستخدمها أبداً. «هذا المحاضر فقط»: المقرر مع هذا المحاضر وحده. «استبعد المحاضر»: لا يظهر في أي مقرر. اضغط الزر مرة أخرى للإلغاء، وبعد أي تغيير اضغط «حدّث الجدول».',
     searching: 'نبحث عن أفضل الجداول…',
     resultN: (n) => `الجدول ${n}`,
     best: 'الأفضل',
@@ -282,6 +282,7 @@ export const STR = {
     busyServer: 'تعذر إكمال البحث على جهازك. حاول مرة أخرى.', netError: 'تعذر الاتصال. تحقق من الإنترنت.',
 
     dataTitle: 'البيانات',
+    openOfN: (o, n) => `${o} مفتوحة من ${n}`,
     dataHint: 'كل شعب مقرراتك. افتح أي مقرر لترى شعبه، ثم ثبّت شعبة تريدها أو استبعد شعبة لا تريدها، وكذلك المحاضرين.',
     actsTitle: 'ماذا تفعل الأزرار؟',
     pinShort: 'ثبّت الشعبة', pinnedShort: 'مثبّتة', excludeShort: 'استبعد الشعبة', outShort: 'مستبعدة',
@@ -542,7 +543,7 @@ export const STR = {
     regTitle: 'Register these sections',
     regTip: 'These are the section numbers to enter in the portal to get this schedule. Tick each one once registered. «or» is another section at the same times that works if it fills up.',
     regOr: 'or', regCopy: 'Copy the numbers', regProgress: (a, b) => `${a} of ${b} registered`, regMark: (c) => `Registered ${c}`,
-    dataTip: 'Open any course to see its sections. «Pin section»: your schedule takes it. «Leave out section»: never used. «This teacher only»: the course only with this teacher. «Leave out teacher»: never in any course. Press again to undo, and after any change press «Update schedule».',
+    dataTip: 'Every course is an arch: pick one to see its sections below. «Pin section»: your schedule takes it. «Leave out section»: never used. «This teacher only»: the course only with this teacher. «Leave out teacher»: never in any course. Press again to undo, and after any change press «Update schedule».',
     searching: 'Finding your best schedules…',
     resultN: (n) => `Schedule ${n}`,
     best: 'Best',
@@ -588,6 +589,7 @@ export const STR = {
     busyServer: 'The search could not finish on your device. Try again.', netError: 'Could not connect. Check your internet.',
 
     dataTitle: 'Data',
+    openOfN: (o, n) => `${o} of ${n} open`,
     dataHint: 'All sections of your courses. Open a course to see its sections, then pin one you want or leave out one you do not, and the same for teachers.',
     actsTitle: 'What do the buttons do?',
     pinShort: 'Pin section', pinnedShort: 'Pinned', excludeShort: 'Leave section out', outShort: 'Left out',

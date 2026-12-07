@@ -1602,6 +1602,8 @@ function dataNudge(where) {
 }
 
 // ---------- data ----------
+// The arch the Data page showed before another was chosen (for the change animation).
+let shelfFrom = null;
 function data() {
   const t = T();
   if (!state.imported) return layout('data', h('h1', {}, t.dataTitle), h('div', { class: 'card' }, t.noCourses));
@@ -1643,9 +1645,9 @@ function data() {
           }))))),
         h('div', { class: 'heat-axis' }, h('span', { class: 'heat-day' }), h('div', {}, hoursAxis)))));
 
-  // One card per course: a small week map of every section. Only one course shows its sections at a
-  // time (opening one closes the other); the open one spans the full width, and its title and week
-  // map stay pinned at the top while its sections scroll under them.
+  // The arch shelf: every course is an arch in one row that scrolls sideways. The chosen arch is
+  // filled; its course shows below as one card: a week map of its sections, then the sections, each
+  // with pin and leave-out. Choosing another arch swaps the card below.
   const ex = (code) => p.excludedSections[code] || [];
   const pinned = (code) => p.lockedSections[code] || [];
   const mark = (code, num, how) => {
@@ -1653,12 +1655,6 @@ function data() {
     if (how === 'pin') pins.push(num); if (how === 'out') outs.push(num);
     if (pins.length) p.lockedSections[code] = pins; else delete p.lockedSections[code];
     if (outs.length) p.excludedSections[code] = outs; else delete p.excludedSections[code];
-  };
-  const toggleOpen = (code) => {
-    state.dataOpen = state.dataOpen === code ? null : code;
-    save(); route();
-    const el = document.getElementById('dc-' + code);
-    if (el && state.dataOpen === code) requestAnimationFrame(() => el.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' }));
   };
   // Theory first, then the practicals linked to it, so each pair reads as one group.
   const groups = (c) => {
@@ -1723,8 +1719,6 @@ function data() {
           h('span', {}, h('i', { class: 'k-open' }), t.legendOpen), h('span', {}, h('i', { class: 'k-closed' }), t.legendClosed),
           h('span', {}, h('i', { class: 'k-pin' }), t.legendLocked), h('span', {}, h('i', { class: 'k-out' }), t.legendOut),
           h('span', { class: 'dc-legend-tip' }, t.mapHoverHint)) : null),
-      h('button', { class: 'dc-toggle', 'aria-expanded': String(isOpen), 'aria-controls': 'secs-' + c.code, onclick: () => toggleOpen(c.code) },
-        h('span', {}, isOpen ? t.hideSections : t.showSections(c.sections.length)), icon(isOpen ? 'up' : 'down')),
       isOpen ? h('div', { class: 'dc-body t-reveal', id: 'secs-' + c.code },
         closed ? h('div', { class: 'seg dc-filter', role: 'group', 'aria-label': t.sectionsWord },
           h('button', { 'aria-pressed': String(!state.dataOpenOnly), onclick: () => { state.dataOpenOnly = false; save(); route(); } }, t.allSections),
@@ -1732,11 +1726,57 @@ function data() {
         h('ul', { class: 'sec-groups' }, shown.map((g) => h('li', { class: 'sg' + (g.length > 1 ? ' pair' : '') },
           h('ul', {}, g.map((s, i) => secRow(c, s, i > 0 && s.type === 'practical' && s.linkedTo))))))) : null);
   };
+  if (!courses.some((c) => c.code === state.dataOpen)) state.dataOpen = courses[0]?.code || null;
+  const choose = (code) => {
+    if (state.dataOpen === code) return;
+    shelfFrom = { code: state.dataOpen, scroll: document.querySelector('.shelf')?.scrollLeft || 0 };
+    state.dataOpen = code; save(); route();
+  };
+  const arch = (c, i) => {
+    const closed = c.sections.filter((s) => s.status === 'closed').length, n = c.sections.length;
+    const on = state.dataOpen === c.code;
+    const pins = pinned(c.code).length, outs = ex(c.code).length;
+    const SHOW = 7;
+    return h('button', { class: 'arch-c' + (on ? ' on' : ''), 'aria-pressed': String(on), 'data-code': c.code, style: `--tint:${TINTS[i % TINTS.length]}`,
+      onclick: () => choose(c.code) },
+      h('small', { class: 'arch-c-meta' }, t.hoursUnit(c.hours)),
+      h('b', { class: 'arch-c-name' }, cname(c)),
+      h('span', { class: 'arch-c-doors', 'aria-hidden': 'true' },
+        c.sections.slice(0, SHOW).map((s) => h('i', { class: s.status === 'closed' ? 'closed' : '' })),
+        n > SHOW ? h('em', {}, '+' + (n - SHOW)) : null),
+      h('span', { class: 'arch-c-open' }, t.openOfN(n - closed, n)),
+      pins || outs ? h('span', { class: 'arch-c-marks' }, [pins ? t.pinnedN(pins) : null, outs ? t.outN(outs) : null].filter(Boolean).join(' · ')) : null);
+  };
+  const shelf = h('div', { class: 'shelf', role: 'group', 'aria-label': t.coursesTitle }, courses.map(arch));
+  const chosen = courses.find((c) => c.code === state.dataOpen);
   state.dataSeen = true; save();
   layout('data', h('div', { class: 'h1-row' }, h('h1', {}, t.dataTitle), tip('data', t.dataTitle, t.dataTip)),
-    overview,
-    h('div', { class: 'dc-grid' }, courses.map(courseCard)),
-    updateBar());
+    shelf,
+    chosen ? h('div', { class: 'dc-grid shelf-card' }, courseCard(chosen)) : null,
+    updateBar(),
+    h('h2', { class: 'shelf-sub' }, t.dataSummary),
+    overview);
+  // Keep the chosen arch in view (each choice re-draws the page, which resets the row's scroll).
+  // After another arch was chosen: the row glides from where it was to the new arch, the new arch
+  // grows (with a small spring) while the old one shrinks back, and the course card rises in.
+  const from = shelfFrom; shelfFrom = null;
+  requestAnimationFrame(() => {
+    const row = document.querySelector('.shelf'), sel = row && row.querySelector('.arch-c.on');
+    if (!sel) return;
+    const move = from && !reduceMotion();
+    if (move) row.scrollLeft = from.scroll;
+    const a = sel.getBoundingClientRect(), b = row.getBoundingClientRect();
+    const delta = (a.left + a.width / 2) - (b.left + b.width / 2);
+    if (!move) { row.scrollLeft += delta; return; }
+    row.scrollBy({ left: delta, behavior: 'smooth' });
+    const big = { width: '196px', minHeight: '260px' }, small = { width: '156px', minHeight: '216px' };
+    sel.animate([{ ...small, transform: 'scale(.86)' }, { transform: 'scale(1.04)', offset: 0.65 }, { ...big, transform: 'scale(1)' }],
+      { duration: 520, easing: 'cubic-bezier(.22,1,.36,1)' });
+    const old = from.code && row.querySelector(`.arch-c[data-code="${CSS.escape(from.code)}"]`);
+    if (old && old !== sel) old.animate([{ ...big, transform: 'scale(1.03)' }, { ...small, transform: 'scale(1)' }], { duration: 420, easing: 'cubic-bezier(.22,1,.36,1)' });
+    const card = document.querySelector('.shelf-card');
+    if (card) card.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.22,1,.36,1)' });
+  });
 }
 
 // One section choice: a button with an icon and a name, and one line under it on what it does.
