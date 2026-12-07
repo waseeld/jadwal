@@ -1197,7 +1197,9 @@ function weekGrid(result) {
   const all = courses.flatMap((c) => c.meetings).concat(state.prefs.busy);
   const startH = Math.min(8, ...all.map((m) => Math.floor(m.start / 60)));
   const endH = Math.max(15, ...all.map((m) => Math.ceil(m.end / 60)));
-  const ppm = 1.05; // pixels per minute
+  // Pixels per minute. On wide screens the week is at least as tall as the list of ten schedules
+  // beside it, so the two columns end together.
+  const ppm = Math.max(1.05, matchMedia('(min-width: 1024px)').matches ? 520 / ((endH - startH) * 60) : 0);
   const height = (endH - startH) * 60 * ppm;
   const y = (min) => (min - startH * 60) * ppm;
   const color = new Map(courses.map((c, i) => [c.code, TINTS[i % TINTS.length]]));

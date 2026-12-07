@@ -229,4 +229,4 @@
 /* The heart beats once as it lands. */
 @media (hover: hover) { .donate-btn:hover .lang-globe .ic { animation: heart-land .6s .35s ease-out; } }
 @keyframes heart-land { 40% { transform: scale(1.25); } 100% { transform: none; } }
-.res-list { align-content: start; }
+.res-list { align-content: stretch; grid-auto-rows: 1fr; }
