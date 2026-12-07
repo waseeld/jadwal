@@ -169,9 +169,12 @@ function layout(active, ...content) {
       sideItem('#/data', 'data', t.navData, imp ? t.sectionsN(imp.counts.sections) : null)),
     h('div', { class: 'side-foot' },
       // The community QR, always in the side bar on computers: scan it with the phone to join.
-      !IS_DEMO && siteConfig.community && siteConfig.communityQr ? h('a', { class: 'side-qr', href: siteConfig.community, target: '_blank', rel: 'noopener' },
+      // On hover the code opens large beside the side bar, easy for a phone camera.
+      !IS_DEMO && siteConfig.community && siteConfig.communityQr ? h('a', { class: 'side-qr', href: siteConfig.community, target: '_blank', rel: 'noopener',
+        onpointerover: (e, el) => { const r = el.getBoundingClientRect(); el.style.setProperty('--qr-mid', `${Math.round(r.top + r.height / 2)}px`); } },
         h('img', { src: siteConfig.communityQr, alt: '', width: 204, height: 204 }),
-        h('span', {}, h('b', {}, t.communityShort), h('small', {}, t.scanToJoinShort))) : null,
+        h('span', {}, h('b', {}, t.communityShort), h('small', {}, t.scanToJoinShort)),
+        h('span', { class: 'qr-pop', 'aria-hidden': 'true' }, h('img', { src: siteConfig.communityQr, alt: '', width: 300, height: 300 }), h('b', {}, t.communityShort), h('small', {}, t.scanToJoinShort))) : null,
       donateButton('side-donate'),
       langButton(switchLang),
       footer())) : null;

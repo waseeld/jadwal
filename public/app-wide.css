@@ -738,3 +738,33 @@ body { background: transparent; }
   .res-side { display: flex; flex-direction: column; }
   .res-side .res-list { flex: 1 1 auto; min-height: 0; max-height: none; position: static; }
 }
+
+/* Schedules list: hovering an unpicked schedule fills it with green sweeping in from the right,
+   and its number and days off turn light on it. */
+@media (min-width: 1024px) and (hover: hover) {
+  .res-item { position: relative; overflow: hidden; isolation: isolate; }
+  .res-item::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--green); transform: scaleX(0); transform-origin: right;
+    transition: transform .4s cubic-bezier(.22, 1, .36, 1); }
+  .res-item[aria-pressed="false"]:hover::before { transform: scaleX(1); }
+  .res-item[aria-pressed="false"]:hover { border-color: var(--green); }
+  .res-item[aria-pressed="false"]:hover .res-n { background: #fff; color: var(--green); }
+  .res-item[aria-pressed="false"]:hover .mini-arcade .arch { border-color: rgba(255,255,255,.55); transition: background-color .3s .1s, border-color .3s .1s; }
+  .res-item[aria-pressed="false"]:hover .mini-arcade .arch.off { background: #fff; border-color: #fff; }
+}
+@media (prefers-reduced-motion: reduce) { .res-item::before { transition: none; } }
+
+/* The community code, large beside the side bar while the pointer is on it. */
+.qr-pop { display: none; }
+@media (min-width: 1024px) and (hover: hover) {
+  .side { z-index: 40; }
+  .qr-pop { display: grid; justify-items: center; gap: 4px; position: fixed; z-index: 50; inset-inline-start: 290px; top: clamp(16px, calc(var(--qr-mid, 50vh) - 200px), calc(100dvh - 416px));
+    width: 340px; padding: 20px 20px 16px; border-radius: 24px; background: #fff; color: var(--ink); text-align: center;
+    box-shadow: 0 30px 60px -20px rgba(23, 38, 31, .45), 0 0 0 1px var(--line-soft);
+    opacity: 0; transform: translateX(var(--qr-from, 16px)) scale(.94); pointer-events: none; transition: opacity .2s, transform .3s cubic-bezier(.22, 1, .36, 1); }
+  [dir="ltr"] .qr-pop { --qr-from: -16px; }
+  .qr-pop img { width: 300px; height: 300px; max-width: none; border-radius: 12px; }
+  .qr-pop b { font-size: 17px; color: var(--green-deep, var(--green)); margin-top: 6px; }
+  .qr-pop small { color: var(--ink-2); font-size: 13.5px; }
+  .side-qr:hover .qr-pop, .side-qr:focus-visible .qr-pop { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) { .qr-pop { transition: opacity .15s; transform: none !important; } }
