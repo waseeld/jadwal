@@ -79,6 +79,7 @@ function h(tag, attrs, ...kids) {
   }
   for (const kid of kids.flat()) {
     if (kid === null || kid === undefined || kid === false) continue;
+    if (typeof kid === 'function') { console.error('h(): a text was a function, not shown', kid); continue; }
     el.append(kid instanceof Node ? kid : document.createTextNode(latinDigits(String(kid))));
   }
   return el;
@@ -1492,7 +1493,7 @@ function resultCard(res, i) {
   const savePdf = () => exportPdf(res, exportOpts()).catch((e) => toast(e.message));
   return h('article', { class: 'result' },
     h('div', { class: 'stats' }, stats.map(stat),
-      (() => { const L = longestDay(res); return L ? h('div', { class: 'stat' + (L.len >= 540 ? ' warn' : '') }, h('b', { 'data-swap': '' }, t.hoursWord(Math.round(L.len / 60))),
+      (() => { const L = longestDay(res); return L ? h('div', { class: 'stat' + (L.len >= 540 ? ' warn' : '') }, h('b', { 'data-swap': '' }, t.hoursLen(Math.round(L.len / 60))),
         h('span', { 'data-swap': '' }, `${t.longestDay}: ${t.days[L.d]}${L.run >= L.len - 10 && L.len >= 360 ? ' · ' + t.nonstop : ''}`)) : null; })()),
     h('div', { class: 'vs-first' }, i === 0 ? h('p', { class: 'hint' }, t.sameFirst) : [h('span', { class: 'vs-label' }, t.vsFirst), chipRow(diffChips(res, state.result.results[0]), 6)]),
     i === 0 || res.needsStaff ? h('div', { class: 'chips' },
