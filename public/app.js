@@ -452,7 +452,6 @@ function home() {
           term),
         h('div', { class: 'l-hero-visual' }, demoWeek(), heroTags()),
         h('div', { class: 'l-spot', 'aria-hidden': 'true' })),
-      marqueeSection(),
       storySection(reveal),
       tryItSection(),
       stepsSection(reveal),
@@ -2262,15 +2261,6 @@ function heroTags() {
     h('span', { class: `l-tag l-tag-${pos}` }, h('i', { class: `l-tag-dot ${k}` }), label)));
 }
 
-// A strip under the hero that moves slowly: everything Jadwal respects. Pauses on hover.
-function marqueeSection() {
-  const t = T();
-  const items = [t.heroTagClash, ...t.landFeats.map(([a]) => a)];
-  const row = () => h('div', { class: 'mq-row' }, items.map((x) => h('span', { class: 'mq-item' }, h('i', {}), x)));
-  return h('section', { class: 'l-marquee', 'aria-label': t.landFeatures },
-    h('div', { class: 'mq-track' }, row(), h('div', { class: 'mq-row', 'aria-hidden': 'true' }, items.map((x) => h('span', { class: 'mq-item' }, h('i', {}), x)))));
-}
-
 // Scroll story: one sticky week, three short chapters. As each chapter reaches the middle of the
 // screen, the week changes: all sections (crowded, clashing) → your wishes filter them → the best week.
 function seeded(n) { let x = 7; return () => { x = (x * 1103515245 + 12345) % 2147483648; return x / 2147483648; }; }
@@ -2340,7 +2330,7 @@ function startSpotlights() {
 
 // Pause the marquee loop, and the hero's loops (light along the arches, floating tags), while they are off screen.
 function startSpace() {
-  for (const el of document.querySelectorAll('.l-marquee, .l-hero')) new IntersectionObserver(([e]) => el.classList.toggle('is-off', !e.isIntersecting)).observe(el);
+  for (const el of document.querySelectorAll('.l-hero')) new IntersectionObserver(([e]) => el.classList.toggle('is-off', !e.isIntersecting)).observe(el);
 }
 
 // Keep the interface on this device (the build makes /sw.js). Later visits load it from the device,
