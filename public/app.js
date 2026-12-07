@@ -950,8 +950,11 @@ function plan() {
     p.lunch.on ? h('div', { class: 'stack t-reveal', style: 'margin-top:4px' },
       h('div', { class: 'ask' }, h('span', { class: 'ask-q' }, t.lunchWhen),
         h('div', { class: 'seg', role: 'group', 'aria-label': t.lunchWhen },
-          h('button', { 'aria-pressed': String(p.lunch.slot === 'before'), onclick: () => { p.lunch.slot = 'before'; rerender(); } }, t.lunchBefore),
-          h('button', { 'aria-pressed': String(p.lunch.slot === 'after'), onclick: () => { p.lunch.slot = 'after'; rerender(); } }, t.lunchAfter))),
+          [['before', t.lunchBefore], ['after', t.lunchAfter]].map(([k, label]) => {
+            const [name, when] = label.split(' (');
+            return h('button', { class: 'two-line', 'aria-pressed': String(p.lunch.slot === k), onclick: () => { p.lunch.slot = k; rerender(); } },
+              h('span', {}, name), when ? h('small', {}, '⁦' + when.replace(')', '') + '⁩') : null);
+          }))),
       h('div', { class: 'ask' }, h('span', { class: 'ask-q' }, t.lunchHowLong),
         h('div', { class: 'seg', role: 'group', 'aria-label': t.lunchHowLong }, [30, 40, 60].map((m) =>
           h('button', { 'aria-pressed': String(p.lunch.minutes === m), onclick: () => { p.lunch.minutes = m; rerender(); } }, t.minutes(m)))))) : null);
@@ -1539,13 +1542,9 @@ function results() {
       // The list never runs longer than the schedule beside it: it scrolls inside its own column.
       h('div', { class: 'res-side' }, h('nav', { class: 'res-list', 'aria-label': t.schedules }, r.results.map((x, i) => {
         const last = Math.max(...x.courses.flatMap((c) => c.meetings.map((m) => m.end)));
-        return h('button', { class: 'res-item', 'aria-pressed': String(i === shownResult), onclick: () => { shownResult = i; route(); } },
+        // Only the number and the week's shape here; the details are on the schedule once it is picked.
+        return h('button', { class: 'res-item', 'aria-pressed': String(i === shownResult), 'aria-label': `${t.resultN(i + 1)}: ${t.offDaysN(x.metrics.daysOff)}, ${t.hoursN(x.metrics.hours)}, ${fmt(last)}`, onclick: () => { shownResult = i; route(); } },
           h('span', { class: 'res-n' }, i + 1),
-          h('span', { class: 'res-body' },
-            h('b', {}, t.offDaysN(x.metrics.daysOff)),
-            h('small', {}, `${t.hoursN(x.metrics.hours)} · ${fmt(last)}`),
-            (() => { const L = longestDay(x); return L ? h('small', { class: L.len >= 540 ? 'warn' : '' }, `${t.longestDay}: ${t.days[L.d]} ${t.dayLen(Math.round(L.len / 60))}`) : null; })(),
-            i ? chipRow(diffChips(x, r.results[0]), 2) : null),
           arcade(offDaysOf(x), 'arcade mini-arcade'));
       }))),
       h('div', { class: 'res-main' }, resultCard(r.results[shownResult], shownResult))),

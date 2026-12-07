@@ -549,7 +549,7 @@ details[open]::details-content { block-size: auto; opacity: 1; }
 .sum-card .wish-head .sum-target { font-weight: 600; color: var(--green-deep); }
 
 /* Week: days off are slim strips; a day with classes says how long it is. */
-.week { --hours-w: 34px; --off-w: 30px; }
+.week { --hours-w: 34px; --off-w: 46px; }
 .hl { font-size: 10.5px; white-space: nowrap; }
 .dh { display: flex; flex-direction: column; align-items: center; line-height: 1.2; position: relative; overflow: hidden; }
 .dh small { font-size: 11px; color: var(--ink-2); font-weight: 500; }
@@ -559,7 +559,7 @@ details[open]::details-content { block-size: auto; opacity: 1; }
 .day-load::after { content: ""; position: absolute; inset-block: 0; inset-inline-start: 0; width: var(--load); background: var(--green); border-radius: 2px; }
 .dh.mid .day-load::after { background: var(--brass); }
 .dh.long .day-load::after { background: var(--warn); }
-.dh.off { padding-inline: 0; font-size: 10.5px; }
+.dh.off { padding-inline: 0; font-size: 12px; }
 .col.off b { font-size: 12.5px; }
 .blk { border-inline-start: 3px solid var(--edge, transparent); }
 .blk b { -webkit-line-clamp: 4; overflow-wrap: anywhere; }
@@ -589,5 +589,22 @@ details[open]::details-content { block-size: auto; opacity: 1; }
 .reg-num { text-align: end; }
 .reg-num b { font-size: 22px; font-weight: 700; color: var(--green-deep); white-space: nowrap; letter-spacing: .5px; }
 .reg .tag.closed { display: inline-block; margin-top: 2px; }
-@media (min-width: 640px) { .week { --hours-w: 40px; --off-w: 44px; } }
+@media (min-width: 640px) { .week { --hours-w: 40px; --off-w: 72px; } }
 .card > .wish-head:last-child { margin-bottom: -16px; border-radius: var(--r-lg); }
+
+/* One way to pick from a few choices, everywhere: a full-width bar of equal parts. The chosen part is
+   filled; each part is at least 44px tall. Used for the course choice, lunch, busy days and more. */
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); width: 100%; flex-wrap: nowrap; padding: 4px; gap: 4px; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--line-soft); }
+.seg button { min-height: 44px; padding: 8px 6px; font-size: 14px; text-align: center; border-radius: 10px; }
+.seg button.two-line { display: grid; gap: 1px; line-height: 1.3; padding-block: 7px; }
+.seg button.two-line small { font-size: 12px; opacity: .8; font-weight: 400; }
+.ask { gap: 8px; margin-top: 6px; }
+.ask .seg { justify-self: stretch; }
+.ask-q { font-size: 14px; color: var(--ink); font-weight: 600; }
+.seg.days button { min-width: 0; padding-inline: 2px; }
+.busy-top .seg.days { flex: 1; }
+.set-all { flex-wrap: wrap; }
+.course > .seg { flex: 1 1 100%; }
+@media (min-width: 1024px) { .course > .seg { flex: 0 0 280px; } }
+/* Results list: just the number and the shape of the week. */
+.res-item .mini-arcade { height: 26px; }
