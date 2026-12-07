@@ -26,11 +26,18 @@ npm start          # builds dist/ and serves it on http://localhost:3000
 | `public/engine/` | The search engine (branch and bound, best schedules first) and its worker |
 | `public/import/` | Reads the portal page: the bookmark's table, `.html`, `.mhtml` or `.webarchive` |
 | `demo/` | The demo site (تجريبي): example data per major and its styles (`npm run build:demo`) |
+| `demo/sample.json` | The sample data of `/demo` on the main site: a real student's course list (12 courses, 144 sections), no name or student number. Made by `tools/make-sample.mjs` |
 | `site.config.json` | Term, registration banner, WhatsApp, donation accounts |
 | `tools/build.mjs` | Builds `dist/`: bundles and minifies the code, obfuscates the engine, makes `config.json`, the import bookmark and the service worker |
 | `tools/serve.mjs` | Small local server for `dist/` |
 | `functions/` | One tiny Cloudflare function: sends the guide videos in parts (iPhone Safari needs it) |
 | `test/` | Tests (`npm test`) |
+
+## The sample-data demo (`/demo`)
+
+`/demo` on the main site is the real app with `demo/sample.json` put in, starting at the wishes, with a
+bar on every page saying the data is sample data and a «جرّب على بياناتك الحقيقية» button. It keeps its own
+saved copy (`jadwal.sample.v1`), so it never touches the visitor's real courses. A `demo.` host turns it on too.
 
 ## Settings
 

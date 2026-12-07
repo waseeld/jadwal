@@ -134,6 +134,9 @@ export async function build({ dev = false, demo = false, out = join(ROOT, 'dist'
     if (site.community) { writeFileSync(join(out, 'community-qr.svg'), qrSvg(site.community)); site.communityQr = '/community-qr.svg'; }
     writeFileSync(join(out, 'config.json'), JSON.stringify(site));
     writeFileSync(join(out, 'bookmarklet.txt'), bookmarklet());
+    // The sample data of the /demo page (a real student's course list, no name or student number).
+    mkdirSync(join(out, 'demo'), { recursive: true });
+    cpSync(join(ROOT, 'demo', 'sample.json'), join(out, 'demo', 'sample.json'));
   }
 
   const css = CSS_PARTS.map((f) => readFileSync(join(SRC, f), 'utf8')).join('\n');

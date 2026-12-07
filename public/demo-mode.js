@@ -77,3 +77,17 @@ export function toImport(courses) {
   };
 }
 
+
+// ---------- The sample-data demo on the main site (/demo) ----------
+// The real app, at /demo: the same pages, filled with a real student's course list (12 courses,
+// 144 sections; no name, no student number), kept apart from the visitor's own data.
+// The service worker gives every page load the same index.html, so the address decides it.
+// A "demo." host (a custom domain added later) turns it on too.
+export const SAMPLE_PATH = '/demo';
+export const IS_SAMPLE = !IS_DEMO && typeof location !== 'undefined'
+  && (location.pathname === SAMPLE_PATH || location.pathname.startsWith(SAMPLE_PATH + '/') || location.hostname.startsWith('demo.'));
+// Where "try with your real data" goes: the import page of the real site.
+export const REAL_IMPORT = '/#/import';
+export const SAMPLE_HOME = SAMPLE_PATH + '/#/plan';
+let sampleP = null;
+export const loadSample = () => (sampleP ||= fetch('/demo/sample.json').then((r) => { if (!r.ok) throw new Error('sample'); return r.json(); }));

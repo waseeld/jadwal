@@ -91,3 +91,16 @@ test('videos are sent in parts on Cloudflare (iPhone Safari needs 206)', async (
   const routes = JSON.parse(readFileSync(new URL('../public/_routes.json', import.meta.url), 'utf8'));
   assert.deepEqual(routes.include, ['/guide-bm-*'], 'only the videos go through the function');
 });
+
+test('the /demo sample data: 12 courses and 144 sections that pass the import checks, with a clash-free answer', () => {
+  const s = JSON.parse(readFileSync(new URL('../demo/sample.json', import.meta.url), 'utf8'));
+  assert.equal(s.courses.length, 12);
+  assert.equal(s.courses.reduce((n, c) => n + c.sections.length, 0), 144);
+  assert.equal(s.counts.sections, 144);
+  // Only the course table: no field about the student.
+  assert.deepEqual(Object.keys(s).sort(), ['counts', 'courses', 'warnings']);
+  const input = cleanInput({ courses: s.courses, prefs: defaultPrefs() });
+  assert.ok(input);
+  const r = solve(input);
+  assert.ok(r.results.length > 0);
+});

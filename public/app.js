@@ -8,13 +8,16 @@ import { exportPng, exportPdf, exportIcs } from './export.js';
 import { translateCourse } from './glossary.js';
 import { logo, drawLogo } from './logo.js';
 import { GUIDE_STEPS, GUIDE_SPEED } from './guide-steps.js';
-import { IS_DEMO, DEMO_STR, loadIndex, loadMajor, toImport } from './demo-mode.js';
+import { IS_DEMO, DEMO_STR, loadIndex, loadMajor, toImport, IS_SAMPLE, SAMPLE_PATH, REAL_IMPORT, loadSample } from './demo-mode.js';
 
 // The demo site (example data) uses its own words for a few lines.
 if (IS_DEMO) for (const l of Object.keys(DEMO_STR)) Object.assign(STR[l], DEMO_STR[l]);
 
 // ---------- state ----------
-const KEY = IS_DEMO ? 'jadwal.demo.v1' : 'jadwal.v1';
+// The sample-data demo (/demo) keeps its own copy, so it never touches the visitor's real courses.
+const KEY = IS_DEMO ? 'jadwal.demo.v1' : IS_SAMPLE ? 'jadwal.sample.v1' : 'jadwal.v1';
+// The logo goes to the home page: in the sample demo, the real site's home page.
+const HOME = IS_SAMPLE ? '/' : '#/';
 const blankPrefs = () => ({
   modes: {}, minHours: 12, maxHours: 20, includeClosed: false, unlink: false,
   lockedSections: {}, lockedTeachers: {}, blockedTeachers: [], excludedSections: {}, busy: [],
@@ -160,10 +163,10 @@ function layout(active, ...content) {
     h('span', { class: 'side-ic' }, icon(key)), h('span', { class: 'side-txt' }, h('b', {}, label), note ? h('small', {}, note) : null), newDot(key));
   const imp = state.imported, res = state.result;
   const side = active ? h('aside', { class: 'side', 'aria-label': t.brand },
-    h('a', { class: 'side-brand', href: '#/' }, logo(t.brand)),
+    h('a', { class: 'side-brand', href: HOME }, logo(t.brand)),
     arcade(res?.results?.length ? offDaysOf(res.results[shownResult] || res.results[0]) : [], 'arcade side-arcade'),
     h('nav', { class: 'side-nav' },
-      sideItem('#/import', 'import', t.navImport, imp ? t.sideImported(imp.courses.length) : t.sideNotYet),
+      sideItem('#/import', 'import', IS_SAMPLE ? t.sampleImportTitle : t.navImport, imp ? (IS_SAMPLE ? t.sampleImported : t.sideImported)(imp.courses.length) : t.sideNotYet),
       sideItem('#/plan', 'plan', t.navPlan, imp ? t.sideHours(state.prefs.minHours, state.prefs.maxHours) : null),
       sideItem('#/results', 'results', t.navResults, res?.results?.length ? t.sideResults(res.results.length) : null),
       sideItem('#/data', 'data', t.navData, imp ? t.sectionsN(imp.counts.sections) : null)),
@@ -182,10 +185,10 @@ function layout(active, ...content) {
     IS_DEMO ? h('div', { class: 'demo-ribbon', role: 'note' }, h('b', {}, t.demoBadge)) : null,
     h('a', { class: 'skip', href: '#main', onclick: (e) => { e.preventDefault(); const m = document.getElementById('main'); m.setAttribute('tabindex', '-1'); m.focus(); } }, t.skip),
     h('header', { class: 'top' },
-      h('a', { class: 'brand', href: '#/' }, logo(t.brand)),
+      h('a', { class: 'brand', href: HOME }, logo(t.brand)),
       h('div', { class: 'top-actions' }, donateButton(), langButton(switchLang))),
     side,
-    h('main', { id: 'main', class: active ? 'with-tabs' : null }, ...content, active ? communityCard() : null),
+    h('main', { id: 'main', class: active ? 'with-tabs' : null }, IS_SAMPLE && active ? sampleBar() : null, ...content, active ? communityCard() : null),
     active ? h('nav', { class: 'tabs', 'aria-label': t.brand },
       tab('#/import', t.navImport, 'import'), tab('#/plan', t.navPlan, 'plan'),
       tab('#/results', t.navResults, 'results'), tab('#/data', t.navData, 'data')) : null].filter(Boolean);
@@ -448,13 +451,12 @@ function home() {
           h('p', { class: 'l-lead' }, t.heroText),
           h('div', { class: 'l-cta' },
             h('a', { class: 'btn primary big l-magnet', href: go, onpointermove: magnet, onpointerleave: unmagnet }, h('span', {}, state.imported ? t.continue : t.start), icon('next', 'ic l-arrow')),
-            h('a', { class: 'btn ghost big', href: '#how', onclick: jump('how') }, t.landHow)),
+            h('a', { class: 'btn ghost big l-sample-cta', href: SAMPLE_PATH + '/' }, icon('play'), h('span', {}, t.sampleTry))),
           term),
         h('div', { class: 'l-hero-visual' }, demoWeek(), heroTags()),
         h('div', { class: 'l-spot', 'aria-hidden': 'true' })),
       marqueeSection(),
       storySection(reveal),
-      tryItSection(),
       stepsSection(reveal),
       bentoSection(reveal),
       h('section', { class: 'l-trust' },
@@ -471,7 +473,6 @@ function home() {
       communityCard(),
       footer()));
   startLanding();
-  tryRender(true);
   startStory();
   startSpotlights();
   startSpace();
@@ -624,6 +625,7 @@ function importPage(params) {
   layout('import',
     h('h1', {}, state.imported ? t.importedTitle : t.importTitle),
     status,
+    state.imported ? null : sampleFirstCard(),
     state.imported ? importDone() : null,
     // With courses already in, the bookmark and the videos fold away under one clear button.
     state.imported ? h('button', { class: 'again-toggle', 'aria-expanded': String(importAgainOpen), onclick: () => { importAgainOpen = !importAgainOpen; route(); } },
@@ -1926,17 +1928,62 @@ function demoPage() {
     h('div', { class: 'demo-grid' }, h('div', {}, where), list));
 }
 
+// ---------- the sample-data demo (/demo) ----------
+// The same app with a real student's course list put in for the visitor, as if just imported.
+function startSample(restart) {
+  const t = T();
+  app.replaceChildren(h('div', { class: 'boot' }, h('span', { class: 'boot-brand' }, t.brand), h('span', { class: 'boot-bar' })), h('p', { class: 'sample-wait' }, t.sampleLoading));
+  loadSample().then((x) => {
+    if (restart) { state.prefs = blankPrefs(); state.result = null; state.dataSeen = false; }
+    acceptImport({ ok: true, empty: false, ...x });
+    if (!location.hash || location.hash === '#/' || location.hash.startsWith('#/import')) history.replaceState(null, '', '#/plan');
+    lastPage = null;
+    route();
+  }).catch(() => app.replaceChildren(h('main', {}, h('div', { class: 'card bad' }, t.netError, ' ', h('a', { href: REAL_IMPORT }, t.sampleReal)))));
+}
+// On every page of the demo: it says the data is sample data, with the way to the real thing beside it.
+function sampleBar() {
+  const t = T();
+  return h('div', { class: 'sample-bar', role: 'note' },
+    h('a', { class: 'btn primary sample-real', href: REAL_IMPORT }, h('span', {}, t.sampleReal), icon('prev', 'ic')),
+    h('p', { class: 'sample-txt' }, h('b', {}, t.sampleBadge), h('span', {}, t.sampleBanner)));
+}
+// The import tab of the demo: what this data is, the way to the real import, and a fresh start.
+function samplePage() {
+  const t = T();
+  layout('import',
+    h('h1', {}, t.sampleImportTitle),
+    h('div', { class: 'card sample-card' },
+      h('p', {}, t.sampleImportText),
+      h('div', { class: 'sample-actions' },
+        h('a', { class: 'btn primary big', href: REAL_IMPORT }, t.sampleReal),
+        h('a', { class: 'btn big', href: '#/plan' }, t.sampleToWishes),
+        h('button', { class: 'link', onclick: () => startSample(true) }, t.sampleRestart))),
+    state.imported ? importDone() : null);
+}
+// On the real import page, before importing: an inviting way to try everything on sample data first.
+function sampleFirstCard() {
+  const t = T();
+  return h('a', { class: 'sample-first', href: SAMPLE_PATH + '/' },
+    h('span', { class: 'sample-first-ic', 'aria-hidden': 'true' }, icon('play')),
+    h('span', { class: 'sample-first-txt' }, h('b', {}, t.sampleFirstTitle), h('small', {}, t.sampleFirstText)),
+    h('span', { class: 'btn primary sample-first-btn' }, t.sampleFirstBtn, icon('prev', 'ic')));
+}
+
 // ---------- router ----------
 function route() {
   const [path, query] = (location.hash.slice(1) || '/').split('?');
   const params = new URLSearchParams(query || '');
   switch (path) {
-    case '/import': return IS_DEMO ? demoPage() : importPage(params);
+    case '/import': return IS_DEMO ? demoPage() : IS_SAMPLE ? samplePage() : importPage(params);
     case '/plan': return plan();
     case '/results': return results();
     case '/data': return data();
     case '/terms': case '/privacy': case '/refund': if (IS_DEMO) return home(); return legal(path.slice(1));
-    default: return home();
+    default:
+      // The sample demo has no home page of its own: it starts at the wishes.
+      if (IS_SAMPLE) { history.replaceState(null, '', '#/plan'); return plan(); }
+      return home();
   }
 }
 window.addEventListener('hashchange', route);
@@ -2070,110 +2117,33 @@ function importDone() {
 }
 
 
-// ---------- Landing: "try it" (a small playable preview) ----------
-// The visitor picks what matters most and turns lunch on or off; the example week rebuilds itself.
-// Uses the same example schedules as the hero and is labelled as an example.
-const TRY_MAP = { daysOff: 0, finishEarly: 1, gaps: 2 };
+// Bottom of the example week (2:00 PM), used by the story pictures.
 const TRY_T1 = 840;
-let tryIdx = 0;
-function tryItSection() {
-  const t = T();
-  const seg = h('div', { class: 'seg try-seg', role: 'group', 'aria-label': t.goalsTitle },
-    ['daysOff', 'finishEarly', 'gaps'].map((k, i) => h('button', { 'aria-pressed': String(i === 0), 'data-k': k, onclick: (e, el) => tryPick(el) }, t.tryGoals[k])));
-  return h('section', { class: 'l-try', id: 'try' },
-    h('div', { class: 'l-try-copy' },
-      h('h2', {}, t.tryTitle),
-      h('p', {}, t.tryText),
-      h('div', { class: 'l-try-panel' },
-        h('div', { class: 'l-try-label' }, t.goalsTitle), seg,
-        h('label', { class: 'switch' },
-          h('span', {}, h('strong', {}, t.lunchTitle), h('span', { class: 'hint', style: 'display:block;margin:0' }, t.lunchAfter)),
-          h('input', { type: 'checkbox', id: 'try-lunch', onchange: () => tryRender() })))),
-    h('div', { class: 'l-try-card' },
-      h('div', { class: 'l-demo-top' }, h('b', {}, t.tryResult), h('span', { class: 'l-demo-tag' }, t.landSample)),
-      h('div', { class: 'l-try-stats', 'aria-live': 'polite' },
-        h('div', {}, h('b', { id: 'try-off' }, '2'), h('span', {}, t.landDaysOffLabel)),
-        h('div', {}, h('b', { id: 'try-last' }, '1:00'), h('span', {}, t.lastClass)),
-        h('div', {}, h('b', { id: 'try-days' }, '3'), h('span', {}, t.tryDaysAtUni))),
-      h('div', { class: 'l-try-week', 'aria-hidden': 'true' },
-        [1, 2, 3, 4, 5].map((d) => h('div', { class: 'l-day', 'data-day': d }, h('span', { class: 'l-day-head' }, t.daysShort[d]), h('b', { class: 'l-day-off' }, t.offShort))),
-        h('div', { class: 'l-blocks' },
-          DEMO[0].m.flatMap((ms, ci) => ms.map((_, k) => h('i', { class: 'l-blk', 'data-c': ci, 'data-k': k }, h('span', {}, t.demoCourses[ci])))),
-          [1, 2, 3, 4, 5].map((d) => h('i', { class: 'l-blk l-lunch', 'data-day': d }, h('span', {}, t.lunchShort)))))));
-}
-function tryPick(btn) {
-  for (const b of btn.parentElement.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b === btn));
-  syncPills(false);
-  tryIdx = TRY_MAP[btn.dataset.k];
-  tryRender();
-}
-function tryRender(first) {
-  const root = document.querySelector('.l-try-card');
-  if (!root) return;
-  const s = DEMO[tryIdx];
-  const lunchOn = document.getElementById('try-lunch')?.checked;
-  const days = [1, 2, 3, 4, 5].filter((d) => !s.off.includes(d));
-  // Lunch: the first free 40 minutes after 12:00 on each day with classes.
-  const lunch = {};
-  if (lunchOn) {
-    for (const d of days) {
-      const busy = s.m.flat().filter(([dd]) => dd === d).sort((a, b) => a[1] - b[1]);
-      let cur = 720;
-      for (const [, a, z] of busy) { if (z <= cur) continue; if (a - cur >= 40) break; cur = Math.max(cur, z); }
-      if (cur + 40 <= 825) lunch[d] = cur;
-    }
-  }
-  const pos = (el, d, a, z) => {
-    el.style.setProperty('--x', d - 1);
-    el.style.setProperty('--y', ((a - DEMO_T0) / (TRY_T1 - DEMO_T0)).toFixed(4));
-    el.style.setProperty('--h', ((z - a) / (TRY_T1 - DEMO_T0)).toFixed(4));
-    el.style.setProperty('--o', (d - 1) * 5 + (a - DEMO_T0) / 60);
-  };
-  const place = () => {
-    for (const day of root.querySelectorAll('.l-day')) day.classList.toggle('off', s.off.includes(Number(day.dataset.day)));
-    for (const b of root.querySelectorAll('.l-blk[data-c]')) { const [d, a, z] = s.m[b.dataset.c][b.dataset.k]; pos(b, d, a, z); }
-    for (const l of root.querySelectorAll('.l-lunch')) {
-      const d = Number(l.dataset.day), at = lunch[d];
-      l.classList.toggle('is-on', at != null);
-      if (at != null) pos(l, d, at, at + 40);
-    }
-  };
-  if (first || reduceMotion()) place();
-  else { root.classList.add('is-leaving'); setTimeout(() => { place(); root.classList.remove('is-leaving'); }, 240); }
-  // Numbers roll like an odometer, only the digits that change.
-  const ends = s.m.flat().map(([, , z]) => z); // lunch is not a class
-  const last = Math.max(...ends);
-  const hh = Math.floor(last / 60) > 12 ? Math.floor(last / 60) - 12 : Math.floor(last / 60);
-  const set = (id, v) => {
-    const el = document.getElementById(id);
-    // Read the last value from a data attribute: while digits roll, the text also holds the old ones.
-    const prev = el.dataset.v || el.textContent.replace(/\s/g, '');
-    el.dataset.v = v;
-    el.textContent = v;
-    if (!first && prev !== v) rollDigits(el, prev.padStart(v.length, ' '), v, v > prev ? 1 : -1);
-  };
-  set('try-off', String(s.off.length));
-  set('try-last', `${hh}:${String(last % 60).padStart(2, '0')}`);
-  set('try-days', String(days.length));
-}
 
 // ---------- Landing: steps, each with a small live preview of its screen ----------
 function stepsSection(reveal) {
   const t = T();
+  // Each picture is a small copy of that screen as it looks in the app today.
   const preview = (i) => {
     if (i === 0) {
+      // The portal page with the «جدول» bookmark: one press, and the courses arrive.
       return h('div', { class: 'pv pv-import', 'aria-hidden': 'true' },
-        h('div', { class: 'pv-file' }, icon('import'), h('span', {}, 'offered-courses.mhtml')),
-        h('div', { class: 'pv-bar' }, h('i', {})),
-        h('div', { class: 'pv-ok' }, icon('check'), h('span', {}, t.importDone)));
+        h('div', { class: 'pv-browser' },
+          h('div', { class: 'pv-bmbar' }, h('span', { class: 'pv-bm' }, h('i', {}), t.brand), h('span', { class: 'pv-bm ghost' }), h('span', { class: 'pv-bm ghost' })),
+          h('div', { class: 'pv-page' }, h('b', {}, t.stepPortalPage), h('i', {}), h('i', {}), h('i', {}))),
+        h('div', { class: 'pv-got' }, icon('check'), h('span', {}, t.stepGot(12, 144))));
     }
     if (i === 1) {
+      // A course with «لازم · إن ناسب · لا أريده», and the order of what matters most.
       return h('div', { class: 'pv pv-wish', 'aria-hidden': 'true' },
-        h('div', { class: 'pv-seg' }, h('i', {}), h('span', {}, t.required), h('span', {}, t.optional), h('span', {}, t.avoid)),
-        h('div', { class: 'pv-row' }, h('span', {}, t.lunchTitle), h('span', { class: 'pv-toggle' }, h('i', {}))));
+        h('div', { class: 'pv-course' }, h('span', { class: 'pv-cname' }, t.stepCourse),
+          h('span', { class: 'pv-seg' }, h('i', {}), h('span', {}, t.required), h('span', {}, t.optional), h('span', {}, t.avoid))),
+        h('div', { class: 'pv-goals' }, ['daysOff', 'gaps'].map((k, n) => h('div', { class: 'pv-goal', style: `--k:${n}` }, h('b', {}, n + 1), h('span', {}, t.goals[k]), h('i', {})))));
     }
-    const offs = [[3, 5], [5], [2, 4]];
+    // The results: the best schedule's numbers, and the list of the best schedules beside it.
+    const offs = [[1, 2, 4], [2, 4], [1, 5]];
     return h('div', { class: 'pv pv-res', 'aria-hidden': 'true' },
+      h('div', { class: 'pv-stats' }, h('span', {}, h('b', {}, '3'), ' ', t.stepDaysOff), h('span', {}, h('b', {}, '16'), ' ', t.hoursWord), h('span', {}, h('b', {}, t.stepNoGaps))),
       offs.map((off, k) => h('div', { class: 'pv-item', style: `--k:${k}` }, h('b', {}, k + 1), arcade(off, 'arcade pv-arc'))));
   };
   const items = [[t.step1, t.step1t], [t.step2, t.step2t], [t.step3, t.step3t]];
@@ -2354,7 +2324,9 @@ if (!IS_DEMO && 'serviceWorker' in navigator && (location.protocol === 'https:' 
 }
 
 // Start (kept last, so every const above is ready before the first render).
-route();
+// The sample demo fills in its courses first (only when it has none yet), then opens.
+if (IS_SAMPLE && !state.imported) startSample();
+else route();
 // Donation accounts and the WhatsApp links come from /config.json: draw the app pages again
 // once they arrive (the landing page fills its own parts).
 configReady.then(() => { if ((location.hash || '#/') !== '#/') route(); });
