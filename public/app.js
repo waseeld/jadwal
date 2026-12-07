@@ -115,6 +115,13 @@ const ICONS = {
   pause: 'M9 6v12M15 6v12', play: 'M8 5.5v13l11-6.5z',
   back: 'M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11',
   prev: 'm9 6 6 6-6 6', next: 'm15 6-6 6 6 6', lock: 'M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z',
+  book: 'M5 5.5A2.5 2.5 0 0 1 7.5 3H19v15H7.5A2.5 2.5 0 0 0 5 20.5zM5 20.5A2.5 2.5 0 0 1 7.5 18H19v3H7.5',
+  clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3.5 2',
+  sort: 'M7 4v16M4 17l3 3 3-3M13 6h7M13 12h5M13 18h3',
+  cup: 'M5 9h11v4a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10h1.5a2.5 2.5 0 0 1 0 5H16M8 3.5v2.5M11 3.5v2.5',
+  staff: 'M12 3 4 7l8 4 8-4zM7 9v5c0 1.7 2.2 3 5 3s5-1.3 5-3V9',
+  copy: 'M9 9h10v11H9zM5 15V4h10',
+  sum: 'M4 18h16M7 18V11M12 18V6M17 18v-4',
 };
 const SVGNS = 'http://www.w3.org/2000/svg';
 function icon(name, cls = 'ic') {
@@ -771,7 +778,14 @@ function tip(key, title, text) {
         const w = el.parentNode, open = !w.classList.contains('open');
         closeTips(w); w.classList.toggle('open', open); el.setAttribute('aria-expanded', String(open));
       } }, '?'),
-    h('span', { class: 'tip-pop', role: 'tooltip', id }, text));
+    h('span', { class: 'tip-pop', role: 'tooltip', id }, ...[].concat(text).filter(Boolean).map((x, i) => (i ? h('span', { class: 'tip-more' }, x) : x))));
+}
+// Every card opens with the same strong head: an icon, the title, and «?» that holds the explanation.
+// The words live in the «?», so the card itself shows only what the student works with.
+function cardHead(key, ic, title, tipText, side) {
+  return h('div', { class: 'wish-head' },
+    h('div', { class: 'wish-title' }, h('span', { class: 'head-ic', 'aria-hidden': 'true' }, icon(ic)), h('h2', {}, title), tipText ? tip(key, title, tipText) : null),
+    side || null);
 }
 
 // One bar with two handles («from» and «to»). It is two native range inputs on top of each other,
@@ -881,10 +895,8 @@ function plan() {
   const rerender = () => { save(); route(); };
 
   // Every wish has the same head: its title, a «?» with a short plain explanation, and one hint line.
-  const head = (key, title, hint, side) => h('div', { class: 'wish-head' },
-    h('div', { class: 'wish-title' }, h('h2', {}, title), tip(key, title, t.tips[key])),
-    side || null,
-    hint ? h('p', { class: 'hint' }, hint) : null);
+  const HEAD_IC = { courses: 'book', hours: 'clock', goals: 'sort', lunch: 'cup', busy: 'ban', staff: 'staff' };
+  const head = (key, title, hint, side) => cardHead(key, HEAD_IC[key] || 'plan', title, [t.tips[key], hint], side);
 
   // Courses: three plain choices for each course, and a quick way to set them all at once.
   const setAll = (m) => { for (const c of state.imported.courses) p.modes[c.code] = m; rerender(); };
@@ -1174,8 +1186,9 @@ function weekGrid(result) {
   const color = new Map(courses.map((c, i) => [c.code, TINTS[i % TINTS.length]]));
 
   const off = offDaysOf(result);
+  const spans = daySpans(result);
   const hoursCol = h('div', { class: 'hours', style: `height:${height}px` });
-  for (let hh = startH + 1; hh < endH; hh++) hoursCol.append(h('div', { class: 'hl', style: `top:${y(hh * 60)}px` }, (hh > 12 ? hh - 12 : hh)));
+  for (let hh = startH + 1; hh < endH; hh++) hoursCol.append(h('div', { class: 'hl', style: `top:${y(hh * 60)}px` }, t.hourMark(hh)));
   const lunches = lunchBlocks(courses);
   // Busy times ("وقت خاص"): each one shows its time and a remove button; classes under one fade.
   const busyBlocks = (d) => state.prefs.busy.map((b, i) => [b, i]).filter(([b]) => b.day === d).map(([b, i]) =>
@@ -1189,12 +1202,13 @@ function weekGrid(result) {
     for (let hh = startH + 1; hh < endH; hh++) col.append(h('div', { class: 'grid-line', style: `top:${y(hh * 60)}px` }));
     col.append(...busyBlocks(d));
     for (const l of lunches.filter((x) => x.day === d)) col.append(h('div', { class: 'blk lunch', style: `top:${y(l.start)}px;height:${(l.end - l.start) * ppm}px` }, t.lunchShort));
-    for (const c of courses) c.meetings.forEach((m, k) => {
-      if (m.day !== d) return;
+    // Back-to-back meetings of the same course (10 minutes apart or less) are one block: one name,
+    // one time, half the clutter.
+    for (const c of courses) mergedMeetings(c, d).forEach(({ m, k }) => {
       const key = `${c.code}#${k}`;
       blockInfo.set(key, { c, m });
       col.append(h('div', { class: 'blk' + ((m.end - m.start) * ppm < 70 ? ' short' : '') + (underBusy(m) ? ' under-busy' : ''), 'data-flip': key, 'data-code': c.code,
-        style: `top:${y(m.start)}px;height:${(m.end - m.start) * ppm}px;background:${color.get(c.code)}` },
+        style: `top:${y(m.start)}px;height:${(m.end - m.start) * ppm}px;background:${color.get(c.code)};--edge:${EDGES[courses.indexOf(c) % EDGES.length]}` },
       h('b', {}, cname(c) || c.code), h('span', {}, fmtRange(m.start, m.end))));
     });
     return col;
@@ -1205,12 +1219,16 @@ function weekGrid(result) {
   return h('div', { class: 'week-wrap' + (draw ? ' can-draw' : ''), 'data-h0': startH, 'data-h1': endH, 'data-ppm': ppm,
     onpointerover: weekHover, onpointerout: weekOut, onclick: weekHover, onpointermove: weekMove, onpointerdown: draw ? busyDown : null },
     state.busyDirty ? h('div', { class: 'busy-note t-reveal' }, h('span', {}, t.busyChanged), h('button', { class: 'btn primary small', onclick: () => { state.busyDirty = false; findSchedules(); } }, t.searchAgain)) : null,
-    h('div', { class: 'week', 'aria-hidden': 'true' },
-      h('div', { class: 'dh blank' }), [1, 2, 3, 4, 5].map((d) => h('div', { class: 'dh' + (off.includes(d) ? ' off' : '') }, t.daysShort[d])),
+    h('div', { class: 'week', 'aria-hidden': 'true', style: `grid-template-columns:var(--hours-w) ${[1, 2, 3, 4, 5].map((d) => (off.includes(d) ? 'var(--off-w)' : 'minmax(0,1fr)')).join(' ')}` },
+      h('div', { class: 'dh blank' }), [1, 2, 3, 4, 5].map((d) => {
+        if (off.includes(d)) return h('div', { class: 'dh off' }, t.daysShort[d]);
+        const sp = spans[d], hrs = Math.round(sp.len / 60);
+        return h('div', { class: 'dh' + (hrs >= 9 ? ' long' : hrs >= 7 ? ' mid' : '') }, h('span', {}, t.daysShort[d]), h('small', {}, t.dayLen(hrs)),
+          h('i', { class: 'day-load', style: `--load:${Math.min(100, (sp.len / 720) * 100).toFixed(0)}%` }));
+      }),
       hoursCol, cols),
     h('div', { class: 'blk-card', 'data-show': 'false', 'aria-hidden': 'true' }),
     draw ? h('div', { class: 'slot', 'data-show': 'false', 'aria-hidden': 'true' }) : null,
-    draw ? h('p', { class: 'hint draw-hint' }, t.drawHint) : null,
     longList);
 }
 
@@ -1366,6 +1384,94 @@ function offDaysOf(res) {
   return [1, 2, 3, 4, 5].filter((d) => !used.has(d));
 }
 
+// Course edge colours: the darker partner of each tint, for the line at the start of a block.
+const EDGES = ['#3E7D5E', '#8A7420', '#5278B0', '#9A6A1F', '#2A7F86', '#B05A4C', '#6B7A2A', '#687C8C', '#2A7F86', '#A35C8A'];
+function mergedMeetings(c, d) {
+  const out = [];
+  c.meetings.map((m, k) => ({ m, k })).filter((x) => x.m.day === d).sort((a, b) => a.m.start - b.m.start).forEach((x) => {
+    const last = out[out.length - 1];
+    if (last && x.m.start - last.m.end <= 10) last.m = { ...last.m, end: Math.max(last.m.end, x.m.end) };
+    else out.push({ m: { ...x.m }, k: x.k });
+  });
+  return out;
+}
+// For each day with classes: first start, last end, length, and the longest stretch without a 30-minute break.
+function daySpans(res) {
+  const out = {};
+  for (let d = 1; d <= 5; d++) {
+    const ms = res.courses.flatMap((c) => c.meetings).filter((m) => m.day === d).sort((a, b) => a.start - b.start);
+    if (!ms.length) continue;
+    let run = 0, runStart = ms[0].start, end = ms[0].end;
+    for (const m of ms.slice(1)) {
+      if (m.start - end >= 30) { run = Math.max(run, end - runStart); runStart = m.start; }
+      end = Math.max(end, m.end);
+    }
+    run = Math.max(run, end - runStart);
+    out[d] = { start: ms[0].start, end, len: end - ms[0].start, run };
+  }
+  return out;
+}
+function longestDay(res) {
+  const sp = daySpans(res);
+  let best = null;
+  for (const d of Object.keys(sp)) if (!best || sp[d].len > best.len) best = { d: Number(d), ...sp[d] };
+  return best;
+}
+// What is different from schedule 1, in a few plain chips: days that became free or busy, days that
+// end or start at another time, the hours, and how many courses moved to another section.
+function diffChips(res, base) {
+  const t = T();
+  if (res === base) return [];
+  const a = daySpans(res), b = daySpans(base), out = [];
+  for (let d = 1; d <= 5; d++) {
+    if (!a[d] && b[d]) out.push(['up', t.dfOff(t.days[d])]);
+    else if (a[d] && !b[d]) out.push(['dn', t.dfOn(t.days[d])]);
+    else if (a[d] && b[d]) {
+      if (Math.abs(a[d].end - b[d].end) >= 30) out.push([a[d].end < b[d].end ? 'up' : 'dn', t.dfEnd(t.days[d], fmt(a[d].end), fmt(b[d].end))]);
+      if (Math.abs(a[d].start - b[d].start) >= 30) out.push([a[d].start > b[d].start ? 'up' : 'dn', t.dfStart(t.days[d], fmt(a[d].start), fmt(b[d].start))]);
+    }
+  }
+  if (res.metrics.hours !== base.metrics.hours) out.push(['', t.dfHours(res.metrics.hours, base.metrics.hours)]);
+  const nums = (r) => new Map(r.courses.map((c) => [c.code, c.choices.map((ch) => ch.sections.map((s) => s.number).join('+')).sort().join()]));
+  const na = nums(res), nb = nums(base);
+  const moved = [...na].filter(([code, v]) => nb.has(code) && nb.get(code) !== v).length;
+  if (moved) out.push(['', out.length ? t.dfSecs(moved) : t.dfSame]);
+  return out;
+}
+const chipRow = (chips, max = 4) => h('div', { class: 'diff' }, chips.slice(0, max).map(([tone, text]) => h('span', { class: tone }, text)),
+  chips.length > max ? h('span', {}, `+${chips.length - max}`) : null);
+
+// The registration slip: the numbers the student types in the portal, large, with the other sections
+// that have the same times, a tick for each one registered, and one button to copy them all.
+function regSlip(res) {
+  const t = T();
+  state.reg = state.reg || {};
+  const rows = res.courses.map((c) => {
+    const best = c.choices[0];
+    const key = `${c.code}:${best.sections.map((s) => s.number).join('+')}`;
+    return { c, best, key, alts: c.choices.slice(1).map((ch) => ch.sections.map((s) => s.number).join('+')) };
+  });
+  const done = rows.filter((r) => state.reg[r.key]).length;
+  const text = rows.map((r) => `${r.c.code} ${cname(r.c)}: ${r.best.sections.map((s) => s.number).join(' + ')}${r.alts.length ? ` (${t.regOr} ${r.alts.join('، ')})` : ''}`).join('\n');
+  return h('section', { class: 'card reg' },
+    cardHead('reg', 'check', t.regTitle, t.regTip, copyBtnLabeled(text, t.regCopy)),
+    h('p', { class: 'reg-progress', 'aria-live': 'polite' }, t.regProgress(done, rows.length)),
+    h('ul', { class: 'reg-list' }, rows.map((r, n) => h('li', { class: state.reg[r.key] ? 'done' : '', style: `--tint:${TINTS[n % TINTS.length]}` },
+      h('label', { class: 'reg-check' },
+        h('input', { type: 'checkbox', checked: !!state.reg[r.key], 'aria-label': t.regMark(cname(r.c)), onchange: (e) => { state.reg[r.key] = e.target.checked; if (!e.target.checked) delete state.reg[r.key]; save(); route(); } })),
+      h('div', { class: 'reg-name' }, h('b', {}, cname(r.c)),
+        h('small', {}, r.c.code, r.best.sections.some((s) => s.instructor) ? ' · ' + r.best.sections.map((s) => s.instructor).filter(Boolean).join('، ') : ''),
+        r.best.sections.some((s) => s.status === 'closed') ? h('span', { class: 'tag closed' }, t.closed) : null),
+      h('div', { class: 'reg-num' },
+        h('b', {}, r.best.sections.map((s) => s.number).join(' + ')),
+        r.best.sections.length > 1 ? h('small', {}, r.best.sections.map((s) => t[s.type]).join(' + ')) : null,
+        r.alts.length ? h('small', {}, t.regOr, ' ', r.alts.join('، ')) : null)))));
+}
+const copyBtnLabeled = (text, label) => h('button', { class: 'btn small', onclick: async (e, el) => {
+  try { await navigator.clipboard.writeText(text); el.textContent = T().copied; setTimeout(() => { el.textContent = label; }, 1600); }
+  catch { toast(text); }
+} }, label);
+
 function resultCard(res, i) {
   const t = T();
   const lastEnd = Math.max(...res.courses.flatMap((c) => c.meetings.map((m) => m.end)));
@@ -1382,28 +1488,18 @@ function resultCard(res, i) {
   const savePng = () => exportPng(res, exportOpts()).catch((e) => toast(e.message));
   const savePdf = () => exportPdf(res, exportOpts()).catch((e) => toast(e.message));
   return h('article', { class: 'result' },
-    h('div', { class: 'stats' }, stats.map(stat)),
+    h('div', { class: 'stats' }, stats.map(stat),
+      (() => { const L = longestDay(res); return L ? h('div', { class: 'stat' + (L.len >= 540 ? ' warn' : '') }, h('b', { 'data-swap': '' }, t.hoursWord(Math.round(L.len / 60))),
+        h('span', { 'data-swap': '' }, `${t.longestDay}: ${t.days[L.d]}${L.run >= L.len - 10 && L.len >= 360 ? ' · ' + t.nonstop : ''}`)) : null; })()),
+    h('div', { class: 'vs-first' }, i === 0 ? h('p', { class: 'hint' }, t.sameFirst) : [h('span', { class: 'vs-label' }, t.vsFirst), chipRow(diffChips(res, state.result.results[0]), 6)]),
     i === 0 || res.needsStaff ? h('div', { class: 'chips' },
-      i === 0 ? h('span', { class: 'chip best' }, t.best) : null,
+      i === 0 ? h('span', { class: 'chip best' }, t.bestBy(t.goals[state.prefs.order[0]])) : null,
       res.needsStaff ? h('span', { class: 'chip staff' }, t.needsStaff) : null) : null,
     weekGrid(res),
     res.needsStaff ? h('div', { class: 'note', style: 'margin-top:12px' }, h('strong', {}, t.staffAsk),
       h('ul', { class: 'reasons' }, res.staffRequests.map((q) => h('li', {}, q.kind === 'closed' ? t.askClosed(q.code, q.number) : t.askUnlinked(q.code, q.numbers))))) : null,
-    // The sections of this schedule, always shown: one card per course, each section on its own line
-    // with its type, number, teacher and whether it is closed.
-    h('section', { class: 'res-secs', 'aria-label': t.sections },
-      h('h2', {}, t.sections),
-      h('ul', { class: 'sec-list' }, res.courses.map((c, i) => {
-        const best = c.choices[0];
-        return h('li', { style: `--tint:${TINTS[i % TINTS.length]}` },
-          h('div', { class: 'sl-head' }, h('strong', {}, cname(c)), h('span', {}, c.code)),
-          best.sections.map((s) => h('div', { class: 'sl-sec' },
-            h('span', { class: 'tag' }, t[s.type]), h('b', {}, s.number),
-            s.instructor ? h('span', { class: 'sl-who' }, s.instructor) : null,
-            s.status === 'closed' ? h('span', { class: 'tag closed' }, t.closed) : null)),
-          c.choices.length > 1 ? h('div', { class: 'alt' }, t.otherChoices(c.choices.length - 1), ': ',
-            c.choices.slice(1).map((ch) => ch.sections.map((s) => s.number).join('+')).join('، ')) : null);
-      }))),
+    // The sections of this schedule, always shown, as the slip the student registers from.
+    regSlip(res),
     h('div', { class: 'actions' },
       h('button', { class: 'btn primary', onclick: () => { savePdf(); donateNudge(); } }, t.savePdf),
       h('button', { class: 'btn', onclick: () => { savePng(); donateNudge(); } }, t.savePng),
@@ -1428,7 +1524,7 @@ function results() {
   const go = (d) => { shownResult = (shownResult + d + n) % n; route(); };
   const num = (x) => x;
   layout('results',
-    h('div', { class: 'res-top' }, h('h1', {}, t.resultsTitle),
+    h('div', { class: 'res-top' }, h('div', { class: 'h1-row' }, h('h1', {}, t.resultsTitle), tip('results', t.resultsTitle, [t.resultsTip, canDrawBusy() ? t.drawHint : null])),
       n > 1 ? h('div', { class: 'pager' },
         h('button', { class: 'icon-btn round', 'aria-label': t.prev, onclick: () => go(-1) }, icon('prev')),
         h('span', { 'aria-live': 'polite', 'data-swap': '' }, t.ofN(num(shownResult + 1), num(n))),
@@ -1447,7 +1543,9 @@ function results() {
           h('span', { class: 'res-n' }, i + 1),
           h('span', { class: 'res-body' },
             h('b', {}, t.offDaysN(x.metrics.daysOff)),
-            h('small', {}, `${t.hoursN(x.metrics.hours)} · ${fmt(last)}`)),
+            h('small', {}, `${t.hoursN(x.metrics.hours)} · ${fmt(last)}`),
+            (() => { const L = longestDay(x); return L ? h('small', { class: L.len >= 540 ? 'warn' : '' }, `${t.longestDay}: ${t.days[L.d]} ${t.dayLen(Math.round(L.len / 60))}`) : null; })(),
+            i ? chipRow(diffChips(x, r.results[0]), 2) : null),
           arcade(offDaysOf(x), 'arcade mini-arcade'));
       }))),
       h('div', { class: 'res-main' }, resultCard(r.results[shownResult], shownResult))),
@@ -1614,8 +1712,7 @@ function data() {
           h('ul', {}, g.map((s, i) => secRow(c, s, i > 0 && s.type === 'practical' && s.linkedTo))))))) : null);
   };
   state.dataSeen = true; save();
-  layout('data', h('h1', {}, t.dataTitle), h('p', { class: 'lead' }, t.dataHint),
-    actsLegend(),
+  layout('data', h('div', { class: 'h1-row' }, h('h1', {}, t.dataTitle), tip('data', t.dataTitle, t.dataTip)),
     overview,
     h('div', { class: 'dc-grid' }, courses.map(courseCard)),
     updateBar());
@@ -1864,7 +1961,7 @@ function planSummary() {
   const max = Math.max(hi, req + opt, 1);
   const pct = (v) => `${Math.min(100, (v / max) * 100).toFixed(1)}%`;
   return h('div', { class: 'card sum-card' },
-    h('div', { class: 'spread' }, h('h2', {}, t.sumTitle), h('span', { class: 'sum-target' }, t.sumTarget(lo, hi))),
+    cardHead('sum', 'sum', t.sumTitle, null, h('span', { class: 'sum-target' }, t.sumTarget(lo, hi))),
     h('div', { class: 'sum-bar', role: 'img', 'aria-label': `${t.required} ${req}, ${t.optional} ${opt}, ${t.sumTarget(lo, hi)}` },
       h('i', { class: 'req', style: `width:${pct(req)}` }),
       h('i', { class: 'opt', style: `width:${pct(opt)}` }),

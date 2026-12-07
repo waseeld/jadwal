@@ -101,6 +101,7 @@
   body.has-tabs main { grid-column: 2; max-width: 1200px; width: 100%; margin: 0; padding: 36px 44px 60px; }
   body.has-tabs main h1 { font-size: 38px; margin: 0 0 20px; }
   .card { padding: 20px 22px; }
+  .card > .wish-head { margin: -20px -22px 16px; padding: 14px 22px; }
 
   /* Wishes: courses beside the other wishes; the search button stays in reach. */
   .plan-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 18px; align-items: start; }
@@ -113,10 +114,10 @@
   .import-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 18px; align-items: start; }
 
   /* Results: list of schedules + a big table. */
-  .res-grid { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 20px; align-items: start; }
+  .res-grid { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 20px; align-items: start; }
   .res-list { display: grid; gap: 8px; position: sticky; top: 20px; max-height: calc(100dvh - 40px); overflow: auto; padding: 2px; }
   .res-item {
-    display: grid; grid-template-columns: 34px 1fr; align-items: center; gap: 6px 12px; text-align: start; padding: 12px 14px;
+    display: grid; grid-template-columns: 34px minmax(0, 1fr); align-items: center; gap: 6px 12px; text-align: start; padding: 12px 14px;
     border: 1.5px solid transparent; border-radius: 16px; background: var(--surface); cursor: pointer; box-shadow: var(--shadow); font: inherit; color: inherit;
     transition: border-color var(--duration-fast) var(--ease-smooth-out), transform var(--duration-fast) var(--ease-bounce), background-color var(--duration-fast) var(--ease-smooth-out);
   }
@@ -131,7 +132,7 @@
   .res-item .mini-arcade .arch.off { background: var(--tint); border-color: var(--tint); }
   .res-item[aria-pressed="true"] .mini-arcade .arch.off { background: var(--green); border-color: var(--green); }
   .dots, .pager { display: none; }
-  .stats { grid-template-columns: repeat(4, 1fr); background: var(--surface); border-radius: var(--r-lg); padding: 16px 20px; box-shadow: var(--shadow); margin-bottom: 14px; }
+  .stats { grid-template-columns: repeat(5, minmax(0, 1fr)); background: var(--surface); border-radius: var(--r-lg); padding: 16px 20px; box-shadow: var(--shadow); margin-bottom: 14px; }
   .stat b { font-size: 24px; }
   .change-rules { max-width: 320px; }
 
@@ -710,3 +711,14 @@ body { background: transparent; }
 .sum-card .sum-bar i.opt:last-of-type { border-radius: 0 999px 999px 0; }
 [dir="rtl"] .sum-card .sum-bar i.opt:last-of-type { border-radius: 999px 0 0 999px; }
 .sum-card .sum-bar .goal-band { top: -4px; bottom: -4px; border-radius: 999px; border: 2px solid var(--green); background: rgba(46, 106, 78, .16); box-shadow: 0 0 0 3px rgba(46, 106, 78, .1); }
+
+/* phase 1 preview: list items carry the longest day and the first differences */
+.res-item .res-body small.warn { color: var(--warn); }
+.res-item .diff { margin-top: 4px; }
+.res-item .diff span { font-size: 11.5px; padding: 1px 7px; }
+@media (min-width: 1024px) {
+  .res-body { min-width: 0; }
+  .res-body small { display: block; white-space: normal; }
+  .res-item .diff span { white-space: normal; }
+  .card > .wish-head:last-child { margin-bottom: -20px; }
+}

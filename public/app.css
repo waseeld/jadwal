@@ -253,7 +253,7 @@ details.more summary { cursor: pointer; color: var(--green); font-weight: 500; p
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 @media (min-width: 720px) {
-  .stats { grid-template-columns: repeat(4, 1fr); }
+  .stats { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .blk { font-size: 12.5px; }
   .actions { grid-template-columns: repeat(3, 1fr); }
   .actions .btn:last-child { grid-column: auto; }
@@ -533,3 +533,61 @@ details[open]::details-content { block-size: auto; opacity: 1; }
 .opt-row input { margin-top: 2px; }
 
 @media (prefers-reduced-motion: reduce) { .tip-pop, .tip-btn, .dual input[type="range"]::-webkit-slider-thumb { transition: none !important; } }
+
+/* ---------- phase 1 preview (council review, Dec 2026) ---------- */
+/* Card heads: one strong band per card, with an icon, the title and the «?». */
+.card > .wish-head { margin: -16px -16px 14px; padding: 12px 16px; background: var(--tint); border-radius: var(--r-lg) var(--r-lg) 0 0; align-items: center; }
+.wish-title h2 { font-size: 17px; font-weight: 700; color: var(--green-deep); }
+.head-ic { width: 32px; height: 32px; border-radius: 10px; background: var(--surface); color: var(--green); display: grid; place-items: center; flex: none; box-shadow: 0 1px 2px rgba(23,38,31,.08); }
+.head-ic .ic { width: 19px; height: 19px; }
+.wish-head .tip-btn { background: var(--surface); border-color: transparent; }
+.tip-more { display: block; margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,.2); }
+.h1-row { display: flex; align-items: center; gap: 10px; position: relative; }
+.h1-row h1 { margin-bottom: 14px; }
+.h1-row .tip { margin-bottom: 6px; }
+.h1-row .tip-pop { inset-inline: 0 auto; width: min(420px, 86vw); }
+.sum-card .wish-head .sum-target { font-weight: 600; color: var(--green-deep); }
+
+/* Week: days off are slim strips; a day with classes says how long it is. */
+.week { --hours-w: 34px; --off-w: 30px; }
+.hl { font-size: 10.5px; white-space: nowrap; }
+.dh { display: flex; flex-direction: column; align-items: center; line-height: 1.2; position: relative; overflow: hidden; }
+.dh small { font-size: 11px; color: var(--ink-2); font-weight: 500; }
+.dh.mid small { color: var(--brass); }
+.dh.long small { color: var(--warn); font-weight: 600; }
+.day-load { position: absolute; inset-inline: 0; bottom: 0; height: 3px; background: var(--line-soft); }
+.day-load::after { content: ""; position: absolute; inset-block: 0; inset-inline-start: 0; width: var(--load); background: var(--green); border-radius: 2px; }
+.dh.mid .day-load::after { background: var(--brass); }
+.dh.long .day-load::after { background: var(--warn); }
+.dh.off { padding-inline: 0; font-size: 10.5px; }
+.col.off b { font-size: 12.5px; }
+.blk { border-inline-start: 3px solid var(--edge, transparent); }
+.blk b { -webkit-line-clamp: 4; overflow-wrap: anywhere; }
+.blk span { display: block; }
+
+/* Comparison with schedule 1, and the longest day. */
+.stat.warn b { color: var(--warn); }
+.vs-first { margin: 0 0 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.vs-first .hint { margin: 0; }
+.vs-label { font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.diff { display: flex; flex-wrap: wrap; gap: 6px; }
+.diff span { font-size: 13px; padding: 3px 10px; border-radius: 8px; background: var(--line-soft); color: var(--ink); line-height: 1.5; }
+.diff span.up { background: var(--ok-soft); color: var(--green-deep); }
+.diff span.dn { background: var(--warn-soft); color: var(--warn); }
+
+/* Registration slip */
+.card.reg { margin-top: 14px; }
+.reg-progress { font-size: 13.5px; color: var(--ink-2); margin: 0 0 4px; }
+.reg-list { list-style: none; margin: 0; padding: 0; }
+.reg-list li { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line-soft); }
+.reg-list li.done .reg-name, .reg-list li.done .reg-num { opacity: .45; }
+.reg-list li.done .reg-num b { text-decoration: line-through; }
+.reg-check { display: grid; place-items: center; min-height: 44px; cursor: pointer; }
+.reg-check input { width: 22px; height: 22px; accent-color: var(--green); }
+.reg-name b { display: block; font-weight: 600; }
+.reg-name small, .reg-num small { display: block; font-size: 12.5px; color: var(--ink-2); }
+.reg-num { text-align: end; }
+.reg-num b { font-size: 22px; font-weight: 700; color: var(--green-deep); white-space: nowrap; letter-spacing: .5px; }
+.reg .tag.closed { display: inline-block; margin-top: 2px; }
+@media (min-width: 640px) { .week { --hours-w: 40px; --off-w: 44px; } }
+.card > .wish-head:last-child { margin-bottom: -16px; border-radius: var(--r-lg); }
