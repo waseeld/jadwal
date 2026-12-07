@@ -710,3 +710,39 @@ body { background: transparent; }
 .sum-card .sum-bar i.opt:last-of-type { border-radius: 0 999px 999px 0; }
 [dir="rtl"] .sum-card .sum-bar i.opt:last-of-type { border-radius: 999px 0 0 999px; }
 .sum-card .sum-bar .goal-band { top: -4px; bottom: -4px; border-radius: 999px; border: 2px solid var(--green); background: rgba(46, 106, 78, .16); box-shadow: 0 0 0 3px rgba(46, 106, 78, .1); }
+
+/* ---------- Data page: the arch shelf (one arch per course; the chosen one is filled) ---------- */
+.shelf {
+  display: flex; gap: 12px; align-items: flex-end; overflow-x: auto; scroll-snap-type: x proximity;
+  padding: 6px 2px 14px; margin: 4px -2px 6px; scrollbar-width: thin; overscroll-behavior-x: contain;
+  contain: inline-size; /* its long row must never widen the page column */
+}
+.arch-c {
+  flex: none; width: 156px; min-height: 216px; scroll-snap-align: center;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 5px; text-align: center;
+  padding: 58px 12px 16px; border: 1.5px solid var(--green); border-radius: 999px 999px 16px 16px;
+  background: var(--surface); color: var(--ink); cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-smooth-out), min-height var(--duration-fast) var(--ease-smooth-out), transform var(--duration-fast) var(--ease-smooth-out), box-shadow var(--duration-fast) var(--ease-smooth-out);
+}
+.arch-c:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
+.arch-c-meta { font-size: 12px; color: var(--ink-2); }
+.arch-c-name { font-size: 16px; font-weight: 600; color: var(--green-deep); line-height: 1.35; text-wrap: balance; }
+.arch-c-doors { display: flex; gap: 3px; align-items: flex-end; margin: 6px 0 2px; justify-content: center; }
+.arch-c-doors i { width: 12px; height: 17px; border-radius: 6px 6px 2px 2px; background: var(--tint); }
+.arch-c-doors i.closed { background: transparent; box-shadow: inset 0 0 0 1.5px #C98B70; }
+.arch-c-doors em { font-style: normal; font-size: 11.5px; color: var(--ink-2); align-self: center; }
+.arch-c-open { font-size: 12.5px; color: var(--ink-2); }
+.arch-c-marks { font-size: 12px; font-weight: 500; color: var(--brass); }
+.arch-c.on { width: 196px; min-height: 260px; background: var(--green-deep); border-color: var(--green-deep); color: #fff; box-shadow: var(--shadow); }
+.arch-c.on:hover { transform: none; }
+.arch-c.on .arch-c-name { color: #fff; font-size: 19px; }
+.arch-c.on .arch-c-meta, .arch-c.on .arch-c-open { color: #DCEAE1; }
+.arch-c.on .arch-c-doors i { background: #DCEAE1; }
+.arch-c.on .arch-c-doors i.closed { background: transparent; box-shadow: inset 0 0 0 1.5px #E9B9A3; }
+.arch-c.on .arch-c-doors em { color: #DCEAE1; }
+.arch-c.on .arch-c-marks { color: #F2C766; }
+.shelf-card { margin-bottom: 14px; }
+.shelf-card .dc:hover { transform: none; }
+.shelf-sub { margin: 26px 0 10px; font-size: 18px; }
+@media (min-width: 1024px) { .shelf-card { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .arch-c { transition: none; } .arch-c:hover { transform: none; } }

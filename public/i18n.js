@@ -264,6 +264,8 @@ export const STR = {
     busyServer: 'تعذر إكمال البحث على جهازك. حاول مرة أخرى.', netError: 'تعذر الاتصال. تحقق من الإنترنت.',
 
     dataTitle: 'البيانات',
+    shelfHint: 'كل مقرر قوس. اختر مقرراً لترى شعبه تحته، ثم ثبّت شعبة تريدها أو استبعد شعبة لا تريدها، وكذلك المحاضرين.',
+    openOfN: (o, n) => `${o} مفتوحة من ${n}`,
     dataHint: 'كل شعب مقرراتك. افتح أي مقرر لترى شعبه، ثم ثبّت شعبة تريدها أو استبعد شعبة لا تريدها، وكذلك المحاضرين.',
     actsTitle: 'ماذا تفعل الأزرار؟',
     pinShort: 'ثبّت الشعبة', pinnedShort: 'مثبّتة', excludeShort: 'استبعد الشعبة', outShort: 'مستبعدة',
@@ -552,6 +554,8 @@ export const STR = {
     busyServer: 'The search could not finish on your device. Try again.', netError: 'Could not connect. Check your internet.',
 
     dataTitle: 'Data',
+    shelfHint: 'Every course is an arch. Pick one to see its sections below, then pin a section you want or leave out one you do not, and the same for teachers.',
+    openOfN: (o, n) => `${o} of ${n} open`,
     dataHint: 'All sections of your courses. Open a course to see its sections, then pin one you want or leave out one you do not, and the same for teachers.',
     actsTitle: 'What do the buttons do?',
     pinShort: 'Pin section', pinnedShort: 'Pinned', excludeShort: 'Leave section out', outShort: 'Left out',
