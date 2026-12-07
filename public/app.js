@@ -605,6 +605,7 @@ async function uploadPage(body, status) {
   } catch (e) { fail(e.message); }
 }
 
+let importAgainOpen = false;
 function importPage(params) {
   const t = T();
   const status = h('div', { id: 'import-status', 'aria-live': 'polite' });
@@ -614,16 +615,20 @@ function importPage(params) {
     route();
   };
   // Arrived from the import bookmark on the portal page: wait for the course table.
-  if (params.get('from') === 'bookmark' && !bookmarkListening) listenForBookmark(status);
+  if (params.get('from') === 'bookmark' && !bookmarkListening) { importAgainOpen = true; listenForBookmark(status); }
 
   // Layout: what came in (if anything), then the import bookmark and the three guides (to import again).
   layout('import',
     h('h1', {}, state.imported ? t.importedTitle : t.importTitle),
     status,
     state.imported ? importDone() : null,
-    state.imported ? h('h2', { class: 'again-title' }, t.importAgain) : null,
-    bookmarkCard(),
-    importGuides());
+    // With courses already in, the bookmark and the videos fold away under one clear button.
+    state.imported ? h('button', { class: 'again-toggle', 'aria-expanded': String(importAgainOpen), onclick: () => { importAgainOpen = !importAgainOpen; route(); } },
+      h('span', { class: 'again-ic', 'aria-hidden': 'true' }, icon('import')),
+      h('span', {}, h('b', {}, t.importAgain), h('small', {}, t.importAgainSub)),
+      icon('down', 'ic again-chev')) : null,
+    !state.imported || importAgainOpen ? bookmarkCard() : null,
+    !state.imported || importAgainOpen ? importGuides() : null);
   startGuide();
 }
 
@@ -1050,7 +1055,7 @@ function whenDonate(el) {
   configReady.then(() => { el.hidden = !canDonate(); });
   return el;
 }
-const donateButton = (cls = '') => IS_DEMO ? null : whenDonate(h('button', { class: 'donate-btn ' + cls, onclick: () => donateSheet() }, icon('heart'), h('span', {}, T().donateShort)));
+const donateButton = (cls = '') => IS_DEMO ? null : whenDonate(h('button', { class: 'donate-btn ' + cls, onclick: () => donateSheet() }, h('span', { class: 'lang-txt' }, T().donateShort), h('span', { class: 'lang-globe', 'aria-hidden': 'true' }, icon('heart'))));
 const donateLink = () => IS_DEMO ? null : whenDonate(h('button', { class: 'link foot-donate', onclick: () => donateSheet() }, T().donateLink));
 
 function donateCard() {
@@ -1496,7 +1501,8 @@ function resultCard(res, i) {
     stats, name: cname, imported: state.imported?.courses || [], term: term ? t.termName(term[1], Number(term[2])) : '', drawLogo });
   const savePng = () => exportPng(res, exportOpts()).catch((e) => toast(e.message));
   const savePdf = () => exportPdf(res, exportOpts()).catch((e) => toast(e.message));
-  return h('article', { class: 'result' },
+  // Two parts: the schedule (beside the list), and under both, page-wide: staff requests, the slip, saving.
+  return [h('article', { class: 'result' },
     h('div', { class: 'stats' }, stats.map(stat),
       (() => { const L = longestDay(res); return L ? h('div', { class: 'stat' + (L.len >= 540 ? ' warn' : '') }, h('b', { 'data-swap': '' }, t.hoursLen(Math.round(L.len / 60))),
         h('span', { 'data-swap': '' }, `${t.longestDay}: ${t.days[L.d]}${L.run >= L.len - 10 && L.len >= 360 ? ' · ' + t.nonstop : ''}`)) : null; })()),
@@ -1504,15 +1510,16 @@ function resultCard(res, i) {
     i === 0 || res.needsStaff ? h('div', { class: 'chips' },
       i === 0 ? h('span', { class: 'chip best' }, t.bestBy(t.goals[state.prefs.order[0]])) : null,
       res.needsStaff ? h('span', { class: 'chip staff' }, t.needsStaff) : null) : null,
-    weekGrid(res),
-    res.needsStaff ? h('div', { class: 'note', style: 'margin-top:12px' }, h('strong', {}, t.staffAsk),
+    weekGrid(res)),
+  h('div', { class: 'res-below' },
+    res.needsStaff ? h('div', { class: 'note' }, h('strong', {}, t.staffAsk),
       h('ul', { class: 'reasons' }, res.staffRequests.map((q) => h('li', {}, q.kind === 'closed' ? t.askClosed(q.code, q.number) : t.askUnlinked(q.code, q.numbers))))) : null,
     // The sections of this schedule, always shown, as the slip the student registers from.
     regSlip(res),
     h('div', { class: 'actions' },
       h('button', { class: 'btn primary', onclick: () => { savePdf(); donateNudge(); } }, t.savePdf),
       h('button', { class: 'btn', onclick: () => { savePng(); donateNudge(); } }, t.savePng),
-      h('button', { class: 'btn', onclick: () => { exportIcs(res, { term: siteConfig, t }); donateNudge(); } }, t.addCalendar)));
+      h('button', { class: 'btn', onclick: () => { exportIcs(res, { term: siteConfig, t }); donateNudge(); } }, t.addCalendar)))];
 }
 
 function results() {
@@ -1531,6 +1538,7 @@ function results() {
   shownResult = Math.min(Math.max(0, shownResult), n - 1);
   const go = (d) => { shownResult = (shownResult + d + n) % n; route(); };
   const num = (x) => x;
+  const card = resultCard(r.results[shownResult], shownResult);
   layout('results',
     h('div', { class: 'res-top' }, h('div', { class: 'h1-row' }, h('h1', {}, t.resultsTitle), tip('results', t.resultsTitle, [t.resultsTip, canDrawBusy() ? t.drawHint : null])),
       n > 1 ? h('div', { class: 'pager' },
@@ -1545,14 +1553,18 @@ function results() {
     h('div', { class: 'res-grid' },
       // Wide screens: all schedules in a list, each with its own small week of arches.
       // The list never runs longer than the schedule beside it: it scrolls inside its own column.
-      h('div', { class: 'res-side' }, h('nav', { class: 'res-list', 'aria-label': t.schedules }, r.results.map((x, i) => {
+      h('div', { class: 'res-side' },
+        h('div', { class: 'res-side-head' }, h('span', { class: 'head-ic', 'aria-hidden': 'true' }, icon('results')),
+          h('span', {}, h('b', {}, t.schedTitle), h('small', {}, t.schedSub(n)))),
+        h('nav', { class: 'res-list', 'aria-label': t.schedules }, r.results.map((x, i) => {
         const last = Math.max(...x.courses.flatMap((c) => c.meetings.map((m) => m.end)));
         // Only the number and the week's shape here; the details are on the schedule once it is picked.
         return h('button', { class: 'res-item', 'aria-pressed': String(i === shownResult), 'aria-label': `${t.resultN(i + 1)}: ${t.offDaysN(x.metrics.daysOff)}, ${t.hoursN(x.metrics.hours)}, ${fmt(last)}`, onclick: () => { shownResult = i; route(); } },
           h('span', { class: 'res-n' }, i + 1),
           arcade(offDaysOf(x), 'arcade mini-arcade'));
       }))),
-      h('div', { class: 'res-main' }, resultCard(r.results[shownResult], shownResult))),
+      h('div', { class: 'res-main' }, card[0])),
+    card[1],
     dataNudge('results'),
     donateCard(),
     backToWishes());

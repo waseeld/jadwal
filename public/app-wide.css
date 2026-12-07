@@ -726,3 +726,15 @@ body { background: transparent; }
   .res-item { grid-template-columns: 34px minmax(0, 1fr); padding: 10px 12px; }
   .res-item .mini-arcade { grid-column: 2; grid-row: 1; height: 28px; }
 }
+
+/* Results: a titled head over the list of schedules, and the parts under the schedule span the page. */
+.res-below { display: grid; gap: 12px; margin-bottom: 14px; }
+.res-below > .note { margin: 0; }
+.res-below .card.reg, .res-below .actions { margin-top: 0; }
+.res-side-head { display: flex; align-items: center; gap: 10px; padding: 12px 12px; margin-bottom: 8px; border-radius: var(--r-lg); background: var(--tint); }
+.res-side-head b { display: block; font-size: 16px; color: var(--green-deep, var(--green)); }
+.res-side-head small { display: block; font-size: 12.5px; color: var(--ink-2); margin-top: 1px; }
+@media (min-width: 1024px) {
+  .res-side { display: flex; flex-direction: column; }
+  .res-side .res-list { flex: 1 1 auto; min-height: 0; max-height: none; position: static; }
+}

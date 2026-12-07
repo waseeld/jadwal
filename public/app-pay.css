@@ -45,7 +45,7 @@
 .side-foot .donate-btn { justify-self: stretch; justify-content: center; min-height: 46px; background: #F4EBD3; border-color: #F4EBD3; color: #4A3A14; }
 .l-nav .donate-btn { background: rgba(244, 235, 211, .14); border-color: rgba(244, 235, 211, .55); color: #F4EBD3; }
 .l-nav .donate-btn .ic { color: #F4EBD3; fill: rgba(244, 235, 211, .25); }
-@media (max-width: 340px) { .top .donate-btn span { display: none; } .top .donate-btn { padding-inline: 10px; } }
+
 
 .donate-ic { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #F4EBD3; color: var(--brass); flex: none; }
 .donate-ic .ic { width: 20px; height: 20px; fill: rgba(140, 104, 32, .22); }
@@ -183,18 +183,18 @@
 .l-actions .pair { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
 .top-actions > *, .l-actions .pair > * { justify-content: center; }
 .side-foot .lang { justify-self: stretch; min-height: 46px; }
-.lang { position: relative; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; }
+.lang, .donate-btn { position: relative; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; }
 .lang-txt { display: inline-block; transition: transform .35s var(--ease-smooth-out, ease-out), opacity .2s; }
 .lang-globe { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; transform: translateX(110%); pointer-events: none;
   transition: transform .5s cubic-bezier(.22, 1.2, .36, 1), opacity .2s; }
 .lang-globe .ic { width: 22px; height: 22px; transition: transform .5s cubic-bezier(.22, 1.2, .36, 1); }
 @media (hover: hover) {
-  .lang:hover .lang-txt { transform: translateX(-60%); opacity: 0; }
-  .lang:hover .lang-globe { transform: none; opacity: 1; }
+  .donate-btn:hover .lang-txt, .lang:hover .lang-txt { transform: translateX(-60%); opacity: 0; }
+  .donate-btn:hover .lang-globe, .lang:hover .lang-globe { transform: none; opacity: 1; }
   .lang:hover .lang-globe .ic { transform: rotate(-360deg); }
 }
-.lang:focus-visible .lang-txt { opacity: 0; }
-.lang:focus-visible .lang-globe { transform: none; opacity: 1; }
+.donate-btn:focus-visible .lang-txt, .lang:focus-visible .lang-txt { opacity: 0; }
+.donate-btn:focus-visible .lang-globe, .lang:focus-visible .lang-globe { transform: none; opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .lang-txt, .lang-globe, .lang-globe .ic { transition: opacity .15s; transform: none !important; } }
 
 /* The support note while searching reads as loading: a spinner and a bar that fills over its time. */
@@ -209,8 +209,24 @@
 @media (max-width: 430px) {
   .l-actions .pair { grid-auto-columns: 42px; gap: 6px; }
   .l-actions .pair > * { width: 42px; min-height: 42px; padding: 0; }
-  .l-actions .pair .donate-btn span { display: none; }
-  .l-actions .pair .lang .lang-txt { opacity: 0; }
-  .l-actions .pair .lang .lang-globe { transform: none; opacity: 1; }
+  .l-actions .pair .lang-txt { opacity: 0; }
+  .l-actions .pair .lang-globe { transform: none; opacity: 1; }
   .l-actions .btn.primary { padding-inline: 14px; font-size: 14px; }
 }
+
+/* Import page with courses in: one clear button opens the bookmark and the videos. */
+.again-toggle { width: 100%; margin: 18px 0 12px; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; text-align: start;
+  padding: 16px 18px; border-radius: var(--r-lg); border: 1.5px dashed var(--green); background: var(--surface); color: var(--ink); cursor: pointer; font: inherit;
+  transition: background var(--duration-fast, .15s), border-color var(--duration-fast, .15s); }
+.again-toggle:hover { background: var(--tint); }
+.again-toggle[aria-expanded="true"] { border-style: solid; background: var(--tint); }
+.again-toggle b { display: block; font-size: 17px; color: var(--green-deep, var(--green)); }
+.again-toggle small { display: block; color: var(--ink-2); font-size: 13.5px; margin-top: 2px; }
+.again-ic { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--green); color: #fff; }
+.again-chev { color: var(--green); transition: transform .25s var(--ease-smooth-out, ease-out); }
+.again-toggle[aria-expanded="true"] .again-chev { transform: rotate(180deg); }
+
+/* The heart beats once as it lands. */
+@media (hover: hover) { .donate-btn:hover .lang-globe .ic { animation: heart-land .6s .35s ease-out; } }
+@keyframes heart-land { 40% { transform: scale(1.25); } 100% { transform: none; } }
+.res-list { align-content: start; }

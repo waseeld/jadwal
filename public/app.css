@@ -549,7 +549,7 @@ details[open]::details-content { block-size: auto; opacity: 1; }
 .sum-card .wish-head .sum-target { font-weight: 600; color: var(--green-deep); }
 
 /* Week: days off are slim strips; a day with classes says how long it is. */
-.week { --hours-w: 34px; --off-w: 46px; }
+.week { --hours-w: 34px; --off-w: 56px; }
 .hl { font-size: 10.5px; white-space: nowrap; }
 .dh { display: flex; flex-direction: column; align-items: center; line-height: 1.2; position: relative; overflow: hidden; }
 .dh small { font-size: 11px; color: var(--ink-2); font-weight: 500; }
@@ -589,7 +589,7 @@ details[open]::details-content { block-size: auto; opacity: 1; }
 .reg-num { text-align: end; }
 .reg-num b { font-size: 22px; font-weight: 700; color: var(--green-deep); white-space: nowrap; letter-spacing: .5px; }
 .reg .tag.closed { display: inline-block; margin-top: 2px; }
-@media (min-width: 640px) { .week { --hours-w: 40px; --off-w: 72px; } }
+@media (min-width: 640px) { .week { --hours-w: 40px; --off-w: 104px; } }
 .card > .wish-head:last-child { margin-bottom: -16px; border-radius: var(--r-lg); }
 
 /* One way to pick from a few choices, everywhere: a full-width bar of equal parts. The chosen part is
