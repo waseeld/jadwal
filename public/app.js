@@ -123,8 +123,12 @@ const ICONS = {
   staff: 'M12 3 4 7l8 4 8-4zM7 9v5c0 1.7 2.2 3 5 3s5-1.3 5-3V9',
   copy: 'M9 9h10v11H9zM5 15V4h10',
   sum: 'M4 18h16M7 18V11M12 18V6M17 18v-4',
+  globe: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3.5 9h17M3.5 15h17M12 3c-2.6 2.5-3.9 5.5-3.9 9s1.3 6.5 3.9 9M12 3c2.6 2.5 3.9 5.5 3.9 9s-1.3 6.5-3.9 9',
 };
 const SVGNS = 'http://www.w3.org/2000/svg';
+// The language button: on hover a globe rolls in from the right and settles over the word.
+const langButton = (onclick) => h('button', { class: 'lang', onclick, lang: state.lang === 'ar' ? 'en' : 'ar' },
+  h('span', { class: 'lang-txt' }, T().langSwitch), h('span', { class: 'lang-globe', 'aria-hidden': 'true' }, icon('globe')));
 function icon(name, cls = 'ic') {
   const s = document.createElementNS(SVGNS, 'svg');
   s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', cls); s.setAttribute('aria-hidden', 'true');
@@ -169,14 +173,14 @@ function layout(active, ...content) {
         h('img', { src: siteConfig.communityQr, alt: '', width: 204, height: 204 }),
         h('span', {}, h('b', {}, t.communityShort), h('small', {}, t.scanToJoinShort))) : null,
       donateButton('side-donate'),
-      h('button', { class: 'lang', onclick: switchLang }, t.langSwitch),
+      langButton(switchLang),
       footer())) : null;
   const next = [
     IS_DEMO ? h('div', { class: 'demo-ribbon', role: 'note' }, h('b', {}, t.demoBadge)) : null,
     h('a', { class: 'skip', href: '#main', onclick: (e) => { e.preventDefault(); const m = document.getElementById('main'); m.setAttribute('tabindex', '-1'); m.focus(); } }, t.skip),
     h('header', { class: 'top' },
       h('a', { class: 'brand', href: '#/' }, logo(t.brand)),
-      h('div', { class: 'top-actions' }, donateButton(), h('button', { class: 'lang', onclick: switchLang }, t.langSwitch))),
+      h('div', { class: 'top-actions' }, donateButton(), langButton(switchLang))),
     side,
     h('main', { id: 'main', class: active ? 'with-tabs' : null }, ...content, active ? communityCard() : null),
     active ? h('nav', { class: 'tabs', 'aria-label': t.brand },
@@ -431,8 +435,7 @@ function home() {
           h('a', { href: '#how', onclick: jump('how') }, t.landHow),
           h('a', { href: '#features', onclick: jump('features') }, t.landFeatures)),
         h('div', { class: 'l-actions' },
-          donateButton('l-donate'),
-          h('button', { class: 'lang', onclick: () => { state.lang = state.lang === 'ar' ? 'en' : 'ar'; save(); route(); } }, t.langSwitch),
+          h('div', { class: 'pair' }, donateButton('l-donate'), langButton(() => { state.lang = state.lang === 'ar' ? 'en' : 'ar'; save(); route(); })),
           h('a', { class: 'btn primary', href: go }, state.imported ? t.landOpenApp : t.navImport))),
       // Hero: the promise on one side, a live week that keeps finding better schedules on the other.
       h('header', { class: 'l-hero', onpointermove: heroParallax },
@@ -1065,7 +1068,9 @@ function donateCard() {
 // While the schedules are found: a kind word, and a gentle invitation.
 function donateWaitCard() {
   const t = T();
-  return h('aside', { class: 'donate-wait t-reveal', 'aria-label': t.donateTitle },
+  return h('aside', { class: 'donate-wait t-reveal', 'aria-label': t.donateTitle, style: `--wait:${NOTE_MS}ms` },
+    h('div', { class: 'wait-load', role: 'status' }, h('span', { class: 'wait-spin', 'aria-hidden': 'true' }), h('span', {}, t.searching)),
+    h('div', { class: 'wait-bar', 'aria-hidden': 'true' }, h('i')),
     h('span', { class: 'donate-ic', 'aria-hidden': 'true' }, icon('heart')),
     h('h2', {}, t.waitTitle),
     t.waitText.map((x) => h('p', {}, x)),
@@ -1133,7 +1138,7 @@ function donateSheet() {
 // While it runs, a kind note may show (see donations); then it stays at least a few seconds so it
 // can be read, and the student can open the donation window meanwhile.
 let searching = false, searchingNote = false;
-const NOTE_MS = 3500;
+const NOTE_MS = 5000;
 async function findSchedules() {
   const t = T();
   if (!state.imported) { location.hash = '#/import'; return route(); }
@@ -1513,8 +1518,7 @@ function resultCard(res, i) {
 function results() {
   const t = T();
   if (searching) return layout('results', h('h1', {}, t.resultsTitle),
-    h('div', { class: 'search-wait' }, h('div', { class: 'spinner', role: 'status', 'aria-label': t.searching }), h('p', {}, t.searching)),
-    searchingNote ? donateWaitCard() : null);
+    searchingNote ? donateWaitCard() : h('div', { class: 'search-wait' }, h('div', { class: 'spinner', role: 'status', 'aria-label': t.searching }), h('p', {}, t.searching)));
   const r = state.result;
   if (!r) return layout('results', h('h1', {}, t.resultsTitle), h('div', { class: 'card' }, h('a', { href: '#/plan' }, t.find)));
   if (r.status === 'none' || r.status === 'invalid' || (r.status === 'timeout' && !r.results.length)) {

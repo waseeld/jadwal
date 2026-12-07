@@ -177,3 +177,40 @@
 .gs-bar .gs-big { margin-inline-start: auto; }
 .guide-dialog.is-tall video { width: min(92vw, 540px, calc(86vh * 540 / 780)); }
 @media (max-width: 400px) { .d-value { font-size: 15px; letter-spacing: 0; } }
+
+/* Language button: as wide as «ادعم»; on hover a globe rolls in from the right and settles over the word. */
+.top-actions { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
+.l-actions .pair { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
+.top-actions > *, .l-actions .pair > * { justify-content: center; }
+.side-foot .lang { justify-self: stretch; min-height: 46px; }
+.lang { position: relative; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; }
+.lang-txt { display: inline-block; transition: transform .35s var(--ease-smooth-out, ease-out), opacity .2s; }
+.lang-globe { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; transform: translateX(110%); pointer-events: none;
+  transition: transform .5s cubic-bezier(.22, 1.2, .36, 1), opacity .2s; }
+.lang-globe .ic { width: 22px; height: 22px; transition: transform .5s cubic-bezier(.22, 1.2, .36, 1); }
+@media (hover: hover) {
+  .lang:hover .lang-txt { transform: translateX(-60%); opacity: 0; }
+  .lang:hover .lang-globe { transform: none; opacity: 1; }
+  .lang:hover .lang-globe .ic { transform: rotate(-360deg); }
+}
+.lang:focus-visible .lang-txt { opacity: 0; }
+.lang:focus-visible .lang-globe { transform: none; opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .lang-txt, .lang-globe, .lang-globe .ic { transition: opacity .15s; transform: none !important; } }
+
+/* The support note while searching reads as loading: a spinner and a bar that fills over its time. */
+.wait-load { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--green); font-weight: 600; }
+.wait-spin { width: 16px; height: 16px; border-radius: 50%; border: 2.5px solid var(--tint); border-top-color: var(--green); animation: spin .9s linear infinite; }
+.wait-bar { width: 100%; height: 6px; border-radius: 99px; background: var(--tint); overflow: hidden; margin: 4px 0 8px; }
+.wait-bar i { display: block; height: 100%; width: 100%; background: var(--green); border-radius: inherit; transform-origin: right; transform: scaleX(0); animation: wait-fill var(--wait, 5s) cubic-bezier(.3, .1, .3, 1) forwards; }
+[dir="ltr"] .wait-bar i { transform-origin: left; }
+@keyframes wait-fill { to { transform: scaleX(1); } }
+/* Small phones, landing bar: «ادعم» and the language button become two equal round icons so «افتح التطبيق» fits on one line. */
+.l-actions .btn.primary { white-space: nowrap; }
+@media (max-width: 430px) {
+  .l-actions .pair { grid-auto-columns: 42px; gap: 6px; }
+  .l-actions .pair > * { width: 42px; min-height: 42px; padding: 0; }
+  .l-actions .pair .donate-btn span { display: none; }
+  .l-actions .pair .lang .lang-txt { opacity: 0; }
+  .l-actions .pair .lang .lang-globe { transform: none; opacity: 1; }
+  .l-actions .btn.primary { padding-inline: 14px; font-size: 14px; }
+}
