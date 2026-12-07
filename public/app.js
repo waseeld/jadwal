@@ -1483,6 +1483,8 @@ function dataNudge(where) {
 }
 
 // ---------- data ----------
+// The arch the Data page showed before another was chosen (for the change animation).
+let shelfFrom = null;
 function data() {
   const t = T();
   if (!state.imported) return layout('data', h('h1', {}, t.dataTitle), h('div', { class: 'card' }, t.noCourses));
@@ -1606,7 +1608,11 @@ function data() {
           h('ul', {}, g.map((s, i) => secRow(c, s, i > 0 && s.type === 'practical' && s.linkedTo))))))) : null);
   };
   if (!courses.some((c) => c.code === state.dataOpen)) state.dataOpen = courses[0]?.code || null;
-  const choose = (code) => { if (state.dataOpen === code) return; state.dataOpen = code; save(); route(); };
+  const choose = (code) => {
+    if (state.dataOpen === code) return;
+    shelfFrom = { code: state.dataOpen, scroll: document.querySelector('.shelf')?.scrollLeft || 0 };
+    state.dataOpen = code; save(); route();
+  };
   const arch = (c, i) => {
     const closed = c.sections.filter((s) => s.status === 'closed').length, n = c.sections.length;
     const on = state.dataOpen === c.code;
@@ -1633,11 +1639,25 @@ function data() {
     overview,
     actsLegend());
   // Keep the chosen arch in view (each choice re-draws the page, which resets the row's scroll).
+  // After another arch was chosen: the row glides from where it was to the new arch, the new arch
+  // grows (with a small spring) while the old one shrinks back, and the course card rises in.
+  const from = shelfFrom; shelfFrom = null;
   requestAnimationFrame(() => {
     const row = document.querySelector('.shelf'), sel = row && row.querySelector('.arch-c.on');
     if (!sel) return;
+    const move = from && !reduceMotion();
+    if (move) row.scrollLeft = from.scroll;
     const a = sel.getBoundingClientRect(), b = row.getBoundingClientRect();
-    row.scrollLeft += (a.left + a.width / 2) - (b.left + b.width / 2);
+    const delta = (a.left + a.width / 2) - (b.left + b.width / 2);
+    if (!move) { row.scrollLeft += delta; return; }
+    row.scrollBy({ left: delta, behavior: 'smooth' });
+    const big = { width: '196px', minHeight: '260px' }, small = { width: '156px', minHeight: '216px' };
+    sel.animate([{ ...small, transform: 'scale(.86)' }, { transform: 'scale(1.04)', offset: 0.65 }, { ...big, transform: 'scale(1)' }],
+      { duration: 520, easing: 'cubic-bezier(.22,1,.36,1)' });
+    const old = from.code && row.querySelector(`.arch-c[data-code="${CSS.escape(from.code)}"]`);
+    if (old && old !== sel) old.animate([{ ...big, transform: 'scale(1.03)' }, { ...small, transform: 'scale(1)' }], { duration: 420, easing: 'cubic-bezier(.22,1,.36,1)' });
+    const card = document.querySelector('.shelf-card');
+    if (card) card.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.22,1,.36,1)' });
   });
 }
 
