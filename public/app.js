@@ -206,8 +206,10 @@ function layout(active, ...content) {
   } else {
     // Same page re-drawn after a click: patch it in place (keeps scroll, focus, and lets transitions play).
     const rects = flipRects();
+    const calm = calmRects();
     morphChildren(app, next);
     flipPlay(rects);
+    calmPlay(calm);
   }
   afterRender(page !== lastPageRendered);
   lastPageRendered = page;
@@ -375,6 +377,45 @@ function flipPlay(rects) {
     if (Math.abs(dx) < 1 && Math.abs(dy) < 1 && Math.abs(sy - 1) < .01) continue;
     el.animate([{ transform: `translate(${dx}px, ${dy}px) scaleY(${sy})`, transformOrigin: 'top' }, { transform: 'none', transformOrigin: 'top' }],
       { duration: 400, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+  }
+}
+// Calm reflow (Ismail, 2026-12-08): when something on the page grows, shrinks or moves, the things
+// around it follow smoothly instead of jumping. Before a redraw the boxes of the cards (and the big
+// blocks) are measured; after it, each card that changed height eases from its old height to the
+// new one, and each block that moved glides from its old place. Inner blocks of a moving block are
+// left alone, so nothing moves twice.
+const CALM_SEL = 'main > *, .plan-wide > *, .plan-conds > *, .card';
+const CALM_EASE = 'cubic-bezier(0.22, 1, 0.36, 1)', CALM_MS = 450;
+function calmRects() {
+  const m = new Map();
+  if (reduceMotion()) return m;
+  for (const el of app.querySelectorAll(CALM_SEL)) if (!el.dataset.flip) m.set(el, el.getBoundingClientRect());
+  return m;
+}
+function calmPlay(before) {
+  if (!before.size) return;
+  const opts = { duration: CALM_MS, easing: CALM_EASE };
+  // 1. Cards that changed height ease from the old height. Height takes part in the layout, so
+  //    everything under or beside them (and the courses column) follows on its own, smoothly.
+  for (const [el, a] of before) {
+    if (!el.isConnected || !el.classList.contains('card')) continue;
+    const h = el.getBoundingClientRect().height;
+    if (Math.abs(a.height - h) < 1) continue;
+    el.style.overflow = 'clip';
+    el.animate([{ height: a.height + 'px' }, { height: h + 'px' }], opts).finished.then(() => { el.style.overflow = ''; }, () => {});
+  }
+  // 2. Measured again at the first frame of those: whatever still stands away from its old place
+  //    (it moved for another reason) glides there. Inner blocks of a gliding block are left alone.
+  const moved = new Set();
+  for (const [el, a] of before) {
+    if (!el.isConnected) continue;
+    const dy = a.top - el.getBoundingClientRect().top;
+    if (Math.abs(dy) < 1) continue;
+    let inside = false;
+    for (let n = el.parentElement; n && n !== app; n = n.parentElement) if (moved.has(n)) { inside = true; break; }
+    if (inside) continue;
+    moved.add(el);
+    el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], opts);
   }
 }
 // Phones and tablets (no side bar): a join-the-community card at the bottom of every page; it opens WhatsApp.
