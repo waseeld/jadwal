@@ -914,19 +914,19 @@ function plan() {
 
   // Courses: three plain choices for each course, and a quick way to set them all at once.
   const setAll = (m) => { for (const c of state.imported.courses) p.modes[c.code] = m; rerender(); };
-  const courses = h('div', { class: 'card' },
+  const courses = h('div', { class: 'card course-card' },
     head('courses', t.coursesTitle, t.coursesHint),
     h('div', { class: 'set-all' }, h('span', {}, t.setAll),
       h('button', { class: 'chip', onclick: () => setAll('required') }, t.required),
       h('button', { class: 'chip', onclick: () => setAll('optional') }, t.optional)),
-    state.imported.courses.map((c) => {
+    h('div', { class: 'course-list' }, state.imported.courses.map((c) => {
       const mode = p.modes[c.code] || 'optional';
       const btn = (m, label, cls) => h('button', { class: cls, 'aria-pressed': String(mode === m), onclick: () => { p.modes[c.code] = m; rerender(); } }, label);
       return h('div', { class: 'course' },
         h('div', {}, h('div', { class: 't' }, cname(c)), h('div', { class: 's' }, c.code, ' · ', t.hoursUnit(c.hours), ' · ', t.sectionsN(c.sections.length))),
         h('div', { class: 'seg', role: 'group', 'aria-label': cname(c) },
           btn('required', t.required, 'req'), btn('optional', t.optional, 'opt'), btn('avoid', t.avoid, 'avo')));
-    }));
+    })));
 
   // Hours: one bar with two handles, «from» and «to». Dragging only redraws the bar and the
   // number; letting go saves and updates the rest of the page (summary, side rail).
@@ -1008,9 +1008,13 @@ function plan() {
 
   layout('plan',
     h('h1', {}, t.planTitle),
-    // All the wishes in the order a student fills them in. Phone: one column. Wide screen: the same
-    // cards flow into two balanced columns (CSS columns), so neither side ends far above the other.
-    h('div', { class: 'plan-flow' }, courses, target, planSummary(), goals, lunch, busy, staff, dataNudge('plan')),
+    // Ismail's layout (2026-12-08). Wide screens: the courses on the right, the conditions the student
+    // controls on the left, the courses column exactly as tall as the conditions (its list scrolls
+    // inside); the summary under both, full width. Phone: the same order in one column.
+    h('div', { class: 'plan-wide' },
+      h('div', { class: 'plan-courses' }, courses),
+      h('div', { class: 'plan-conds' }, target, goals, lunch, busy, staff, dataNudge('plan'))),
+    planSummary(),
     // One big search button under all the wishes, as wide as them.
     h('div', { class: 'dock plan-dock' }, h('div', { class: 'inner' },
       h('button', { class: 'btn primary big find-btn', onclick: () => findSchedules() }, icon('results'), h('span', {}, t.find)))));
