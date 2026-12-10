@@ -289,7 +289,7 @@ export const STR = {
     },
     timeoutNone: 'استغرق البحث وقتاً طويلاً. جرّب تقليل المقررات التي اخترت لها «إن ناسب».',
     changeRules: 'العودة لتعديل الرغبات', changeRulesSub: 'غيّر الساعات أو الأيام أو الأولويات، ثم ابحث من جديد.',
-    savePng: 'حفظ كصورة', savePdf: 'حفظ PDF', popupBlocked: 'المتصفح منع فتح نافذة الحفظ. اسمح بالنوافذ المنبثقة لجدول وحاول مرة ثانية.', addCalendar: 'إضافة للتقويم',
+    savePng: 'حفظ كصورة', savePdf: 'حفظ PDF', saveSchedule: 'حفظ الجدول', tileImage: 'صورة', tilePdf: 'PDF', popupBlocked: 'المتصفح منع فتح نافذة الحفظ. اسمح بالنوافذ المنبثقة لجدول وحاول مرة ثانية.', addCalendar: 'إضافة للتقويم',
     busyServer: 'تعذر إكمال البحث على جهازك. حاول مرة أخرى.', netError: 'تعذر الاتصال. تحقق من الإنترنت.',
 
     dataTitle: 'البيانات',
@@ -607,7 +607,7 @@ export const STR = {
     },
     timeoutNone: 'The search took too long. Try fewer «If it fits» courses.',
     changeRules: 'Back to edit my wishes', changeRulesSub: 'Change the hours, days or priorities, then search again.',
-    savePng: 'Save as image', savePdf: 'Save PDF', popupBlocked: 'The browser blocked the save window. Allow pop-ups for Jadwal and try again.', addCalendar: 'Add to calendar',
+    savePng: 'Save as image', savePdf: 'Save PDF', saveSchedule: 'Save schedule', tileImage: 'Image', tilePdf: 'PDF', popupBlocked: 'The browser blocked the save window. Allow pop-ups for Jadwal and try again.', addCalendar: 'Add to calendar',
     busyServer: 'The search could not finish on your device. Try again.', netError: 'Could not connect. Check your internet.',
 
     dataTitle: 'Data',
