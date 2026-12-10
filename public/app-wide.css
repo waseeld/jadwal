@@ -704,10 +704,10 @@ body { background: transparent; }
   .plan-wide { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: stretch; margin-bottom: 18px; }
   .plan-conds { display: grid; gap: 12px; align-content: start; }
   .plan-conds > * { margin: 0; }
-  /* The courses card is never taller than the screen and stays in view while the page scrolls; its
-     list scrolls inside it, and once the list reaches its end the wheel moves the page on. */
-  .plan-courses { position: relative; }
-  .plan-courses > .course-card { position: sticky; top: 16px; max-height: calc(100dvh - 32px); margin: 0; display: flex; flex-direction: column; }
+  /* The courses card fills its cell but never makes the row taller than the conditions. Its list
+     scrolls inside it, and once the list reaches its end the wheel moves the page on. */
+  .plan-courses { position: relative; min-height: 560px; }
+  .plan-courses > .course-card { position: absolute; inset: 0; margin: 0; display: flex; flex-direction: column; }
   .course-card .course-list { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #D8CCAC transparent;
     margin-inline: -8px; padding-inline: 8px; mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); padding-bottom: 20px; }
   .plan-dock { position: static; padding: 4px 0 24px; background: none; }
