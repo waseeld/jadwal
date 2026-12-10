@@ -206,8 +206,10 @@ function layout(active, ...content) {
   } else {
     // Same page re-drawn after a click: patch it in place (keeps scroll, focus, and lets transitions play).
     const rects = flipRects();
+    const calm = calmRects();
     morphChildren(app, next);
     flipPlay(rects);
+    calmPlay(calm);
   }
   afterRender(page !== lastPageRendered);
   lastPageRendered = page;
@@ -375,6 +377,45 @@ function flipPlay(rects) {
     if (Math.abs(dx) < 1 && Math.abs(dy) < 1 && Math.abs(sy - 1) < .01) continue;
     el.animate([{ transform: `translate(${dx}px, ${dy}px) scaleY(${sy})`, transformOrigin: 'top' }, { transform: 'none', transformOrigin: 'top' }],
       { duration: 400, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+  }
+}
+// Calm reflow (Ismail, 2026-12-08): when something on the page grows, shrinks or moves, the things
+// around it follow smoothly instead of jumping. Before a redraw the boxes of the cards (and the big
+// blocks) are measured; after it, each card that changed height eases from its old height to the
+// new one, and each block that moved glides from its old place. Inner blocks of a moving block are
+// left alone, so nothing moves twice.
+const CALM_SEL = 'main > *, .plan-wide > *, .plan-conds > *, .card';
+const CALM_EASE = 'cubic-bezier(0.22, 1, 0.36, 1)', CALM_MS = 450;
+function calmRects() {
+  const m = new Map();
+  if (reduceMotion()) return m;
+  for (const el of app.querySelectorAll(CALM_SEL)) if (!el.dataset.flip) m.set(el, el.getBoundingClientRect());
+  return m;
+}
+function calmPlay(before) {
+  if (!before.size) return;
+  const opts = { duration: CALM_MS, easing: CALM_EASE };
+  // 1. Cards that changed height ease from the old height. Height takes part in the layout, so
+  //    everything under or beside them (and the courses column) follows on its own, smoothly.
+  for (const [el, a] of before) {
+    if (!el.isConnected || !el.classList.contains('card')) continue;
+    const h = el.getBoundingClientRect().height;
+    if (Math.abs(a.height - h) < 1) continue;
+    el.style.overflow = 'clip';
+    el.animate([{ height: a.height + 'px' }, { height: h + 'px' }], opts).finished.then(() => { el.style.overflow = ''; }, () => {});
+  }
+  // 2. Measured again at the first frame of those: whatever still stands away from its old place
+  //    (it moved for another reason) glides there. Inner blocks of a gliding block are left alone.
+  const moved = new Set();
+  for (const [el, a] of before) {
+    if (!el.isConnected) continue;
+    const dy = a.top - el.getBoundingClientRect().top;
+    if (Math.abs(dy) < 1) continue;
+    let inside = false;
+    for (let n = el.parentElement; n && n !== app; n = n.parentElement) if (moved.has(n)) { inside = true; break; }
+    if (inside) continue;
+    moved.add(el);
+    el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], opts);
   }
 }
 // Phones and tablets (no side bar): a join-the-community card at the bottom of every page; it opens WhatsApp.
@@ -914,19 +955,19 @@ function plan() {
 
   // Courses: three plain choices for each course, and a quick way to set them all at once.
   const setAll = (m) => { for (const c of state.imported.courses) p.modes[c.code] = m; rerender(); };
-  const courses = h('div', { class: 'card' },
+  const courses = h('div', { class: 'card course-card' },
     head('courses', t.coursesTitle, t.coursesHint),
     h('div', { class: 'set-all' }, h('span', {}, t.setAll),
       h('button', { class: 'chip', onclick: () => setAll('required') }, t.required),
       h('button', { class: 'chip', onclick: () => setAll('optional') }, t.optional)),
-    state.imported.courses.map((c) => {
+    h('div', { class: 'course-list' }, state.imported.courses.map((c) => {
       const mode = p.modes[c.code] || 'optional';
       const btn = (m, label, cls) => h('button', { class: cls, 'aria-pressed': String(mode === m), onclick: () => { p.modes[c.code] = m; rerender(); } }, label);
       return h('div', { class: 'course' },
         h('div', {}, h('div', { class: 't' }, cname(c)), h('div', { class: 's' }, c.code, ' · ', t.hoursUnit(c.hours), ' · ', t.sectionsN(c.sections.length))),
         h('div', { class: 'seg', role: 'group', 'aria-label': cname(c) },
           btn('required', t.required, 'req'), btn('optional', t.optional, 'opt'), btn('avoid', t.avoid, 'avo')));
-    }));
+    })));
 
   // Hours: one bar with two handles, «from» and «to». Dragging only redraws the bar and the
   // number; letting go saves and updates the rest of the page (summary, side rail).
@@ -1008,9 +1049,13 @@ function plan() {
 
   layout('plan',
     h('h1', {}, t.planTitle),
-    // All the wishes in the order a student fills them in. Phone: one column. Wide screen: the same
-    // cards flow into two balanced columns (CSS columns), so neither side ends far above the other.
-    h('div', { class: 'plan-flow' }, courses, target, planSummary(), goals, lunch, busy, staff, dataNudge('plan')),
+    // Ismail's layout (2026-12-08). Wide screens: the courses on the right, the conditions the student
+    // controls on the left, the courses column exactly as tall as the conditions (its list scrolls
+    // inside); the summary under both, full width. Phone: the same order in one column.
+    h('div', { class: 'plan-wide' },
+      h('div', { class: 'plan-courses' }, courses),
+      h('div', { class: 'plan-conds' }, target, goals, lunch, busy, staff, dataNudge('plan'))),
+    planSummary(),
     // One big search button under all the wishes, as wide as them.
     h('div', { class: 'dock plan-dock' }, h('div', { class: 'inner' },
       h('button', { class: 'btn primary big find-btn', onclick: () => findSchedules() }, icon('results'), h('span', {}, t.find)))));
