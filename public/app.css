@@ -193,6 +193,42 @@ details.more summary { cursor: pointer; color: var(--green); font-weight: 500; p
 .chip { font-size: 13px; padding: 4px 11px; border-radius: 999px; background: var(--tint); color: var(--green-deep); font-weight: 500; }
 .chip.staff { background: var(--canvas); color: var(--canvas-ink); }
 
+/* Above the week: the chips at the start, the save menu and the calendar at the end. */
+.res-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.res-bar .chips { margin-bottom: 0; }
+.res-tools { display: flex; gap: 8px; margin-inline-start: auto; }
+.tool-btn { position: relative; width: 44px; height: 44px; border-radius: 14px; background: var(--surface); box-shadow: var(--shadow); }
+.tool-btn .ic { width: 22px; height: 22px; }
+.tool-btn[aria-expanded="true"] { background: var(--green); border-color: var(--green); color: #fff; }
+/* The button's name, shown while the pointer is on it (not while its menu is open). */
+@media (hover: hover) {
+  .tool-btn::after { content: attr(data-label); position: absolute; bottom: calc(100% + 8px); left: 50%; translate: -50% 4px; white-space: nowrap;
+    padding: 5px 10px; border-radius: 8px; background: var(--ink); color: #fff; font-size: 12.5px; font-weight: 500; line-height: 1.4;
+    opacity: 0; pointer-events: none; transition: opacity .15s, translate .2s; }
+  .tool-btn:hover::after, .tool-btn:focus-visible::after { opacity: 1; translate: -50% 0; }
+  .tool-btn[aria-expanded="true"]::after { opacity: 0; }
+}
+.save-menu { position: relative; }
+/* The menu: the same white card as the community QR, growing in from the button. */
+.save-pop { position: absolute; z-index: 30; top: calc(100% + 10px); inset-inline-end: 0; width: 264px; padding: 16px 16px 14px;
+  border-radius: 24px; background: #fff; color: var(--ink); text-align: center;
+  box-shadow: 0 30px 60px -20px rgba(23, 38, 31, .45), 0 0 0 1px var(--line-soft);
+  opacity: 0; visibility: hidden; transform: translateY(-8px) scale(.94); transform-origin: top var(--pop-x, left);
+  transition: opacity .2s, transform .3s cubic-bezier(.22, 1, .36, 1), visibility 0s .3s; }
+[dir="ltr"] .save-pop { --pop-x: right; }
+.save-menu.open .save-pop { opacity: 1; visibility: visible; transform: none; transition: opacity .2s, transform .3s cubic-bezier(.22, 1, .36, 1), visibility 0s; }
+.save-pop-title { display: block; font-size: 15px; color: var(--green-deep); margin-bottom: 12px; }
+.save-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.save-tile { aspect-ratio: 1; display: grid; place-items: center; align-content: center; gap: 8px; padding: 0; border-radius: 18px;
+  border: 1.5px solid var(--line-soft); background: var(--marble); color: var(--green-deep); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+  transition: background .15s, border-color .15s, transform .2s cubic-bezier(.22, 1, .36, 1); }
+.save-tile:hover { background: var(--tint); border-color: var(--green); transform: translateY(-2px); }
+.save-tile:active { transform: scale(.97); }
+.tile-ic { width: 46px; height: 46px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.tile-ic .pdf-badge { fill: var(--green); stroke: var(--green); }
+.tile-ic .pdf-txt { fill: #fff; stroke: none; font: 700 5.2px var(--font); letter-spacing: .2px; }
+@media (prefers-reduced-motion: reduce) { .save-pop { transform: none !important; } .tool-btn::after { translate: -50% 0; } }
+
 .week-wrap { background: var(--surface); border-radius: var(--r-lg); padding: 14px 10px 12px; box-shadow: var(--shadow); }
 .week { display: grid; grid-template-columns: 26px repeat(5, 1fr); column-gap: 5px; align-items: start; }
 .dh {
@@ -221,8 +257,6 @@ details.more summary { cursor: pointer; color: var(--green); font-weight: 500; p
 .sec-list { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 10px; font-size: 14px; }
 .sec-list li { background: var(--surface); border-radius: var(--r); padding: 10px 12px; }
 .alt { font-size: 12.5px; color: var(--ink-2); }
-.actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
-.actions .btn:last-child { grid-column: 1 / -1; }
 
 /* ---------- data ---------- */
 .data-course summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; min-height: 44px; }
@@ -255,8 +289,6 @@ details.more summary { cursor: pointer; color: var(--green); font-weight: 500; p
 @media (min-width: 720px) {
   .stats { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .blk { font-size: 12.5px; }
-  .actions { grid-template-columns: repeat(3, 1fr); }
-  .actions .btn:last-child { grid-column: auto; }
 }
 
 /* ================= Motion (transitions.dev tokens) =================

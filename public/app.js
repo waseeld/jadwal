@@ -1558,19 +1558,72 @@ function resultCard(res, i) {
       (() => { const L = longestDay(res); return L ? h('div', { class: 'stat' + (L.len >= 540 ? ' warn' : '') }, h('b', { 'data-swap': '' }, t.hoursLen(Math.round(L.len / 60))),
         h('span', { 'data-swap': '' }, `${t.longestDay}: ${t.days[L.d]}${L.run >= L.len - 10 && L.len >= 360 ? ' · ' + t.nonstop : ''}`)) : null; })()),
     h('div', { class: 'vs-first' }, i === 0 ? h('p', { class: 'hint' }, t.sameFirst) : [h('span', { class: 'vs-label' }, t.vsFirst), chipRow(diffChips(res, state.result.results[0]), 6)]),
-    i === 0 || res.needsStaff ? h('div', { class: 'chips' },
-      i === 0 ? h('span', { class: 'chip best' }, t.bestBy(t.goals[state.prefs.order[0]])) : null,
-      res.needsStaff ? h('span', { class: 'chip staff' }, t.needsStaff) : null) : null,
+    // Just above the week: the chips on one side, and on the other the save menu and the calendar.
+    h('div', { class: 'res-bar' },
+      h('div', { class: 'chips' },
+        i === 0 ? h('span', { class: 'chip best' }, t.bestBy(t.goals[state.prefs.order[0]])) : null,
+        res.needsStaff ? h('span', { class: 'chip staff' }, t.needsStaff) : null),
+      h('div', { class: 'res-tools' },
+        saveMenu(savePng, savePdf),
+        h('button', { class: 'icon-btn tool-btn', 'aria-label': t.addCalendar, 'data-label': t.addCalendar,
+          onclick: () => { exportIcs(res, { term: siteConfig, t }); donateNudge(); } }, calIcon()))),
     weekGrid(res)),
   h('div', { class: 'res-below' },
     res.needsStaff ? h('div', { class: 'note' }, h('strong', {}, t.staffAsk),
       h('ul', { class: 'reasons' }, res.staffRequests.map((q) => h('li', {}, q.kind === 'closed' ? t.askClosed(q.code, q.number) : t.askUnlinked(q.code, q.numbers))))) : null,
     // The sections of this schedule, always shown, as the slip the student registers from.
-    regSlip(res),
-    h('div', { class: 'actions' },
-      h('button', { class: 'btn primary', onclick: () => { savePdf(); donateNudge(); } }, t.savePdf),
-      h('button', { class: 'btn', onclick: () => { savePng(); donateNudge(); } }, t.savePng),
-      h('button', { class: 'btn', onclick: () => { exportIcs(res, { term: siteConfig, t }); donateNudge(); } }, t.addCalendar)))];
+    regSlip(res))];
+}
+
+// ---------- saving: one button, a small menu with two tiles ----------
+// The save button opens a card like the community QR's (white, soft shadow, grows in), with two
+// square tiles: the schedule as an image, or as a PDF. A tap anywhere else, or Esc, closes it.
+const svgEl = (tag, attrs) => { const e = document.createElementNS(SVGNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+function drawn(cls, ...parts) {
+  const s = svgEl('svg', { viewBox: '0 0 24 24', class: cls, 'aria-hidden': 'true' });
+  s.append(...parts);
+  return s;
+}
+// Save: a tray with an arrow going in.
+const saveIcon = () => drawn('ic', svgEl('path', { d: 'M12 3.5v10.5m0 0-4-4m4 4 4-4M4.5 14.5v3A2.5 2.5 0 0 0 7 20h10a2.5 2.5 0 0 0 2.5-2.5v-3' }));
+// Calendar: a page with two rings, its header line, and a plus for «add».
+const calIcon = () => drawn('ic', svgEl('rect', { x: 4, y: 5.5, width: 16, height: 14.5, rx: 2.5 }),
+  svgEl('path', { d: 'M4 10h16M8.5 3.5v4M15.5 3.5v4M12 12.5v5M9.5 15h5' }));
+// The tiles: a picture (frame, hills, sun) and a page with a folded corner and a PDF label.
+const imgTileIcon = () => drawn('tile-ic', svgEl('rect', { x: 3.5, y: 4.5, width: 17, height: 15, rx: 2.5 }),
+  svgEl('path', { d: 'm3.8 16.5 5.2-5 4 3.8 2.5-2.3 4.7 4.2' }), svgEl('circle', { cx: 15.5, cy: 9, r: 1.6 }));
+const pdfTileIcon = () => {
+  const label = svgEl('text', { x: 12, y: 17.6, 'text-anchor': 'middle', class: 'pdf-txt' }); label.textContent = 'PDF';
+  return drawn('tile-ic', svgEl('path', { d: 'M6.5 3.5h7.5l4.5 4.5v12.5H6.5zM14 3.5V8h4.5' }), svgEl('rect', { x: 3.5, y: 12.5, width: 17, height: 6.5, rx: 1.8, class: 'pdf-badge' }), label);
+};
+function closeSaveMenus(except) {
+  for (const m of document.querySelectorAll('.save-menu.open')) {
+    if (m === except) continue;
+    m.classList.remove('open'); m.querySelector('.tool-btn')?.setAttribute('aria-expanded', 'false');
+  }
+}
+document.addEventListener('click', (e) => { if (!e.target.closest?.('.save-menu')) closeSaveMenus(); });
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  const open = document.querySelector('.save-menu.open');
+  if (open) { closeSaveMenus(); open.querySelector('.tool-btn')?.focus(); }
+});
+function saveMenu(savePng, savePdf) {
+  const t = T();
+  const pick = (fn) => () => { closeSaveMenus(); fn(); donateNudge(); };
+  return h('div', { class: 'save-menu' },
+    h('button', { class: 'icon-btn tool-btn', 'aria-label': t.saveSchedule, 'data-label': t.saveSchedule, 'aria-haspopup': 'true', 'aria-expanded': 'false',
+      onclick: (e, el) => {
+        const menu = el.parentNode, open = !menu.classList.contains('open');
+        closeSaveMenus(menu);
+        menu.classList.toggle('open', open); el.setAttribute('aria-expanded', String(open));
+        if (open) setTimeout(() => menu.querySelector('.save-tile')?.focus({ preventScroll: true }), 60);
+      } }, saveIcon()),
+    h('div', { class: 'save-pop', role: 'group', 'aria-label': t.saveSchedule },
+      h('b', { class: 'save-pop-title' }, t.saveSchedule),
+      h('div', { class: 'save-tiles' },
+        h('button', { class: 'save-tile', onclick: pick(savePng) }, imgTileIcon(), h('span', {}, t.tileImage)),
+        h('button', { class: 'save-tile', onclick: pick(savePdf) }, pdfTileIcon(), h('span', {}, t.tilePdf)))));
 }
 
 function results() {
