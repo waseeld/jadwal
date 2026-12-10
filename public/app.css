@@ -197,9 +197,14 @@ details.more summary { cursor: pointer; color: var(--green); font-weight: 500; p
 .res-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
 .res-bar .chips { margin-bottom: 0; }
 .res-tools { display: flex; gap: 8px; margin-inline-start: auto; }
-.tool-btn { position: relative; width: 44px; height: 44px; border-radius: 14px; background: var(--surface); box-shadow: var(--shadow); }
-.tool-btn .ic { width: 22px; height: 22px; }
-.tool-btn[aria-expanded="true"] { background: var(--green); border-color: var(--green); color: #fff; }
+.res-tools { gap: 10px; }
+/* Big and easy to spot: save is solid green, the calendar a light green with a green edge. */
+.tool-btn { position: relative; width: 56px; height: 56px; border-radius: 18px; border: 2px solid var(--green); background: var(--tint); color: var(--green-deep);
+  box-shadow: 0 10px 22px -12px rgba(31, 77, 56, .55); }
+.tool-btn .ic { width: 28px; height: 28px; stroke-width: 2; }
+.save-menu > .tool-btn { background: var(--green); color: #fff; }
+.save-menu > .tool-btn:hover:not(:disabled) { background: var(--green-deep); border-color: var(--green-deep); }
+.tool-btn[aria-expanded="true"] { background: var(--green-deep); border-color: var(--green-deep); color: #fff; }
 /* The button's name, shown while the pointer is on it (not while its menu is open). */
 @media (hover: hover) {
   .tool-btn::after { content: attr(data-label); position: absolute; bottom: calc(100% + 8px); left: 50%; translate: -50% 4px; white-space: nowrap;
