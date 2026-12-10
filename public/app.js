@@ -914,7 +914,7 @@ function plan() {
 
   // Courses: three plain choices for each course, and a quick way to set them all at once.
   const setAll = (m) => { for (const c of state.imported.courses) p.modes[c.code] = m; rerender(); };
-  const courses = h('div', { class: 'card courses-card' },
+  const courses = h('div', { class: 'card' },
     head('courses', t.coursesTitle, t.coursesHint),
     h('div', { class: 'set-all' }, h('span', {}, t.setAll),
       h('button', { class: 'chip', onclick: () => setAll('required') }, t.required),
@@ -922,7 +922,7 @@ function plan() {
     state.imported.courses.map((c) => {
       const mode = p.modes[c.code] || 'optional';
       const btn = (m, label, cls) => h('button', { class: cls, 'aria-pressed': String(mode === m), onclick: () => { p.modes[c.code] = m; rerender(); } }, label);
-      return h('div', { class: 'course m-' + mode },
+      return h('div', { class: 'course' },
         h('div', {}, h('div', { class: 't' }, cname(c)), h('div', { class: 's' }, c.code, ' · ', t.hoursUnit(c.hours), ' · ', t.sectionsN(c.sections.length))),
         h('div', { class: 'seg', role: 'group', 'aria-label': cname(c) },
           btn('required', t.required, 'req'), btn('optional', t.optional, 'opt'), btn('avoid', t.avoid, 'avo')));

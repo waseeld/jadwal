@@ -608,29 +608,3 @@ details[open]::details-content { block-size: auto; opacity: 1; }
 @media (min-width: 1024px) { .course > .seg { flex: 0 0 280px; } }
 /* Results list: just the number and the shape of the week. */
 .res-item .mini-arcade { height: 26px; }
-
-/* ---------- wishes: courses card, dark panel with light rows tinted by choice (Ismail, Dec 2026, option 3) ---------- */
-.courses-card { background: #163A2B; color: #fff; }
-.courses-card > .wish-head { background: #0F2A1F; }
-.courses-card > .wish-head h2 { color: #fff; }
-.courses-card .head-ic { background: rgba(255, 255, 255, .12); color: #fff; box-shadow: none; }
-.courses-card .wish-head .hint { color: #C9D8D0; }
-.courses-card .set-all { color: #C9D8D0; border-bottom-color: #2B5A45; }
-.courses-card .chip { background: #fff; border-color: #fff; color: #17261F; font-weight: 600; }
-.courses-card .chip:hover { border-color: #7FD6A8; }
-.courses-card .course { background: #fff; color: #17261F; border: 0; border-radius: 12px; padding: 10px 12px; margin-top: 8px; box-shadow: 0 2px 6px rgba(0, 0, 0, .18); transition: background-color 200ms var(--ease); }
-.courses-card .course:last-child { padding-bottom: 10px; }
-.courses-card .course .s { color: #5E6A64; }
-.courses-card .course.m-required { background: #DDF3E6; }
-.courses-card .course.m-avoid { background: #D9DEDB; }
-.courses-card .course.m-avoid .t { color: #5E6661; text-decoration: line-through; text-decoration-color: rgba(23, 38, 31, .35); }
-.courses-card .seg { background: #F1F3F2; }
-.courses-card .course.m-required .seg { background: #fff; }
-.courses-card .course.m-avoid .seg { background: #ECEFED; }
-.courses-card .seg button { color: #4F5F57; }
-.courses-card .seg[data-mode="req"] > .seg-pill { background: #1F7A4D; }
-.courses-card .seg[data-mode="opt"] > .seg-pill { background: #F2C14E; box-shadow: none; }
-.courses-card .seg[data-mode="avo"] > .seg-pill { background: #5E6661; box-shadow: none; }
-.courses-card .seg button.req[aria-pressed="true"] { color: #fff; font-weight: 700; }
-.courses-card .seg button.opt[aria-pressed="true"] { color: #2A1C00; font-weight: 700; }
-.courses-card .seg button.avo[aria-pressed="true"] { color: #fff; font-weight: 700; }
