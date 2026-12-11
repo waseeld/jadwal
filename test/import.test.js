@@ -101,3 +101,44 @@ test('bookmark: the copied table (with live hidden values) reads like the full p
   assert.deepEqual(readPage(new TextEncoder().encode('<html><body>hi</body></html>'), docOf), { ok: false, reason: 'noTable' });
   assert.equal(grabTable(docOf('<html><body><p>home</p></body></html>')), null);
 });
+
+// Real portal order seen by a student: a course can start with its practical (عملي)
+// row, before the theory (نظري) row. The practical must still be linked, or the
+// schedule silently drops the lab.
+test('practical listed before its theory is still linked (lab-first order)', () => {
+  let i = 0;
+  const row = (code, name, num, type, hours, section) => `<tr class="ROW1">
+    <td>${code}</td><td>${name}</td><td>${num}</td><td>${type}</td><td>${hours}</td><td><span>مفتوحة</span></td>
+    <td><a><input id="myForm:offeredCoursesTable:${i}:instructor" type="hidden" value="---"/>
+    <input id="myForm:offeredCoursesTable:${i++}:section" type="hidden" value="${section}"/></a></td></tr>`;
+  const html = `<form id="myForm"><table id="myForm:offeredCoursesTable"><tbody>
+    ${row('عال 3304', 'المترجمات ونظرية الحوسبة', '6054', 'نظري', '3', ' 1 @t 08:00 ص - 08:50 ص @r CL-1')}
+    ${row('عال 3304', 'المترجمات ونظرية الحوسبة', '6051', 'عملي', '', ' 3 @t 08:00 ص - 08:50 ص @r CL-2')}
+    ${row('عال 3304', 'المترجمات ونظرية الحوسبة', '6055', 'نظري', '3', ' 2 @t 08:00 ص - 08:50 ص @r CL-1')}
+    ${row('عال 3304', 'المترجمات ونظرية الحوسبة', '6053', 'عملي', '', ' 4 @t 08:00 ص - 08:50 ص @r CL-2')}
+    ${row('تقا 3410', 'قابلية التوسع في البيانات وتحليلاتها', '5923', 'عملي', '', ' 3 @t 08:00 ص - 08:50 ص @r CL-210 @n  3 @t 09:00 ص - 09:50 ص @r CL-210')}
+    ${row('تقا 3410', 'قابلية التوسع في البيانات وتحليلاتها', '5925', 'نظري', '3', ' 2 @t 10:00 ص - 10:50 ص @r CL-205 @n  2 @t 11:00 ص - 11:50 ص @r CL-205')}
+    ${row('تقا 3320', 'مادة', '5727', 'عملي', '', ' 4 @t 08:00 ص - 08:50 ص @r CL-106')}
+    ${row('تقا 3320', 'مادة', '5731', 'نظري', '3', ' 2 @t 10:00 ص - 10:50 ص @r CL-105')}
+    ${row('تقا 3320', 'مادة', '5724', 'عملي', '', ' 5 @t 01:00 م - 01:50 م @r CL-106')}
+    ${row('تقا 9999', 'عملي وحده', '1', 'عملي', '', ' 1 @t 01:00 م - 01:50 م @r X')}
+    ${row('تقا 9998', 'مادة أخرى', '2', 'نظري', '2', ' 1 @t 03:00 م - 03:50 م @r X')}
+  </tbody></table></form>`;
+  const r = parsePortal(docOf(html));
+  const link = (code, num) => r.courses.find((c) => c.code === code).sections.find((s) => s.number === num).linkedTo;
+  // theory-first order keeps working
+  assert.equal(link('عال 3304', '6051'), '6054');
+  assert.equal(link('عال 3304', '6053'), '6055');
+  // lab-first order: the practical belongs to the theory right after it
+  assert.equal(link('تقا 3410', '5923'), '5925');
+  assert.equal(link('تقا 3320', '5727'), '5731');
+  assert.equal(link('تقا 3320', '5724'), '5731');
+  // a practical with no theory of its own course anywhere stays unlinked and is reported
+  assert.equal(link('تقا 9999', '1'), null);
+  assert.deepEqual(r.warnings.filter((w) => w.kind === 'practicalNotLinked').map((w) => w.code), ['تقا 9999']);
+
+  // And the schedule now carries the lab: Tuesday 08:00-09:50 for تقا 3410.
+  const out = solve({ courses: r.courses.filter((c) => c.code === 'تقا 3410'), prefs: { ...defaultPrefs(), modes: { 'تقا 3410': 'required' }, targetHours: 3 } });
+  const nums = out.results[0].courses[0].choices[0].sections.map((s) => s.number).sort();
+  assert.deepEqual(nums, ['5923', '5925']);
+});

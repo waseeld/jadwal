@@ -63,6 +63,11 @@ export function parsePortal(doc) {
   const warnings = [];
   const sections = [];
   let lastTheory = null;
+  let pending = []; // practicals seen before any theory row of their course
+  const flushPending = () => {
+    for (const p of pending) warnings.push({ kind: 'practicalNotLinked', code: p.code, number: p.number });
+    pending = [];
+  };
 
   for (const row of rows) {
     const cells = [...row.children].filter((c) => c.tagName === 'TD');
@@ -96,15 +101,23 @@ export function parsePortal(doc) {
       hours: h,
       linkedTo: null,
     };
+    // A practical row has no hours and belongs to the theory row next to it.
+    // Usually the theory comes first and its practicals follow it. But the portal
+    // sometimes lists a practical BEFORE its theory (e.g. the first row of a course
+    // is عملي). Such a practical waits for the next theory row of the same course.
+    if (pending.length && pending[0].code !== code) flushPending();
     if (kind === 'practical') {
-      // The practical row sits right under its theory row and has no hours.
-      if (lastTheory && lastTheory.code === code && h === null) sec.linkedTo = lastTheory.number;
-      else warnings.push({ kind: 'practicalNotLinked', code, number });
+      if (h !== null) warnings.push({ kind: 'practicalNotLinked', code, number });
+      else if (lastTheory && lastTheory.code === code) sec.linkedTo = lastTheory.number;
+      else pending.push(sec);
     } else {
       lastTheory = sec;
+      for (const p of pending) p.linkedTo = sec.number;
+      pending = [];
     }
     sections.push(sec);
   }
+  flushPending();
 
   const byCode = new Map();
   for (const s of sections) {
