@@ -93,6 +93,25 @@ export function changedCourses(stored, incoming) {
 
 const ready = new WeakMap(); // the table is made once per worker and database
 
+const makeTable = (DB) => {
+  if (!ready.has(DB)) ready.set(DB, DB.prepare(SCHEMA).run().catch((e) => { ready.delete(DB); throw e; }));
+  return ready.get(DB);
+};
+
+// A quick check from the browser: /api/sections says if the database is linked and how many
+// sections it holds (a count only, never the sections). Makes the table if it is not there yet.
+export async function onRequestGet({ env }) {
+  const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+  if (!env.DB) return json({ db: false, note: 'No D1 binding named DB on this deployment' });
+  try {
+    await makeTable(env.DB);
+    const r = await env.DB.prepare('SELECT COUNT(*) AS n FROM sections').first();
+    return json({ db: true, table: 'sections', sections: r?.n ?? 0 });
+  } catch (e) {
+    return json({ db: true, error: String(e?.message || e) }, 500);
+  }
+}
+
 export async function onRequestPost({ request, env }) {
   const nothing = new Response(null, { status: 204 });
   if (!env.DB) return nothing;
@@ -105,8 +124,7 @@ export async function onRequestPost({ request, env }) {
   try { body = JSON.parse(text); } catch { return new Response(null, { status: 400 }); }
   const clean = cleanSections(body);
   if (!clean) return new Response(null, { status: 400 });
-  if (!ready.has(env.DB)) ready.set(env.DB, env.DB.prepare(SCHEMA).run().catch((e) => { ready.delete(env.DB); throw e; }));
-  await ready.get(env.DB);
+  await makeTable(env.DB);
   const codes = [...new Set(clean.rows.map((r) => r.code))];
   const marks = codes.map((_, i) => `?${i + 2}`).join(', ');
   const { results: stored = [] } = await env.DB.prepare(`SELECT * FROM sections WHERE term = ?1 AND code IN (${marks})`)

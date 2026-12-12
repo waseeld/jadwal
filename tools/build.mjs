@@ -96,8 +96,8 @@ self.addEventListener('activate', (e) => e.waitUntil(caches.keys()
   .then(() => self.clients.claim())));
 self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url);
-  // Videos, the worker itself and other sites always go to the network.
-  if (e.request.method !== 'GET' || u.origin !== location.origin || u.pathname === '/sw.js' || /\\.(mp4|webm)$/.test(u.pathname)) return;
+  // Videos, the worker itself, the functions (/api/) and other sites always go to the network.
+  if (e.request.method !== 'GET' || u.origin !== location.origin || u.pathname === '/sw.js' || u.pathname.startsWith('/api/') || /\\.(mp4|webm)$/.test(u.pathname)) return;
   // The page is kept as "/" (Cloudflare redirects /index.html to /). A kept answer that came
   // through a redirect is never given to a page load: the browser refuses it.
   const key = e.request.mode === 'navigate' ? '/' : u.pathname;

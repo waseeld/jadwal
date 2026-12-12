@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
-import { cleanSections, onRequestPost } from '../functions/api/sections.js';
+import { cleanSections, onRequestPost, onRequestGet } from '../functions/api/sections.js';
 
 const sample = JSON.parse(readFileSync(new URL('../demo/sample.json', import.meta.url), 'utf8'));
 const body = { term: '1448-2', courses: sample.courses };
@@ -17,6 +17,7 @@ function fakeDB() {
     bind: (...a) => stmt(sql, a),
     run: async () => { db.prepare(sql).run(...args); return {}; },
     all: async () => ({ results: db.prepare(sql).all(...args) }),
+    first: async () => db.prepare(sql).get(...args) ?? null,
   });
   return {
     db,
@@ -100,4 +101,12 @@ test('no database: does nothing; other sites and junk are refused', async () => 
   assert.equal((await post('{not json', { DB })).status, 400);
   assert.equal((await post('x'.repeat(300 * 1024), { DB })).status, 413);
   assert.equal(DB.db.prepare("SELECT name FROM sqlite_master WHERE name = 'sections'").all().length, 0, 'nothing was written');
+});
+
+test('the check page says if the database is linked, with a count only', async () => {
+  assert.deepEqual(await (await onRequestGet({ env: {} })).json(), { db: false, note: 'No D1 binding named DB on this deployment' });
+  const DB = fakeDB();
+  assert.deepEqual(await (await onRequestGet({ env: { DB } })).json(), { db: true, table: 'sections', sections: 0 });
+  await post(body, { DB });
+  assert.equal((await (await onRequestGet({ env: { DB } })).json()).sections, DB.rows().length);
 });
