@@ -708,7 +708,7 @@ body { background: transparent; }
      scrolls inside it, and once the list reaches its end the wheel moves the page on. */
   .plan-courses { position: relative; min-height: 560px; }
   .plan-courses > .course-card { position: absolute; inset: 0; margin: 0; display: flex; flex-direction: column; }
-  .course-card .course-list { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #D8CCAC transparent;
+  .course-card .course-list { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #9CC3AC transparent;
     margin-inline: -8px; padding-inline: 8px; mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); padding-bottom: 20px; }
   .plan-dock { position: static; padding: 4px 0 24px; background: none; }
   .plan-dock .inner { max-width: none; }
@@ -867,22 +867,28 @@ body { background: transparent; }
 .l-sample-cta { gap: 8px; }
 .l-sample-cta .ic { width: 16px; height: 16px; fill: currentColor; }
 
-/* The courses card: its own look (deep green head, warm sand body, each course on a white tile),
-   in the same family as the green-tinted condition cards beside it. */
-.course-card { background: #FBF8F0; box-shadow: 0 1px 2px rgba(94,74,28,.06), 0 10px 28px -16px rgba(94,74,28,.35); }
-.course-card > .wish-head { background: var(--green-deep); color: #fff; }
-.course-card > .wish-head h2 { color: #fff; }
-.course-card > .wish-head .head-ic { background: rgba(255,255,255,.14); color: #fff; box-shadow: none; }
-.course-card > .wish-head .tip-btn { background: rgba(255,255,255,.16); color: #fff; }
-.course-card .set-all { border-bottom-color: #EDE4CC; }
+/* The courses card: light green, matching the site's green; each course on a white tile
+   (Ismail's pick, 2026-12-12). */
+.course-card { background: var(--tint); box-shadow: none; }
+.course-card > .wish-head { background: transparent; color: var(--green-deep); }
+.course-card > .wish-head h2 { color: var(--green-deep); }
+.course-card > .wish-head .head-ic { background: #fff; color: var(--green-deep); box-shadow: none; }
+.course-card > .wish-head .tip-btn { background: #fff; color: var(--green-deep); }
+.course-card .set-all { border-bottom-color: rgba(31,77,56,.12); }
 .course-card .set-all .chip { background: #fff; }
 .course-card .course-list { display: grid; gap: 8px; padding-top: 10px; }
-.course-card .course { background: #fff; border: 1px solid #EFE7D2; border-radius: 14px; padding: 10px 12px; box-shadow: 0 1px 2px rgba(94,74,28,.05);
+.course-card .course { background: #fff; border: 1px solid #C9DDD0; border-radius: 14px; padding: 10px 12px; box-shadow: 0 1px 2px rgba(31,77,56,.05);
   transition: border-color .2s var(--ease), box-shadow .2s var(--ease); }
-.course-card .course:last-child { padding-bottom: 10px; border-bottom: 1px solid #EFE7D2; }
-.course-card .course:hover { border-color: #DCCFAE; box-shadow: 0 6px 16px -10px rgba(94,74,28,.4); }
-.course-card .course .s { color: #7A6A45; }
-.course-card .seg { background: #F7F3E8; }
+.course-card .course:last-child { padding-bottom: 10px; border-bottom: 1px solid #C9DDD0; }
+.course-card .course:hover { border-color: #9CC3AC; box-shadow: 0 6px 16px -10px rgba(31,77,56,.4); }
+.course-card .course .s { color: var(--ink-2); }
+.course-card .seg { background: var(--tint); }
+.course-card .seg[data-mode="req"] > .seg-pill { background: var(--green-deep); }
+.course-card .seg[data-mode="req"] > button[aria-pressed="true"] { color: #fff; }
+.course-card .seg[data-mode="opt"] > .seg-pill { background: #fff; box-shadow: inset 0 0 0 1.5px var(--green); }
+.course-card .seg[data-mode="opt"] > button[aria-pressed="true"] { color: var(--green-deep); font-weight: 600; }
+.course-card .seg[data-mode="avo"] > .seg-pill { background: var(--warn-soft); box-shadow: inset 0 0 0 1px #EBC9B8; }
+.course-card .seg[data-mode="avo"] > button[aria-pressed="true"] { color: var(--warn); font-weight: 600; }
 /* Each course row: name beside its three choices when the column is wide enough, else the choices
    go under the name (decided by the column's own width, so it fits at every screen size). */
 .course-card .course-list { container-type: inline-size; }
@@ -895,6 +901,6 @@ body { background: transparent; }
 }
 /* Calm changes: a course's tile warms softly when its choice changes. */
 .course-card .course { transition: border-color .35s var(--ease), box-shadow .35s var(--ease), background-color .35s var(--ease); }
-.course-card .course:has(.req[aria-pressed="true"]) { border-color: #C9DDD0; background: #FBFDFB; }
+.course-card .course:has(.req[aria-pressed="true"]) { border-color: #9CC3AC; background: #fff; }
 .course-card .course:has(.avo[aria-pressed="true"]) { border-color: #EFD3C4; background: #FFFBF8; }
 .sum-bar .goal-band { transition: inset-inline-start 500ms var(--ease-smooth-out), width 500ms var(--ease-smooth-out); }
