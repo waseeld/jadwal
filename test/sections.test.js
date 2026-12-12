@@ -5,6 +5,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { cleanSections, onRequestPost, onRequestGet } from '../functions/api/sections.js';
+import { guessMajor } from '../lib/guess-major.js';
+import { MAJORS } from '../lib/majors.js';
 
 const sample = JSON.parse(readFileSync(new URL('../demo/sample.json', import.meta.url), 'utf8'));
 const body = { term: '1448-2', courses: sample.courses };
@@ -106,7 +108,32 @@ test('no database: does nothing; other sites and junk are refused', async () => 
 test('the check page says if the database is linked, with a count only', async () => {
   assert.deepEqual(await (await onRequestGet({ env: {} })).json(), { db: false, note: 'No D1 binding named DB on this deployment' });
   const DB = fakeDB();
-  assert.deepEqual(await (await onRequestGet({ env: { DB } })).json(), { db: true, table: 'sections', sections: 0 });
+  assert.deepEqual(await (await onRequestGet({ env: { DB } })).json(), { db: true, table: 'sections', sections: 0, students: 0 });
   await post(body, { DB });
   assert.equal((await (await onRequestGet({ env: { DB } })).json()).sections, DB.rows().length);
+});
+
+test('usage: counted only when the browser asks, by college and major, never a student row', async () => {
+  const DB = fakeDB();
+  await post(body, { DB });
+  await post({ ...body, count: true }, { DB });
+  await post({ ...body, count: true }, { DB });
+  const rows = DB.db.prepare('SELECT * FROM usage').all();
+  assert.equal(rows.length, 1);
+  assert.deepEqual(Object.keys(rows[0]).sort(), ['college', 'day', 'major', 'students', 'term']);
+  assert.equal(rows[0].college, 'الشريعة');
+  assert.equal(rows[0].major, 'الشريعة');
+  assert.equal(rows[0].students, 2);
+  assert.equal((await (await onRequestGet({ env: { DB } })).json()).students, 2);
+});
+
+test('the major is told from the courses, and left unknown when it cannot be', () => {
+  assert.deepEqual(guessMajor(sample.courses.map((c) => c.code)), { college: 'الشريعة', major: 'الشريعة' });
+  for (const m of MAJORS) {
+    const g = guessMajor(m.codes.slice(0, 10));
+    assert.ok(g.major === m.major || g.major === 'غير معروف', m.major);
+    assert.ok(g.college === m.college || g.college === 'غير معروف', m.college);
+  }
+  assert.deepEqual(guessMajor(['xyz 1', 'abc 2']), { college: 'غير معروف', major: 'غير معروف' });
+  assert.deepEqual(guessMajor([]), { college: 'غير معروف', major: 'غير معروف' });
 });

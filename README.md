@@ -92,3 +92,18 @@ It needs a Cloudflare D1 database bound to the Pages project:
 
 Without the binding the function does nothing. To read the list: D1 → `jadwal-sections` → Console,
 for example `SELECT code, name, type, number, instructor, meetings FROM sections WHERE term = '1448-2' ORDER BY code, number;`.
+
+## Usage numbers (how many students, by college and major)
+
+The same request counts the student once per term (the browser keeps `jadwal.counted` = the term,
+so a second import on that browser is not counted again). The college and major are told from the
+imported course codes (`lib/guess-major.js`, using `lib/majors.js`, made from `demo/data` by
+`node tools/make-majors.mjs`); when it cannot tell, it writes «غير معروف». Only counts are kept, in
+the `usage` table: term, college, major, day, students. Nothing about any one student.
+
+`/api/sections` shows the totals (sections and students). For the numbers by college and major, in
+the D1 console:
+
+```
+SELECT college, major, SUM(students) AS students FROM usage WHERE term = '1448-2' GROUP BY college, major ORDER BY students DESC;
+```

@@ -656,8 +656,12 @@ function shareSections(courses) {
   if (IS_DEMO || IS_SAMPLE || !/^\d{4}-\d$/.test(siteConfig.term || '')) return;
   const list = courses.map((c) => ({ code: c.code, name: c.name, hours: c.hours,
     sections: c.sections.map((s) => ({ number: s.number, type: s.type, status: s.status, instructor: s.instructor, linkedTo: s.linkedTo, meetings: s.meetings })) }));
+  // Counted once per term on this browser, in the usage numbers (college and major only).
+  const COUNTED = 'jadwal.counted';
+  const count = localStorage.getItem(COUNTED) !== siteConfig.term;
   fetch('/api/sections', { method: 'POST', headers: { 'content-type': 'application/json' }, keepalive: true,
-    body: JSON.stringify({ term: siteConfig.term, courses: list }) }).catch(() => {});
+    body: JSON.stringify({ term: siteConfig.term, count, courses: list }) })
+    .then((r) => { if (count && r.ok) localStorage.setItem(COUNTED, siteConfig.term); }).catch(() => {});
 }
 
 let importAgainOpen = false;

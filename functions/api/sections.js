@@ -10,6 +10,8 @@
 //
 // Needs a D1 database bound as DB on the Pages project. Without it the request does nothing.
 
+import { guessMajor } from '../../lib/guess-major.js';
+
 const MAX_BODY = 256 * 1024;
 const MAX_COURSES = 80;
 const MAX_SECTIONS = 120;
@@ -36,6 +38,19 @@ const INSERT = `INSERT INTO sections (term, code, type, number, name, hours, sta
 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?11)`;
 const DELETE = 'DELETE FROM sections WHERE term = ?1 AND code = ?2';
 const SEEN = 'UPDATE sections SET last_seen = ?3, seen = seen + 1 WHERE term = ?1 AND code = ?2';
+
+// How many students used Jadwal, per term, college, major and day. Counts only: no row is ever
+// about one student. The browser asks to be counted once per term (count: true).
+const USAGE = `CREATE TABLE IF NOT EXISTS usage (
+  term TEXT NOT NULL,
+  college TEXT NOT NULL,
+  major TEXT NOT NULL,
+  day TEXT NOT NULL,
+  students INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (term, college, major, day)
+)`;
+const COUNT = `INSERT INTO usage (term, college, major, day, students) VALUES (?1, ?2, ?3, ?4, 1)
+ON CONFLICT (term, college, major, day) DO UPDATE SET students = students + 1`;
 
 const str = (v, max) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
 const minute = (v) => Number.isInteger(v) && v >= 0 && v < 24 * 60;
@@ -94,7 +109,7 @@ export function changedCourses(stored, incoming) {
 const ready = new WeakMap(); // the table is made once per worker and database
 
 const makeTable = (DB) => {
-  if (!ready.has(DB)) ready.set(DB, DB.prepare(SCHEMA).run().catch((e) => { ready.delete(DB); throw e; }));
+  if (!ready.has(DB)) ready.set(DB, DB.batch([DB.prepare(SCHEMA), DB.prepare(USAGE)]).catch((e) => { ready.delete(DB); throw e; }));
   return ready.get(DB);
 };
 
@@ -106,7 +121,8 @@ export async function onRequestGet({ env }) {
   try {
     await makeTable(env.DB);
     const r = await env.DB.prepare('SELECT COUNT(*) AS n FROM sections').first();
-    return json({ db: true, table: 'sections', sections: r?.n ?? 0 });
+    const u = await env.DB.prepare('SELECT COALESCE(SUM(students), 0) AS n FROM usage').first();
+    return json({ db: true, table: 'sections', sections: r?.n ?? 0, students: u?.n ?? 0 });
   } catch (e) {
     return json({ db: true, error: String(e?.message || e) }, 500);
   }
@@ -139,6 +155,10 @@ export async function onRequestPost({ request, env }) {
     for (const r of clean.rows.filter((x) => x.code === code)) {
       steps.push(ins.bind(clean.term, r.code, r.type, r.number, r.name, r.hours, r.status, r.instructor, r.linkedTo, JSON.stringify(r.meetings), day));
     }
+  }
+  if (body.count === true) {
+    const g = guessMajor(codes);
+    steps.push(env.DB.prepare(COUNT).bind(clean.term, g.college, g.major, day));
   }
   await env.DB.batch(steps); // one transaction: a course is never left half replaced
   return nothing;
