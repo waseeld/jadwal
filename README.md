@@ -107,3 +107,13 @@ the D1 console:
 ```
 SELECT college, major, SUM(students) AS students FROM usage WHERE term = '1448-2' GROUP BY college, major ORDER BY students DESC;
 ```
+
+## How the site is used (pages, clicks, time)
+
+`public/track.js` sends, in small batches to `/api/events`: each page opened, the time it stayed on
+screen, clicks (the button's own words or the link), imports and searches. Each browser gets a random
+id (`jadwal.anon` in localStorage) and each visit its own id; no name, student number or IP address.
+The import ties that random id to the college and major (`devices` table).
+
+The owner's page: `/api/stats?key=…` with the key set in Cloudflare (Settings → Variables and
+Secrets → `STATS_KEY`, type Secret). Without the key the page answers 404.

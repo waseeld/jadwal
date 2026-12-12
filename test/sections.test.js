@@ -137,3 +137,35 @@ test('the major is told from the courses, and left unknown when it cannot be', (
   assert.deepEqual(guessMajor(['xyz 1', 'abc 2']), { college: 'غير معروف', major: 'غير معروف' });
   assert.deepEqual(guessMajor([]), { college: 'غير معروف', major: 'غير معروف' });
 });
+
+test('events: only checked fields, times moved onto the server clock, junk dropped', async () => {
+  const { cleanEvents } = await import('../functions/api/events.js');
+  const now = 1_800_000_000_000;
+  const c = cleanEvents({ anon: '1b4e28ba-2fa1-11d2-883f-0016d3cca427', mode: 'real', now: now - 5000, name: 'x', events: [
+    { at: now - 6000, visit: 'abc-1|123', type: 'click', page: '/plan', target: '  حفظ   صورة ', studentId: '4401' },
+    { at: now - 6000, visit: 'abc-1', type: 'hack', page: '/plan' },
+    { at: now - 6000, visit: 'abc-1', type: 'view', page: 'javascript:x' },
+  ] }, now);
+  assert.equal(c.events.length, 1);
+  assert.deepEqual(c.events[0], { visit: 'abc-1', ts: now - 1000, type: 'click', page: '/plan', target: 'حفظ صورة', n: null, ms: null });
+  assert.equal(cleanEvents({ anon: 'Robert<script>', mode: 'real', now, events: [] }, now), null);
+  assert.equal(cleanEvents({ anon: '1b4e28ba-2fa1', mode: 'live', now, events: [] }, now), null);
+});
+
+test('stats page: needs the key; shows users by college and major, pages, clicks and time', async () => {
+  const { onRequestPost: postEvents } = await import('../functions/api/events.js');
+  const { onRequestGet: statsPage } = await import('../functions/api/stats.js');
+  const DB = fakeDB();
+  const anon = '1b4e28ba-2fa1-11d2-883f-0016d3cca427';
+  await post({ ...body, count: true, anon }, { DB });
+  const now = Date.now();
+  const ev = (type, page, extra = {}) => ({ at: now - 1000, visit: 'v1', type, page, target: '', ...extra });
+  const res = await postEvents({ env: { DB }, request: new Request('https://x.dev/api/events', { method: 'POST', body: JSON.stringify({ anon, mode: 'real', now, events: [
+    ev('view', '/'), ev('time', '/', { ms: 12000 }), ev('view', '/plan'), ev('click', '/plan', { target: 'اعرض أفضل الجداول' }), ev('search', '/plan', { n: 20, ms: 900 })] }) }) });
+  assert.equal(res.status, 204);
+  assert.equal((await statsPage({ env: { DB, STATS_KEY: 'k1' }, request: new Request('https://x.dev/api/stats?key=nope') })).status, 404);
+  assert.equal((await statsPage({ env: { DB }, request: new Request('https://x.dev/api/stats?key=') })).status, 404);
+  const html = await (await statsPage({ env: { DB, STATS_KEY: 'k1' }, request: new Request('https://x.dev/api/stats?key=k1') })).text();
+  for (const s of ['الشريعة', 'اعرض أفضل الجداول', 'الرغبات', '12 ث']) assert.ok(html.includes(s), s);
+  assert.ok(!html.includes(anon), 'no browser id on the page');
+});

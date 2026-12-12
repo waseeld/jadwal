@@ -8,6 +8,7 @@ import { exportPng, exportPdf, exportIcs } from './export.js';
 import { translateCourse } from './glossary.js';
 import { logo, drawLogo } from './logo.js';
 import { GUIDE_STEPS, GUIDE_SPEED } from './guide-steps.js';
+import { startTracking, track, anonId } from './track.js';
 import { IS_DEMO, DEMO_STR, loadIndex, loadMajor, toImport, IS_SAMPLE, SAMPLE_PATH, REAL_IMPORT, loadSample } from './demo-mode.js';
 
 // The demo site (example data) uses its own words for a few lines.
@@ -642,6 +643,7 @@ async function uploadPage(body, status) {
     if (!r.ok) return fail(t.impErr[r.reason] || t.errFile);
     acceptImport({ ok: true, ...r.imported });
     shareSections(r.imported.courses);
+    track('import', '', r.imported.courses.length);
     // Stay on the import page: it now shows what came in, with the next step (wishes) and the
     // way to the details (Data). Never straight to the results.
     if (location.hash !== '#/import') history.replaceState(null, '', '#/import');
@@ -660,7 +662,7 @@ function shareSections(courses) {
   const COUNTED = 'jadwal.counted';
   const count = localStorage.getItem(COUNTED) !== siteConfig.term;
   fetch('/api/sections', { method: 'POST', headers: { 'content-type': 'application/json' }, keepalive: true,
-    body: JSON.stringify({ term: siteConfig.term, count, courses: list }) })
+    body: JSON.stringify({ term: siteConfig.term, count, anon: anonId(), courses: list }) })
     .then((r) => { if (count && r.ok) localStorage.setItem(COUNTED, siteConfig.term); }).catch(() => {});
 }
 
@@ -1220,7 +1222,9 @@ async function findSchedules() {
   route();
   try {
     const input = { courses: state.imported.courses, prefs: state.prefs };
+    const t0 = Date.now();
     state.result = await solveOnDevice(input, IS_DEMO ? 2000 : 3000).catch(() => { throw new Error(t.busyServer); });
+    track('search', '', state.result?.results?.length ?? null, Date.now() - t0);
     shownResult = 0; state.busyDirty = false; state.dataDirty = false; save();
   } catch (e) { toast(e.message); }
   const left = searchingNote ? NOTE_MS - (Date.now() - started) : 0;
@@ -2430,6 +2434,8 @@ if (!IS_DEMO && 'serviceWorker' in navigator && (location.protocol === 'https:' 
 // The sample demo fills in its courses first (only when it has none yet), then opens.
 if (IS_SAMPLE && !state.imported) startSample();
 else route();
+// How the site is used (no personal data): see track.js.
+startTracking(IS_DEMO ? 'demo' : IS_SAMPLE ? 'sample' : 'real');
 // Donation accounts and the WhatsApp links come from /config.json: draw the app pages again
 // once they arrive (the landing page fills its own parts).
 configReady.then(() => { if ((location.hash || '#/') !== '#/') route(); });
