@@ -75,8 +75,13 @@ To record them again: `npm run dev`, then `node tools/record-guide.mjs`.
 After a real import (not the demo or the sample), the browser sends the offered sections to
 `functions/api/sections.js`: course code and name, section number and type, hours, status,
 instructor, days, times and rooms. Nothing about the student: no name, no student number, no wishes;
-the function keeps no IP address, device or import time. Each section is one row (term + course +
-type + number); a later import refreshes it, moves `last_seen` (a day, not a time) and adds 1 to `seen`.
+the function keeps no IP address, device or import time. Each section is one row, unique by its
+key (term + course + type + number), so it is never stored twice however many students import it.
+
+Kept per course, newest import wins: if a course comes in with the same sections as stored, only
+`last_seen` (a day, not a time) moves and `seen` goes up by 1. If anything differs (a time, a room,
+an instructor, a status, a section added or gone), all that course's stored sections are deleted and
+the new ones put in, in one transaction. Courses not in an import are left alone.
 
 It needs a Cloudflare D1 database bound to the Pages project:
 

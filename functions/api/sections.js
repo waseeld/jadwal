@@ -1,8 +1,12 @@
 // Collects the offered sections (الشعب) that students import, so Jadwal builds up a list of every
 // section of the term. Only the course table comes here: course code and name, section number,
 // type, hours, status, instructor, days, times and rooms. Never the student: no name, no student
-// number, no IP address, no device, no exact time. Each section is kept once (term + course +
-// type + number); a later import only refreshes it and moves its last-seen day.
+// number, no IP address, no device, no exact time.
+//
+// Kept per course (term + course code), newest import wins (Ismail, 2026-12-13):
+// - the same sections as stored: nothing changes but the last-seen day and the count;
+// - anything different (a time, a room, an instructor, a status, a section added or gone): all the
+//   course's stored sections are deleted and the new ones put in their place.
 //
 // Needs a D1 database bound as DB on the Pages project. Without it the request does nothing.
 
@@ -28,11 +32,10 @@ const SCHEMA = `CREATE TABLE IF NOT EXISTS sections (
   PRIMARY KEY (term, code, type, number)
 )`;
 
-const UPSERT = `INSERT INTO sections (term, code, type, number, name, hours, status, instructor, linked_to, meetings, first_seen, last_seen)
-VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?11)
-ON CONFLICT (term, code, type, number) DO UPDATE SET
-  name = excluded.name, hours = excluded.hours, status = excluded.status, instructor = excluded.instructor,
-  linked_to = excluded.linked_to, meetings = excluded.meetings, last_seen = excluded.last_seen, seen = seen + 1`;
+const INSERT = `INSERT INTO sections (term, code, type, number, name, hours, status, instructor, linked_to, meetings, first_seen, last_seen)
+VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?11)`;
+const DELETE = 'DELETE FROM sections WHERE term = ?1 AND code = ?2';
+const SEEN = 'UPDATE sections SET last_seen = ?3, seen = seen + 1 WHERE term = ?1 AND code = ?2';
 
 const str = (v, max) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
 const minute = (v) => Number.isInteger(v) && v >= 0 && v < 24 * 60;
@@ -43,6 +46,7 @@ export function cleanSections(body) {
   const term = str(body.term, 10);
   if (!/^\d{4}-\d$/.test(term) || !Array.isArray(body.courses) || body.courses.length > MAX_COURSES) return null;
   const rows = [];
+  const seenKeys = new Set();
   for (const c of body.courses) {
     const code = str(c?.code, 20);
     const name = str(c?.name, 150);
@@ -58,6 +62,9 @@ export function cleanSections(body) {
         meetings.push({ day: m.day, start: m.start, end: m.end, room: str(m.room, 40) });
       }
       const linked = str(s.linkedTo, 10);
+      const key = `${code}|${type}|${number}`;
+      if (seenKeys.has(key)) continue; // a section twice: kept once
+      seenKeys.add(key);
       rows.push({
         code, name, hours, number, type,
         status: s.status === 'open' ? 'open' : 'closed',
@@ -70,7 +77,21 @@ export function cleanSections(body) {
   return rows.length ? { term, rows } : null;
 }
 
-let ready = null; // the table is made once per worker
+// One line per section, sorted: two courses are the same when their lines are the same.
+const fingerprint = (rows) => rows.map((r) => JSON.stringify([r.type, r.number, r.name, r.hours, r.status, r.instructor, r.linkedTo ?? null, r.meetings]))
+  .sort().join('\n');
+const fromDb = (r) => ({ type: r.type, number: r.number, name: r.name, hours: r.hours, status: r.status, instructor: r.instructor, linkedTo: r.linked_to, meetings: JSON.parse(r.meetings) });
+
+// Which courses changed: { code: true } for changed or new, false for the same as stored.
+export function changedCourses(stored, incoming) {
+  const group = (rows) => rows.reduce((m, r) => m.set(r.code, [...(m.get(r.code) || []), r]), new Map());
+  const old = group(stored.map((r) => ({ code: r.code, ...fromDb(r) })));
+  const out = {};
+  for (const [code, rows] of group(incoming)) out[code] = !old.has(code) || fingerprint(old.get(code)) !== fingerprint(rows);
+  return out;
+}
+
+const ready = new WeakMap(); // the table is made once per worker and database
 
 export async function onRequestPost({ request, env }) {
   const nothing = new Response(null, { status: 204 });
@@ -84,11 +105,23 @@ export async function onRequestPost({ request, env }) {
   try { body = JSON.parse(text); } catch { return new Response(null, { status: 400 }); }
   const clean = cleanSections(body);
   if (!clean) return new Response(null, { status: 400 });
-  ready ??= env.DB.prepare(SCHEMA).run().catch((e) => { ready = null; throw e; });
-  await ready;
+  if (!ready.has(env.DB)) ready.set(env.DB, env.DB.prepare(SCHEMA).run().catch((e) => { ready.delete(env.DB); throw e; }));
+  await ready.get(env.DB);
+  const codes = [...new Set(clean.rows.map((r) => r.code))];
+  const marks = codes.map((_, i) => `?${i + 2}`).join(', ');
+  const { results: stored = [] } = await env.DB.prepare(`SELECT * FROM sections WHERE term = ?1 AND code IN (${marks})`)
+    .bind(clean.term, ...codes).all();
+  const changed = changedCourses(stored, clean.rows);
   const day = new Date().toISOString().slice(0, 10);
-  const stmt = env.DB.prepare(UPSERT);
-  await env.DB.batch(clean.rows.map((r) => stmt.bind(clean.term, r.code, r.type, r.number, r.name, r.hours, r.status,
-    r.instructor, r.linkedTo, JSON.stringify(r.meetings), day)));
+  const del = env.DB.prepare(DELETE), ins = env.DB.prepare(INSERT), seen = env.DB.prepare(SEEN);
+  const steps = [];
+  for (const code of codes) {
+    if (!changed[code]) { steps.push(seen.bind(clean.term, code, day)); continue; }
+    steps.push(del.bind(clean.term, code));
+    for (const r of clean.rows.filter((x) => x.code === code)) {
+      steps.push(ins.bind(clean.term, r.code, r.type, r.number, r.name, r.hours, r.status, r.instructor, r.linkedTo, JSON.stringify(r.meetings), day));
+    }
+  }
+  await env.DB.batch(steps); // one transaction: a course is never left half replaced
   return nothing;
 }
