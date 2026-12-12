@@ -89,7 +89,7 @@ test('videos are sent in parts on Cloudflare (iPhone Safari needs 206)', async (
   assert.equal((await videoPart('bytes=2000-', whole())).status, 416);
   assert.equal((await videoPart(null, whole())).status, 200);
   const routes = JSON.parse(readFileSync(new URL('../public/_routes.json', import.meta.url), 'utf8'));
-  assert.deepEqual(routes.include, ['/guide-bm-*'], 'only the videos go through the function');
+  assert.deepEqual(routes.include, ['/guide-bm-*', '/api/*'], 'only the videos and the section list go through functions');
 });
 
 test('the /demo sample data: 12 courses and 144 sections that pass the import checks, with a clash-free answer', () => {

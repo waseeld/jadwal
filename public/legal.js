@@ -1,10 +1,11 @@
 // Terms, privacy and donations pages. DRAFT: the owner must review before launch.
 // Updated 24 Nov 2026: Jadwal is free for everyone; voluntary donations by STC Pay or bank transfer;
 // 25 Nov 2026: no server at all; the page is read and the search runs in the student's browser.
+// 13 Dec 2026: the offered sections (not the student) are kept in Jadwal's list of the term's sections.
 // Each page: a title, one line under it, a short summary, then numbered sections.
 export const LEGAL = {
   ar: {
-    updated: 'آخر تحديث: 25 نوفمبر 2026',
+    updated: 'آخر تحديث: 13 ديسمبر 2026',
     summaryTitle: 'باختصار',
     contactTitle: 'سؤال أو طلب؟',
     contactText: 'تواصل معنا على واتساب، ونرد عليك بأسرع وقت.',
@@ -48,7 +49,8 @@ export const LEGAL = {
       lead: 'ما نأخذه منك، ولماذا، وأين يبقى.',
       summary: [
         'لا نطلب كلمة مرور البوابة أبداً.',
-        'بياناتك لا تصل إلينا أصلاً: لا اسمك، ولا رقمك الجامعي، ولا مقرراتك.',
+        'بياناتك لا تصل إلينا: لا اسمك، ولا رقمك الجامعي، ولا رغباتك، ولا جدولك.',
+        'نحفظ الشعب المطروحة فقط (أوقاتها وقاعاتها ومحاضريها) لنجمع شعب الفصل، بلا أي شيء يدل عليك.',
         'مقرراتك ورغباتك ونتائجك تبقى في متصفحك فقط.',
       ],
       sections: [
@@ -57,10 +59,15 @@ export const LEGAL = {
         ] },
         { h: 'ما نأخذه من صفحة البوابة', p: [
           'زر الاستيراد ينسخ جدول المقررات فقط من الصفحة المفتوحة: رموز المقررات وأسماؤها، الشعب، أوقاتها، أسماء المحاضرين، وحالتها (مفتوحة أو مغلقة).',
-          'يقرأ متصفحك هذا الجدول على جهازك، ولا يُرسل إلى أي مكان. في أعلى الصفحة اسمك ورقمك الجامعي، ولا يُنسخان ولا يُقرآن.',
+          'يقرأ متصفحك هذا الجدول على جهازك. في أعلى الصفحة اسمك ورقمك الجامعي، ولا يُنسخان ولا يُقرآن.',
         ] },
-        { h: 'لا خادم ولا قاعدة بيانات', p: [
-          'ليس لجدول خادم ولا قاعدة بيانات. لا نحفظ مقرراتك ولا رغباتك ولا جداولك ولا أي معرّف لك أو لجهازك.',
+        { h: 'قائمة شعب الفصل', p: [
+          'بعد الاستيراد يرسل متصفحك الشعب المطروحة فقط إلى قائمة جدول لشعب الفصل: رمز المقرر واسمه، رقم الشعبة ونوعها، الساعات، الحالة، المحاضر، الأيام والأوقات والقاعات.',
+          'لا يُرسل معها اسمك ولا رقمك الجامعي ولا رغباتك ولا جدولك، ولا نحفظ عنوان IP ولا جهازك ولا وقت الاستيراد. كل شعبة تُحفظ مرة واحدة مهما استوردها طلاب، فلا يمكن معرفة من استوردها.',
+          'نستخدم هذه القائمة لتحسين جدول، مثل معرفة الشعب المطروحة في الفصل.',
+        ] },
+        { h: 'لا نحفظ شيئاً عنك', p: [
+          'لا نحفظ مقرراتك المختارة ولا رغباتك ولا جداولك ولا أي معرّف لك أو لجهازك.',
           'البحث عن أفضل الجداول يجري في متصفحك على جهازك، فلا تُرسل مقرراتك ولا رغباتك إلى أي مكان.',
         ] },
         { h: 'ما يبقى على جهازك', p: [
@@ -71,8 +78,8 @@ export const LEGAL = {
           'التبرع يتم مباشرة بين حسابك وحسابنا عبر STC Pay أو البنك. جدول لا يرى ولا يحفظ أي بيانات دفع.',
         ] },
         { h: 'من يرى بياناتك', p: [
-          'لا نشارك بياناتك مع أحد ولا نبيعها، فهي لا تصل إلينا أصلاً.',
-          'ملفات الموقع تُقدَّم عبر Cloudflare، وهي لا تحمل أي بيانات عنك.',
+          'لا نشارك بياناتك مع أحد ولا نبيعها، فهي لا تصل إلينا أصلاً. وقائمة الشعب لا نبيعها.',
+          'الموقع وقائمة الشعب على Cloudflare، ولا يحملان أي بيانات عنك.',
         ] },
       ],
     },
@@ -97,7 +104,7 @@ export const LEGAL = {
     },
   },
   en: {
-    updated: 'Last updated: 25 November 2026',
+    updated: 'Last updated: 13 December 2026',
     summaryTitle: 'In short',
     contactTitle: 'A question or a request?',
     contactText: 'Reach us on WhatsApp and we will reply as soon as we can.',
@@ -141,7 +148,8 @@ export const LEGAL = {
       lead: 'What we take, why, and where it stays.',
       summary: [
         'We never ask for your portal password.',
-        'Your data never reaches us: not your name, not your student number, not your courses.',
+        'Your data never reaches us: not your name, not your student number, not your wishes or schedule.',
+        'We keep only the offered sections (times, rooms, instructors) to build the term\'s section list, with nothing that points to you.',
         'Your courses, wishes and results stay in your browser only.',
       ],
       sections: [
@@ -150,10 +158,15 @@ export const LEGAL = {
         ] },
         { h: 'What we take from the portal page', p: [
           'The import bookmark copies only the course table from the open page: course codes and names, sections, times, instructor names and status (open or closed).',
-          'Your browser reads that table on your device; it is never sent anywhere. Your name and student number at the top of the page are never copied or read.',
+          'Your browser reads that table on your device. Your name and student number at the top of the page are never copied or read.',
         ] },
-        { h: 'No server, no database', p: [
-          'Jadwal has no server and no database. We do not keep your courses, wishes, schedules, or any id for you or your device.',
+        { h: 'The term\'s section list', p: [
+          'After an import, your browser sends only the offered sections to Jadwal\'s list of the term\'s sections: course code and name, section number and type, hours, status, instructor, days, times and rooms.',
+          'Your name, student number, wishes and schedule are never sent with them, and we keep no IP address, device or import time. Each section is kept once however many students import it, so no one can tell who imported it.',
+          'We use this list to improve Jadwal, for example to know which sections are offered in the term.',
+        ] },
+        { h: 'Nothing kept about you', p: [
+          'We do not keep your chosen courses, wishes, schedules, or any id for you or your device.',
           'The search for the best schedules runs in your browser, on your device, so your courses and wishes are never sent anywhere.',
         ] },
         { h: 'What stays on your device', p: [
@@ -164,8 +177,8 @@ export const LEGAL = {
           'A donation goes directly from your account to ours by STC Pay or bank. Jadwal never sees or keeps any payment details.',
         ] },
         { h: 'Who sees your data', p: [
-          'We never share or sell your data; it never reaches us at all.',
-          'The site files are delivered by Cloudflare and carry no data about you.',
+          'We never share or sell your data; it never reaches us at all. We do not sell the section list either.',
+          'The site and the section list are on Cloudflare and carry no data about you.',
         ] },
       ],
     },

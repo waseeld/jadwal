@@ -627,7 +627,7 @@ function acceptImport(result) {
 }
 
 // The page (the table the bookmark copied) is read here on this device. Only the course table is
-// kept, in this browser; nothing is sent anywhere.
+// kept, in this browser; the offered sections alone (never the student) also go to shareSections.
 let bookmarkListening = false;
 async function uploadPage(body, status) {
   const t = T();
@@ -641,12 +641,23 @@ async function uploadPage(body, status) {
     const r = readPage(new Uint8Array(await body.arrayBuffer()));
     if (!r.ok) return fail(t.impErr[r.reason] || t.errFile);
     acceptImport({ ok: true, ...r.imported });
+    shareSections(r.imported.courses);
     // Stay on the import page: it now shows what came in, with the next step (wishes) and the
     // way to the details (Data). Never straight to the results.
     if (location.hash !== '#/import') history.replaceState(null, '', '#/import');
     route();
     window.scrollTo({ top: 0, behavior: reduceMotion() ? 'auto' : 'smooth' });
   } catch (e) { fail(e.message); }
+}
+
+// The offered sections (not the student: no name, no student number) go to Jadwal's list of the
+// term's sections. Sent in the background; if it fails nothing changes for the student.
+function shareSections(courses) {
+  if (IS_DEMO || IS_SAMPLE || !/^\d{4}-\d$/.test(siteConfig.term || '')) return;
+  const list = courses.map((c) => ({ code: c.code, name: c.name, hours: c.hours,
+    sections: c.sections.map((s) => ({ number: s.number, type: s.type, status: s.status, instructor: s.instructor, linkedTo: s.linkedTo, meetings: s.meetings })) }));
+  fetch('/api/sections', { method: 'POST', headers: { 'content-type': 'application/json' }, keepalive: true,
+    body: JSON.stringify({ term: siteConfig.term, courses: list }) }).catch(() => {});
 }
 
 let importAgainOpen = false;

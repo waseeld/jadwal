@@ -2,9 +2,10 @@
 
 Finds the best clash-free class schedule for Islamic University of Madinah students.
 
-A static site with no server: the import bookmark copies the course table from the university
-portal, the browser reads it, and the search runs on the student's device in a Web Worker.
-Nothing is sent anywhere; courses, wishes and results stay in the browser (localStorage).
+A static site: the import bookmark copies the course table from the university portal, the browser
+reads it, and the search runs on the student's device in a Web Worker. Courses, wishes and results
+stay in the browser (localStorage). After an import, only the offered sections (never the student)
+are sent to `/api/sections`, which keeps a list of the term's sections (see below).
 
 ## Run it
 
@@ -30,7 +31,7 @@ npm start          # builds dist/ and serves it on http://localhost:3000
 | `site.config.json` | Term, registration banner, WhatsApp, donation accounts |
 | `tools/build.mjs` | Builds `dist/`: bundles and minifies the code, obfuscates the engine, makes `config.json`, the import bookmark and the service worker |
 | `tools/serve.mjs` | Small local server for `dist/` |
-| `functions/` | One tiny Cloudflare function: sends the guide videos in parts (iPhone Safari needs it) |
+| `functions/` | Cloudflare functions: sends the guide videos in parts (iPhone Safari needs it), and `api/sections.js` keeps the imported sections |
 | `test/` | Tests (`npm test`) |
 
 ## The sample-data demo (`/demo`)
@@ -68,3 +69,21 @@ Every push to `main` publishes the site. `public/_headers` sets the security hea
 
 The bookmark guides (`public/guide-bm-*.mp4`) are recordings of `public/guide-bookmark.js`.
 To record them again: `npm run dev`, then `node tools/record-guide.mjs`.
+
+## The section list (`/api/sections`)
+
+After a real import (not the demo or the sample), the browser sends the offered sections to
+`functions/api/sections.js`: course code and name, section number and type, hours, status,
+instructor, days, times and rooms. Nothing about the student: no name, no student number, no wishes;
+the function keeps no IP address, device or import time. Each section is one row (term + course +
+type + number); a later import refreshes it, moves `last_seen` (a day, not a time) and adds 1 to `seen`.
+
+It needs a Cloudflare D1 database bound to the Pages project:
+
+1. Cloudflare dashboard → Storage & Databases → D1 → Create, name it `jadwal-sections`.
+2. Workers & Pages → jadwal → Settings → Bindings → Add → D1 database: variable name `DB`,
+   database `jadwal-sections`. Do it for both Production and Preview.
+3. Deploy again. The table makes itself on the first import.
+
+Without the binding the function does nothing. To read the list: D1 → `jadwal-sections` → Console,
+for example `SELECT code, name, type, number, instructor, meetings FROM sections WHERE term = '1448-2' ORDER BY code, number;`.
