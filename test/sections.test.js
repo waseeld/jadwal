@@ -273,6 +273,7 @@ test('stats page: needs Cloudflare Access; shows users by college and major, pag
   const forged = `${h0}.${(await accessToken({ email: 'someone@else.com' })).split('.')[1]}.${sig}`;
   assert.equal((await statsAs(statsPage, { DB }, forged)).status, 404, 'a changed token fails the signature');
   assert.equal((await statsAs(statsPage, { DB }, await accessToken({ aud: ['other-app'] }))).status, 404, 'another Access application');
+  assert.equal((await statsAs(statsPage, { DB, ACCESS_AUD: 'first-app, other-app' }, await accessToken({ aud: ['other-app'] }))).status, 200, 'several AUD tags, comma separated');
   assert.equal((await statsAs(statsPage, { DB }, await accessToken({ exp: Math.floor(Date.now() / 1000) - 5 }))).status, 404, 'expired');
   assert.equal((await statsPage({ env: { DB }, request: new Request('https://x.dev/api/stats', { headers: { 'cf-access-jwt-assertion': await accessToken() } }) })).status, 404, 'Access not set up: closed');
   const page = await statsAs(statsPage, { DB }, await accessToken(), '?days=7');

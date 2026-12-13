@@ -32,6 +32,7 @@ npm start          # builds dist/ and serves it on http://localhost:3000
 | `tools/build.mjs` | Builds `dist/`: bundles and minifies the code, obfuscates the engine, makes `config.json`, the import bookmark and the service worker |
 | `tools/serve.mjs` | Small local server for `dist/` |
 | `functions/` | Cloudflare functions: sends the guide videos in parts (iPhone Safari needs it), and `api/sections.js` keeps the imported sections |
+| `admin/` | The owner's private numbers dashboard: its own Cloudflare Pages project (`jadwal-admin`), read only on the same D1, behind Cloudflare Access. See `admin/README.md` |
 | `test/` | Tests (`npm test`) |
 
 ## The sample-data demo (`/demo`)
