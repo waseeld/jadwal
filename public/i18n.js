@@ -86,7 +86,7 @@ export const STR = {
     faq: [
       ['هل جدول تابع للجامعة؟', 'لا. جدول أداة مستقلة لتخطيط الجدول، وليست تابعة للجامعة.'],
       ['هل يسجّل الشعب نيابة عني؟', 'لا. جدول يخطط فقط. أنت تسجل الشعب بنفسك في البوابة.'],
-      ['أين تذهب بياناتي؟', 'لا تخرج من جهازك. متصفحك يقرأ جدول المقررات فقط من الصفحة، ويبحث عن الجداول بنفسه. ليس لجدول خادم ولا قاعدة بيانات: مقرراتك ونتائجك تبقى في جهازك، ولا نطلب كلمة مرور البوابة.'],
+      ['أين تذهب بياناتي؟', 'رغباتك ونتائجك تبقى في جهازك، والبحث يجري فيه. نحفظ الشعب، وكليتك وتخصصك ومقرراتك وكيف تستخدم الموقع، مع رقم عشوائي لا يدل عليك، لغرض تحسين جدول وتطويره فقط. لا نحفظ اسمك ولا رقمك الجامعي، ولا نطلب كلمة مرور البوابة.'],
       ['هل جدول مجاني؟', 'نعم، مجاني بالكامل لكل الطلاب: كل المزايا وأفضل 10 جداول، بلا اشتراك ولا دفع. وإن نفعك يمكنك دعمه تطوعاً بأي مبلغ عبر STC Pay أو التحويل البنكي.'],
       ['ماذا لو لم يوجد جدول يناسب رغباتي؟', 'نقول لك أي رغبة تمنع الحل، لتغيّرها وتبحث من جديد.'],
       ['هل يعمل على الجوال؟', 'نعم. تحفظ صفحة المقررات كملف على أندرويد أو آيفون أو الكمبيوتر، ثم تختاره في جدول. صفحة الاستيراد تشرح الطريقة لكل جهاز.'],
@@ -410,7 +410,7 @@ export const STR = {
     faq: [
       ['Is Jadwal part of the university?', 'No. Jadwal is an independent planning tool. It is not part of the university.'],
       ['Does it register sections for me?', 'No. Jadwal only plans. You register the sections yourself in the portal.'],
-      ['Where does my data go?', 'It never leaves your device. Your browser reads only the course table from the page and works out the schedules itself. Jadwal has no server and no database: your courses and results stay on your device, and we never ask for your portal password.'],
+      ['Where does my data go?', 'Your wishes and results stay on your device, and the search runs there. We keep the sections, and your college, major, courses and how you use the site, with a random number that does not point to you, only to improve and develop Jadwal. We never keep your name or student number, and never ask for your portal password.'],
       ['Is Jadwal free?', 'Yes, completely free for every student: every feature and the best 10 schedules, with no subscription and no payment. If it helped you, you can support it with any amount by STC Pay or bank transfer.'],
       ['What if no schedule fits my wishes?', 'We tell you which wish blocks the result, so you can change it and search again.'],
       ['Does it work on a phone?', 'Yes. Save the courses page as a file on Android, iPhone or a computer, then choose it in Jadwal. The import page shows how for each device.'],
