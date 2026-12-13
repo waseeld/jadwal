@@ -417,3 +417,25 @@ test('a visit row stops growing at 500 events', async () => {
   assert.equal(JSON.parse(DB.db.prepare('SELECT events FROM visits').get().events).length, MAX_VISIT_EVENTS);
   assert.equal((await send(A2, 201)).status, 400, 'at most 200 a batch');
 });
+
+test('an old visits table with several rows per visit is merged into one row per visit', async () => {
+  const { onRequestPost: postEvents } = await import('../functions/api/events.js');
+  const DB = fakeDB();
+  DB.db.exec(`CREATE TABLE visits (id INTEGER PRIMARY KEY AUTOINCREMENT, anon TEXT NOT NULL, visit TEXT NOT NULL, mode TEXT NOT NULL,
+    day TEXT NOT NULL, first_ts INTEGER NOT NULL, last_ts INTEGER NOT NULL, events TEXT NOT NULL)`);
+  const row = DB.db.prepare('INSERT INTO visits (anon, visit, mode, day, first_ts, last_ts, events) VALUES (?, ?, ?, ?, ?, ?, ?)');
+  const e = (ts, type) => JSON.stringify([{ ts, type, page: '/' }]);
+  row.run(A1, 'v1', 'real', '2026-12-14', 100, 100, e(100, 'view'));
+  row.run(A1, 'v1', 'real', '2026-12-14', 200, 300, JSON.stringify([{ ts: 200, type: 'click', page: '/' }, { ts: 300, type: 'time', page: '/' }]));
+  row.run(A1, 'v2', 'real', '2026-12-14', 150, 150, e(150, 'view'));
+  row.run(A1, 'v1', 'real', '2026-12-14', 400, 400, e(400, 'search'));
+  const now = Date.now();
+  assert.equal((await postEvents({ env: { DB }, request: new Request('https://x.dev/api/events', { method: 'POST', body: JSON.stringify({ anon: A1, mode: 'real', now, events: [{ at: now, visit: 'v1', type: 'import', page: '/import' }] }) }) })).status, 204);
+  const rows = DB.db.prepare('SELECT visit, first_ts, last_ts, events FROM visits ORDER BY visit').all();
+  assert.deepEqual(rows.map((r) => r.visit), ['v1', 'v2'], 'one row per visit');
+  const v1 = rows[0];
+  assert.deepEqual(JSON.parse(v1.events).map((x) => x.type), ['view', 'click', 'time', 'search', 'import'], 'events kept, in order, and the new batch added to the same row');
+  assert.equal(v1.first_ts, 100);
+  assert.ok(DB.db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'index' AND name = 'visits_one'").get(), 'the unique index now exists');
+  assert.equal(DB.db.prepare('SELECT visits FROM students').all().length, 0); // no devices row: the view still works
+});
