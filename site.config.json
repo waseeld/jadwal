@@ -5,13 +5,15 @@
   "registration": "off",
   "community": "https://chat.whatsapp.com/CR8BeUE6wP94ExlKE4PCO9",
   "whatsapp": "",
+  "accountName": "ASMAAYL AHMD HMWDARABEE",
   "portalOrigins": [
     "https://eduportal.iu.edu.sa"
   ],
   "accounts": [
     {
       "bank": "stcbank",
-      "iban": "SA6578000000001017457175"
+      "iban": "SA6578000000001017457175",
+      "number": "0541562814"
     },
     {
       "bank": "alrajhi",
@@ -20,7 +22,8 @@
     },
     {
       "bank": "barq",
-      "iban": "SA0330100991104186348553"
+      "iban": "SA0330100991104186348553",
+      "number": "0541562814"
     }
   ]
 }
