@@ -2,9 +2,10 @@
 // looping animations drawn on a canvas (like guide.js):
 //   pc       Chrome on a computer: Ctrl/⌘ + Shift + B shows the bookmarks bar, drag the «جدول»
 //            button onto it, open the offered-courses page, click the bookmark.
-//   iphone   Safari on iPhone: copy the link, add any bookmark, edit it (name + paste the link),
-//            then on the courses page open it from ⋯ → Bookmarks (never the address bar:
-//            Safari won't run a bookmarklet picked there).
+//   iphone   Safari on iPhone (iOS 26): copy the link, ⋯ → Add to Bookmarks, tap «Added to
+//            Bookmarks» to edit it and paste the link as its address, then on the courses page
+//            ⋯ → Bookmarks → «جدول» under Recently Saved (never the address bar: Safari won't run
+//            a bookmarklet picked there).
 //   android  Chrome on Android: copy the link, ⋮ → ☆, Edit (name + paste the link), then type
 //            «جدول» in the address bar on the courses page.
 // Each action is shown up close: the view zooms in on what is pressed and back out after.
@@ -19,7 +20,7 @@ export const BM_PC = { W: 960, H: 600 };
 export const BM_PHONE = { W: 540, H: 780 };
 const STEPS = GUIDE_STEPS;
 export const bmLen = (key) => STEPS[key][STEPS[key].length - 1];
-export const bmStill = (key) => ({ pc: 9000, iphone: 12800, android: 9200 })[key];
+export const bmStill = (key) => ({ pc: 9000, iphone: 15000, android: 9200 })[key];
 
 const DEV = { blue: '#0A84FF', sheet: '#F2F2F7', gray: '#8E8E93', sep: '#E3E3E8', abar: '#F1F3F4', ablue: '#0B57D0' };
 
@@ -454,34 +455,10 @@ function pasteBubble(ctx, x, y, s, k) {
   ctx.globalAlpha = 1;
 }
 const JS_LINK = 'javascript:(function(){function grabTable…';
+// The end of the real link, as iOS shows it right after a paste.
+const JS_LINK_LONG = 'javascript:(function(){function grabTable(doc){…%20onMsg)%3B%0A%7D)()%3B';
 
 // ---------- iPhone (Safari) ----------
-function safariBars(ctx, L, url, hot = {}) {
-  // address bar above the toolbar at the bottom (Safari's bottom layout)
-  ctx.fillStyle = 'rgba(249,249,249,.97)'; ctx.fillRect(0, SH - 112, SW, 112);
-  ctx.fillStyle = 'rgba(0,0,0,.08)'; ctx.fillRect(0, SH - 112, SW, 1);
-  rr(ctx, 12, SH - 104, SW - 24, 40, 12, hot.addr ? '#E2E2E7' : '#E9E9EE');
-  text(ctx, url, SW / 2, SH - 84, { size: 12.5, weight: 500, color: '#1C1C1E', align: 'center', rtl: false });
-  // toolbar: back, forward, share, bookmarks, tabs (always left to right, like Safari)
-  const y = SH - 40, xs = [32, 88, SW / 2, SW - 88, SW - 32];
-  ctx.strokeStyle = DEV.blue; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  ctx.beginPath(); ctx.moveTo(xs[0] + 4, y - 8); ctx.lineTo(xs[0] - 4, y); ctx.lineTo(xs[0] + 4, y + 8); ctx.stroke();
-  ctx.strokeStyle = '#C7C7CC'; ctx.beginPath(); ctx.moveTo(xs[1] - 4, y - 8); ctx.lineTo(xs[1] + 4, y); ctx.lineTo(xs[1] - 4, y + 8); ctx.stroke();
-  for (const [i, k] of [[2, 'share'], [3, 'book']]) {
-    if (hot[k]) { ctx.beginPath(); ctx.arc(xs[i], y, 18, 0, Math.PI * 2); ctx.fillStyle = 'rgba(10,132,255,.15)'; ctx.fill(); }
-  }
-  ctx.strokeStyle = DEV.blue;
-  // share: a box with an arrow up
-  ctx.beginPath(); ctx.moveTo(xs[2] - 5, y - 3); ctx.lineTo(xs[2] - 8, y - 3); ctx.lineTo(xs[2] - 8, y + 10); ctx.lineTo(xs[2] + 8, y + 10); ctx.lineTo(xs[2] + 8, y - 3); ctx.lineTo(xs[2] + 5, y - 3);
-  ctx.moveTo(xs[2], y + 3); ctx.lineTo(xs[2], y - 12); ctx.moveTo(xs[2] - 4, y - 8); ctx.lineTo(xs[2], y - 12); ctx.lineTo(xs[2] + 4, y - 8); ctx.stroke();
-  // bookmarks: an open book
-  ctx.beginPath(); ctx.moveTo(xs[3], y - 7); ctx.quadraticCurveTo(xs[3] - 6, y - 10, xs[3] - 11, y - 8); ctx.lineTo(xs[3] - 11, y + 8); ctx.quadraticCurveTo(xs[3] - 6, y + 6, xs[3], y + 9);
-  ctx.quadraticCurveTo(xs[3] + 6, y + 6, xs[3] + 11, y + 8); ctx.lineTo(xs[3] + 11, y - 8); ctx.quadraticCurveTo(xs[3] + 6, y - 10, xs[3], y - 7); ctx.lineTo(xs[3], y + 9); ctx.stroke();
-  // tabs
-  ctx.strokeRect(xs[4] - 7, y - 4, 12, 12); ctx.beginPath(); ctx.moveTo(xs[4] - 3, y - 8); ctx.lineTo(xs[4] + 9, y - 8); ctx.lineTo(xs[4] + 9, y + 4); ctx.stroke();
-  rr(ctx, SW / 2 - 62, SH - 9, 124, 5, 3, '#111');
-  return { addr: [SW / 2, SH - 84], share: [xs[2], y], book: [xs[3], y] };
-}
 const softShadow = (ctx, c = 'transparent', blur = 0, dy = 0) => { ctx.shadowColor = c; ctx.shadowBlur = blur; ctx.shadowOffsetY = dy; };
 // Safari's compact bottom bar (iOS 26): back, the address pill, ⋯ (always left to right).
 function compactBar(ctx, url, hot = {}) {
@@ -498,183 +475,264 @@ function compactBar(ctx, url, hot = {}) {
   rr(ctx, SW / 2 - 62, SH - 9, 124, 5, 3, '#111');
   return { more: [SW - 32, y], addr: [SW / 2, y] };
 }
-// A sheet that rises from the bottom; returns its top.
-function sheet(ctx, top) {
-  ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(0, 0, SW, SH);
-  rr(ctx, 0, top, SW, SH - top + 20, 14, DEV.sheet);
-  rr(ctx, SW / 2 - 18, top + 6, 36, 5, 3, '#C7C7CC');
+// The ⋯ menu of Safari's compact bar: a rounded card with the page actions and, under a line,
+// «Bookmarks» and «All Tabs». hl = { row: i } or { book: true } with its strength k.
+function safariMore(ctx, P, rtl, pop, hl = {}) {
+  const mw = 214, mx = SW - 10 - mw, items = P.more, rowH = 36, gap = 12, bh = 60, al = rtl ? 'right' : 'left';
+  const rowY = (i) => 14 + i * rowH + (i > 2 ? gap : 0);
+  const mh = rowY(items.length - 1) + rowH + 6 + bh, my = SH - 74 - mh;
+  const MX = (v) => (rtl ? mx + mw - v : mx + v);
+  const by = my + mh - bh, bx = MX(mw / 4), ax = MX(mw * 3 / 4);
+  if (pop <= 0) return { row: (i) => [mx + mw / 2, my + rowY(i) + rowH / 2], book: [bx, by + 26] };
+  ctx.save(); ctx.globalAlpha = Math.min(1, pop);
+  ctx.translate(SW - 34, SH - 46); ctx.scale(0.6 + 0.4 * pop, 0.6 + 0.4 * pop); ctx.translate(-(SW - 34), -(SH - 46));
+  softShadow(ctx, 'rgba(0,0,0,.18)', 24, 6);
+  rr(ctx, mx, my, mw, mh, 22, 'rgba(250,250,252,.98)');
+  softShadow(ctx);
+  items.forEach((s, i) => {
+    const y = my + rowY(i);
+    if (hl.row === i && hl.k > 0) rr(ctx, mx + 8, y, mw - 16, rowH, 12, `rgba(209,209,214,${hl.k})`);
+    // a small icon at the start of the row, then the words (like iOS)
+    const ix = MX(26), iy = y + rowH / 2;
+    ctx.strokeStyle = '#1C1C1E'; ctx.lineWidth = 1.5; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.beginPath();
+    if (i === 0) { ctx.moveTo(ix - 3, iy - 3); ctx.lineTo(ix - 6, iy - 3); ctx.lineTo(ix - 6, iy + 7); ctx.lineTo(ix + 6, iy + 7); ctx.lineTo(ix + 6, iy - 3); ctx.lineTo(ix + 3, iy - 3); ctx.moveTo(ix, iy + 2); ctx.lineTo(ix, iy - 9); ctx.moveTo(ix - 3, iy - 6); ctx.lineTo(ix, iy - 9); ctx.lineTo(ix + 3, iy - 6); }
+    if (i === 1) { ctx.moveTo(ix - 5, iy - 8); ctx.lineTo(ix + 5, iy - 8); ctx.lineTo(ix + 5, iy + 8); ctx.lineTo(ix, iy + 4); ctx.lineTo(ix - 5, iy + 8); ctx.closePath(); }
+    if (i === 2) { ctx.moveTo(ix, iy - 5); ctx.lineTo(ix - 8, iy - 7); ctx.lineTo(ix - 8, iy + 6); ctx.lineTo(ix, iy + 8); ctx.lineTo(ix + 8, iy + 6); ctx.lineTo(ix + 8, iy - 7); ctx.closePath(); ctx.moveTo(ix, iy - 5); ctx.lineTo(ix, iy + 8); }
+    if (i === 3) { ctx.moveTo(ix - 6, iy); ctx.lineTo(ix + 6, iy); ctx.moveTo(ix, iy - 6); ctx.lineTo(ix, iy + 6); }
+    if (i === 4) { ctx.arc(ix, iy, 6.5, 0, Math.PI * 2); ctx.moveTo(ix - 6, iy); ctx.lineTo(ix + 6, iy); }
+    ctx.stroke();
+    text(ctx, s, MX(46), y + rowH / 2, { size: 12.5, weight: 500, color: '#1C1C1E', align: al, rtl });
+  });
+  ctx.fillStyle = DEV.sep; ctx.fillRect(mx + 16, my + rowY(2) + rowH + gap / 2, mw - 32, 1);
+  ctx.fillRect(mx + 16, by - 2, mw - 32, 1);
+  if (hl.book && hl.k > 0) rr(ctx, bx - 46, by + 4, 92, bh - 10, 14, `rgba(209,209,214,${hl.k})`);
+  ctx.strokeStyle = '#1C1C1E'; ctx.lineWidth = 1.7; ctx.lineJoin = 'round';
+  const iy = by + 20;
+  ctx.beginPath(); ctx.moveTo(bx, iy - 6); ctx.quadraticCurveTo(bx - 5, iy - 9, bx - 10, iy - 7); ctx.lineTo(bx - 10, iy + 7); ctx.quadraticCurveTo(bx - 5, iy + 5, bx, iy + 8);
+  ctx.quadraticCurveTo(bx + 5, iy + 5, bx + 10, iy + 7); ctx.lineTo(bx + 10, iy - 7); ctx.quadraticCurveTo(bx + 5, iy - 9, bx, iy - 6); ctx.lineTo(bx, iy + 8); ctx.stroke();
+  ctx.strokeRect(ax - 6, iy - 4, 11, 11); ctx.beginPath(); ctx.moveTo(ax - 2, iy - 8); ctx.lineTo(ax + 9, iy - 8); ctx.lineTo(ax + 9, iy + 3); ctx.stroke();
+  text(ctx, P.bookmarks, bx, by + 44, { size: 11, weight: 600, color: '#1C1C1E', align: 'center', rtl });
+  text(ctx, P.allTabs, ax, by + 44, { size: 11, weight: 600, color: '#1C1C1E', align: 'center', rtl });
+  ctx.restore();
+  return { row: (i) => [mx + mw / 2, my + rowY(i) + rowH / 2], book: [bx, by + 26] };
 }
-function iosRow(ctx, y, s, { rtl, hl = 0, icon = 'book', first, last, chevron } = {}) {
+// «Added to Bookmarks ⌄»: the small bar Safari shows in place of the address after adding.
+function addedPill(ctx, P, rtl, k, hot) {
+  if (k <= 0) return [SW / 2, SH - 46];
+  const y = SH - 46;
+  ctx.save(); ctx.globalAlpha = Math.min(1, k * 2);
+  softShadow(ctx, 'rgba(0,0,0,.14)', 10, 2); rr(ctx, 62, y - 22, SW - 124, 44, 22, hot ? '#E2E2E7' : '#F4F4F6'); softShadow(ctx);
+  ctx.beginPath(); ctx.rect(66, y - 22, SW - 132, 44); ctx.clip();
+  ctx.font = '500 11.5px "Readex Pro", sans-serif'; const w1 = ctx.measureText(P.addedTo).width;
+  ctx.font = '700 11.5px "Readex Pro", sans-serif'; const w2 = ctx.measureText(P.pillName).width;
+  const total = w1 + 6 + 12 + 4 + w2 + 6 + 8;
+  let x = SW / 2 + (rtl ? total / 2 : -total / 2);
+  const step = (w) => { const at = rtl ? x - w / 2 : x + w / 2; x += rtl ? -w : w; return at; };
+  text(ctx, P.addedTo, step(w1), y, { size: 11.5, weight: 500, color: '#3C3C43', align: 'center', rtl }); step(6);
+  const bx = step(12);
+  ctx.strokeStyle = DEV.blue; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(bx - 4, y - 6); ctx.lineTo(bx + 4, y - 6); ctx.lineTo(bx + 4, y + 6); ctx.lineTo(bx, y + 3); ctx.lineTo(bx - 4, y + 6); ctx.closePath(); ctx.stroke();
+  step(4);
+  text(ctx, P.pillName, step(w2), y, { size: 11.5, weight: 700, color: '#1C1C1E', align: 'center', rtl }); step(6);
+  const cx = step(8);
+  ctx.strokeStyle = '#1C1C1E'; ctx.beginPath(); ctx.moveTo(cx - 3.5, y - 2); ctx.lineTo(cx, y + 2); ctx.lineTo(cx + 3.5, y - 2); ctx.stroke();
+  ctx.restore();
+  return [SW / 2, y];
+}
+// A round button (iOS 26): the ✓ in blue, the trash in red, ✕ and ⋯ in grey.
+function roundBtn(ctx, x, y, kind, hot = 0) {
+  const blue = kind === 'check';
+  ctx.beginPath(); ctx.arc(x, y, 17, 0, Math.PI * 2); ctx.fillStyle = blue ? (hot ? '#0060DF' : DEV.blue) : hot ? '#DCDCE1' : '#fff'; ctx.fill();
+  ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  if (blue) { ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.moveTo(x - 6.5, y); ctx.lineTo(x - 2, y + 5); ctx.lineTo(x + 7, y - 5); ctx.stroke(); }
+  if (kind === 'trash') { ctx.strokeStyle = '#FF3B30'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(x - 7, y - 5); ctx.lineTo(x + 7, y - 5); ctx.moveTo(x - 2.5, y - 5); ctx.lineTo(x - 2.5, y - 8); ctx.lineTo(x + 2.5, y - 8); ctx.lineTo(x + 2.5, y - 5); ctx.moveTo(x - 5, y - 4); ctx.lineTo(x - 4, y + 8); ctx.lineTo(x + 4, y + 8); ctx.lineTo(x + 5, y - 4); ctx.stroke(); }
+  if (kind === 'x') { ctx.strokeStyle = '#1C1C1E'; ctx.beginPath(); ctx.moveTo(x - 5.5, y - 5.5); ctx.lineTo(x + 5.5, y + 5.5); ctx.moveTo(x + 5.5, y - 5.5); ctx.lineTo(x - 5.5, y + 5.5); ctx.stroke(); }
+  if (kind === 'dots') { ctx.fillStyle = '#1C1C1E'; for (const d of [-6, 0, 6]) { ctx.beginPath(); ctx.arc(x + d, y, 1.9, 0, Math.PI * 2); ctx.fill(); } }
+}
+// The bubble over a selected field: Cut · Copy · Paste · AutoFill (Paste can light up).
+function editMenu(ctx, P, x, y, k, hot = 0) {
+  if (k <= 0) return null;
+  ctx.save(); ctx.globalAlpha = k;
+  const words = P.editMenu; ctx.font = '500 11.5px "Readex Pro", sans-serif';
+  const ws = words.map((s) => ctx.measureText(s).width + 20), w = ws.reduce((a, b) => a + b, 0) + 14;
+  const x0 = Math.max(8, Math.min(SW - 8 - w, x - w / 2));
+  softShadow(ctx, 'rgba(0,0,0,.2)', 14, 3); rr(ctx, x0, y - 34, w, 30, 15, '#fff'); softShadow(ctx);
+  let cx = x0 + 7, paste = null;
+  words.forEach((s, i) => {
+    if (i === 2) { paste = [cx + ws[i] / 2, y - 19]; if (hot > 0) rr(ctx, cx + 1, y - 31, ws[i] - 2, 24, 12, `rgba(209,209,214,${hot})`); }
+    text(ctx, s, cx + ws[i] / 2, y - 19, { size: 11.5, weight: 500, color: '#1C1C1E', align: 'center', rtl: true });
+    cx += ws[i];
+  });
+  ctx.restore();
+  return paste;
+}
+// Safari's «Edit Bookmark» screen: name and address, then the folders.
+function safariEdit(ctx, P, L, rtl, top, s = {}) {
   const X = (v) => (rtl ? SW - v : v), al = rtl ? 'right' : 'left';
-  rr(ctx, 14, y, SW - 28, 42, [first ? 10 : 0, first ? 10 : 0, last ? 10 : 0, last ? 10 : 0], hl > 0 ? `rgba(209,209,214,${hl})` : '#fff');
-  if (hl <= 0 && !last) { ctx.fillStyle = DEV.sep; ctx.fillRect(rtl ? 14 : 52, y + 41.5, SW - 66, 1); }
-  text(ctx, s, X(30), y + 21, { size: 13, weight: 500, color: '#1C1C1E', align: al, rtl });
-  // the icon at the end of the row
-  const ix = X(SW - 36);
-  ctx.strokeStyle = DEV.blue; ctx.lineWidth = 1.6;
-  if (icon === 'book') { ctx.beginPath(); ctx.moveTo(ix, y + 15); ctx.lineTo(ix - 8, y + 13); ctx.lineTo(ix - 8, y + 28); ctx.lineTo(ix, y + 30); ctx.lineTo(ix + 8, y + 28); ctx.lineTo(ix + 8, y + 13); ctx.closePath(); ctx.moveTo(ix, y + 15); ctx.lineTo(ix, y + 30); ctx.stroke(); }
-  if (icon === 'copy') { ctx.strokeRect(ix - 6, y + 14, 10, 12); ctx.strokeRect(ix - 2, y + 18, 10, 12); }
-  if (icon === 'star') { ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rad = i % 2 ? 3.2 : 7.5; ctx.lineTo(ix + rad * Math.cos(a), y + 21 + rad * Math.sin(a)); } ctx.closePath(); ctx.stroke(); }
-  if (icon === 'glasses') { ctx.beginPath(); ctx.arc(ix - 5, y + 23, 4, 0, Math.PI * 2); ctx.moveTo(ix + 9, y + 23); ctx.arc(ix + 5, y + 23, 4, 0, Math.PI * 2); ctx.stroke(); }
-  if (icon === 'folder') { ctx.strokeRect(ix - 9, y + 14, 18, 14); }
-  if (chevron) text(ctx, rtl ? '‹' : '›', X(SW - 26), y + 21, { size: 18, color: '#C7C7CC', align: 'center', rtl: false });
-  return [SW / 2, y + 21];
+  ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(0, 0, SW, SH);
+  rr(ctx, 0, top, SW, SH - top + 30, 22, DEV.sheet);
+  const hy = top + 34;
+  roundBtn(ctx, X(30), hy, 'trash'); roundBtn(ctx, X(SW - 30), hy, 'check', s.checkHot);
+  text(ctx, P.editBookmark, SW / 2, hy, { size: 13.5, weight: 700, color: '#1C1C1E', align: 'center', rtl });
+  // the card: Jadwal's icon, the name, the address
+  const cy = top + 70;
+  rr(ctx, 12, cy, SW - 24, 78, 16, '#fff');
+  jadwalIcon(ctx, rtl ? SW - 22 - 34 : 22, cy + 22, 34);
+  text(ctx, L.brand, X(SW - 26), cy + 22, { size: 13, weight: 600, color: '#1C1C1E', align: rtl ? 'left' : 'right', rtl });
+  ctx.fillStyle = DEV.sep; ctx.fillRect(rtl ? 24 : 66, cy + 39, SW - 90, 1);
+  const ux = rtl ? 24 : 66, uw = SW - 90, uy = cy + 58;
+  ctx.save(); ctx.beginPath(); ctx.rect(ux, uy - 12, uw, 24); ctx.clip();
+  const url = s.url || '';
+  ctx.font = '500 10.5px "Segoe UI", "Readex Pro", sans-serif';
+  const tw = ctx.measureText(url).width;
+  const tx0 = s.tail ? ux + uw - 16 - tw : ux + 2; // a long link shows its end, like iOS after a paste
+  if (s.sel > 0) rr(ctx, tx0 - 2, uy - 9, Math.min(tw, uw - 14) + 4, 18, 3, `rgba(10,132,255,${.25 * s.sel})`);
+  ui(ctx, url, tx0, uy, { size: 10.5, weight: 500, color: '#1C1C1E' });
+  if (s.caret) { ctx.fillStyle = DEV.blue; ctx.fillRect(Math.min(ux + uw - 14, tx0 + tw + 1), uy - 8, 1.5, 16); }
+  ctx.restore();
+  ctx.beginPath(); ctx.arc(ux + uw - 6, uy, 6, 0, Math.PI * 2); ctx.fillStyle = '#C7C7CC'; ctx.fill();
+  // folders
+  text(ctx, P.folders, X(24), cy + 104, { size: 12, weight: 700, color: '#6C6C70', align: al, rtl });
+  const fy = cy + 118;
+  rr(ctx, 12, fy, SW - 24, 112, 16, '#fff');
+  [[P.bookmarks, true], [P.readingList, false]].forEach(([s2, on], i) => {
+    const y = fy + 18 + i * 36;
+    rr(ctx, X(30) - 7, y - 7, 14, 14, 3, i ? '#E5E5EA' : 'rgba(10,132,255,.18)');
+    text(ctx, s2, X(48), y, { size: 12.5, weight: 500, color: '#1C1C1E', align: al, rtl });
+    if (on) { ctx.strokeStyle = DEV.blue; ctx.lineWidth = 2; ctx.beginPath(); const cx = X(SW - 32); ctx.moveTo(cx - 5, y); ctx.lineTo(cx - 1, y + 4); ctx.lineTo(cx + 6, y - 5); ctx.stroke(); }
+    ctx.fillStyle = DEV.sep; ctx.fillRect(rtl ? 24 : 48, y + 18, SW - 72, 1);
+  });
+  text(ctx, P.showAll, SW / 2, fy + 90, { size: 12.5, weight: 500, color: DEV.blue, align: 'center', rtl });
+  return { url: [ux + uw / 2, uy], check: [X(SW - 30), hy] };
+}
+// The Bookmarks sheet (iOS 26): «Recently Saved» cards on top, the three tabs, today's list.
+function safariBookmarks(ctx, P, L, rtl, top, hl = 0) {
+  const X = (v) => (rtl ? SW - v : v), al = rtl ? 'right' : 'left';
+  ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(0, 0, SW, SH);
+  rr(ctx, 0, top, SW, SH - top + 30, 22, DEV.sheet);
+  roundBtn(ctx, X(SW - 26), top + 30, 'x'); roundBtn(ctx, X(SW - 66), top + 30, 'dots');
+  text(ctx, P.recentlySaved + (rtl ? ' ‹' : ' ›'), X(16), top + 66, { size: 13.5, weight: 700, color: '#6C6C70', align: al, rtl });
+  const cw = (SW - 44) / 2, cy = top + 82;
+  let first = null;
+  for (let i = 0; i < 2; i++) {
+    const cx = rtl ? SW - 16 - cw - i * (cw + 12) : 16 + i * (cw + 12);
+    rr(ctx, cx, cy, cw, 104, 14, i === 0 && hl > 0 ? `rgb(${255 - 46 * hl},${255 - 46 * hl},${255 - 41 * hl})` : '#E9E9EE');
+    ctx.strokeStyle = '#C7C7CC'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx + cw / 2, cy + 36, 15, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx + cw / 2 - 5, cy + 41); ctx.lineTo(cx + cw / 2 + 5, cy + 31); ctx.stroke();
+    text(ctx, L.brand, rtl ? cx + cw - 10 : cx + 10, cy + 76, { size: 12, weight: 700, color: '#1C1C1E', align: al, rtl });
+    text(ctx, P.bookmarks, rtl ? cx + cw - 10 : cx + 10, cy + 92, { size: 9.5, weight: 500, color: DEV.gray, align: al, rtl });
+    if (i === 0) first = [cx + cw / 2, cy + 52];
+  }
+  // the three tabs: bookmarks, reading list, history
+  const sy = cy + 124;
+  rr(ctx, 14, sy - 13, SW - 28, 26, 13, '#E3E3E8');
+  const third = (SW - 28) / 3;
+  rr(ctx, (rtl ? 14 : 14 + 2 * third) + 2, sy - 11, third - 4, 22, 11, '#fff');
+  ctx.strokeStyle = '#1C1C1E'; ctx.lineWidth = 1.4;
+  for (let i = 0; i < 3; i++) {
+    const x = rtl ? SW - 14 - third * (i + .5) : 14 + third * (i + .5);
+    ctx.beginPath();
+    if (i === 0) { ctx.moveTo(x, sy - 4); ctx.lineTo(x - 6, sy - 6); ctx.lineTo(x - 6, sy + 5); ctx.lineTo(x, sy + 7); ctx.lineTo(x + 6, sy + 5); ctx.lineTo(x + 6, sy - 6); ctx.closePath(); }
+    if (i === 1) { ctx.arc(x - 4, sy + 1, 3.2, 0, Math.PI * 2); ctx.moveTo(x + 7.2, sy + 1); ctx.arc(x + 4, sy + 1, 3.2, 0, Math.PI * 2); }
+    if (i === 2) { ctx.arc(x, sy, 6, 0, Math.PI * 2); ctx.moveTo(x, sy - 3.5); ctx.lineTo(x, sy); ctx.lineTo(x + 3, sy + 2); }
+    ctx.stroke();
+  }
+  text(ctx, P.today, X(18), sy + 34, { size: 13, weight: 700, color: '#1C1C1E', align: al, rtl });
+  const ly = sy + 50;
+  rr(ctx, 12, ly, SW - 24, SH - ly + 20, 16, '#fff');
+  for (let i = 0; i < 4; i++) {
+    const y = ly + 26 + i * 44, jad = i % 2 === 1;
+    if (jad) jadwalIcon(ctx, X(30) - 9, y - 9, 18); else { ctx.beginPath(); ctx.arc(X(30), y, 8, 0, Math.PI * 2); ctx.fillStyle = '#D6E4EE'; ctx.fill(); }
+    text(ctx, jad ? L.brand : P.portalTitle, X(50), y - 7, { size: 11.5, weight: 600, color: '#1C1C1E', align: al, rtl });
+    ui(ctx, jad ? 'https://' + P.jadwalUrl + '/' : 'https://' + P.portalUrl + '/…', rtl ? SW - 50 : 50, y + 9, { size: 9.5, color: DEV.gray, align: rtl ? 'right' : 'left', max: SW - 80 });
+  }
+  return { first };
 }
 function drawIphone(ctx, t, L) {
-  const S = STEPS.iphone, W = BM_PHONE.W, H = BM_PHONE.H, P = L.iphone, rtl = L.rtl !== false;
-  t = ((t % bmLen('iphone')) + bmLen('iphone')) % bmLen('iphone');
+  const S = STEPS.iphone, W = BM_PHONE.W, H = BM_PHONE.H, P = L.iphone, rtl = L.rtl !== false, LEN = bmLen('iphone');
+  t = ((t % LEN) + LEN) % LEN;
   const step = S.findIndex((s, i) => t >= s && t < S[i + 1]), r = t - S[step];
-  const X = (v) => (rtl ? SW - v : v), al = rtl ? 'right' : 'left';
   backdrop(ctx, W, H);
   // view framings, in canvas coordinates (screen point + PX + BZ)
   const sx = (v) => PX + BZ + v, sy = (v) => PY + BZ + v;
   const keys = [[0, W / 2, 330, 1]];
-  if (step === 0) keys.push([600, sx(SW / 2), sy(300), 1.9], [2300, W / 2, 330, 1]);
-  if (step === 1) keys.push([S[1], sx(SW / 2), sy(SH - 60), 1.9], [S[1] + 900, W / 2, 330, 1], [S[1] + 2500, sx(SW / 2), sy(120), 1.7], [S[1] + 3400, W / 2, 330, 1]);
-  if (step === 2) keys.push([S[2], sx(SW - 88), sy(SH - 60), 1.9], [S[2] + 900, W / 2, 330, 1], [S[2] + 1100, sx(rtl ? 90 : SW - 90), sy(SH - 80), 1.7], [S[2] + 2200, sx(SW / 2), sy(230), 1.6], [S[2] + 3400, W / 2, 330, 1]);
-  if (step === 3) keys.push([S[3], sx(SW / 2), sy(130), 1.8], [S[3] + 1700, sx(SW / 2), sy(200), 1.8], [S[3] + 3400, W / 2, 330, 1]);
-  if (step === 4) keys.push([S[4] + 100, sx(SW - 60), sy(SH - 60), 1.9], [S[4] + 1100, sx(SW - 110), sy(SH - 170), 1.6], [S[4] + 2100, sx(SW / 2), sy(200), 1.6], [S[4] + 3350, W / 2, 330, 1]);
+  if (step === 0) keys.push([600, sx(SW / 2), sy(290), 1.9], [2300, W / 2, 330, 1]);
+  if (step === 1) keys.push([S[1], sx(SW - 90), sy(SH - 150), 1.6], [S[1] + 2600, sx(SW / 2), sy(SH - 80), 1.8]);
+  if (step === 2) keys.push([S[2] - 700, sx(SW / 2), sy(SH - 80), 1.8], [S[2] + 700, W / 2, 330, 1], [S[2] + 1500, sx(SW / 2), sy(170), 1.5]);
+  if (step === 3) keys.push([S[3] - 700, sx(SW / 2), sy(170), 1.5], [S[3], sx(SW / 2), sy(150), 1.8], [S[3] + 2700, sx(rtl ? 80 : SW - 80), sy(100), 1.7], [S[3] + 3400, W / 2, 330, 1]);
+  if (step === 4) keys.push([S[4] + 200, sx(SW - 90), sy(SH - 150), 1.6], [S[4] + 2100, W / 2, 330, 1]);
+  if (step === 5) keys.push([S[5], sx(SW / 2), sy(200), 1.6], [S[5] + 1800, W / 2, 330, 1]);
   ctx.save();
   camera(ctx, W, H, keys, t);
   phoneBody(ctx, 'iphone');
   ctx.save(); ctx.translate(PX + BZ, PY + BZ);
   ctx.beginPath(); ctx.roundRect(0, 0, SW, SH, 44); ctx.clip();
-  const page = { x: 0, y: 48, w: SW, h: SH - 160 };
+  const page = { x: 0, y: 48, w: SW, h: SH - 48 };
   let tx = 0, ty = 0, k = 0;
 
   if (step <= 3) {
-    // Steps 1–4 happen over Jadwal's page
+    // Steps 1–4 happen over Jadwal's import page
     ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, SW, SH);
     const j = jadwalImport(ctx, page, L, { copyHot: step === 0 && r > 1300 && r < 1700, copied: step === 0 && r > 1600, glow: step === 0 ? ease(seg(r, 300, 700)) * (1 - seg(r, 2200, 2600)) : 0 });
     statusBar(ctx, 'iphone', rtl);
-    const bars = safariBars(ctx, L, P.jadwalUrl, { share: step === 1 && r < 900, book: step === 2 && r < 900 });
+    const pillK = step === 1 ? ease(seg(r, 2300, 2600)) : step === 2 ? 1 - seg(r, 700, 900) : 0;
+    const bar = compactBar(ctx, P.jadwalUrl, { more: step === 1 && r > 300 && r < 800 });
+    const pill = addedPill(ctx, P, rtl, pillK, step === 2 && r > 280 && r < 700);
     if (step === 0) {
       tx = j.copy.x + j.copy.w / 2; ty = j.copy.y + j.copy.h / 2; k = press(t, 1450);
       toastPill(ctx, L.copied, ease(seg(r, 1600, 1850)) * (1 - seg(r, 2500, 2800)), j.copy.y - 44, rtl);
     }
     if (step === 1) {
-      // Share → «Add Bookmark» → Save
-      tx = bars.share[0]; ty = bars.share[1]; k = press(t, S[1] + 500);
-      const up = back(seg(r, 700, 1150)) * (1 - inout(seg(r, 2500, 2800)));
-      if (up > 0) {
-        const top = 200 + (1 - Math.min(1, up)) * (SH - 200);
-        sheet(ctx, top);
-        rr(ctx, 14, top + 22, SW - 28, 54, 10, '#fff');
-        jadwalIcon(ctx, X(30) - (rtl ? 30 : 0), top + 34, 30);
-        text(ctx, L.brand, X(72), top + 42, { size: 13, weight: 600, align: al, rtl });
-        text(ctx, P.jadwalUrl, X(72), top + 60, { size: 11, weight: 400, color: DEV.gray, align: al, rtl: false });
-        const rows = [[P.copy, 'copy'], [P.readingList, 'glasses'], [P.addBookmark, 'book'], [P.addFavorite, 'star']];
-        let hit;
-        rows.forEach(([s, icon], i) => { const p = iosRow(ctx, top + 90 + i * 42, s, { rtl, icon, first: i === 0, last: i === rows.length - 1, hl: i === 2 ? seg(r, 1950, 2050) * (1 - seg(r, 2300, 2400)) : 0 }); if (i === 2) hit = p; });
-        if (r > 1100) { const m = inout(seg(r, 1200, 1800)); tx = mix(bars.share[0], hit[0], m); ty = mix(bars.share[1], hit[1], m); k = press(t, S[1] + 2000); }
-      }
-      // the Add Bookmark screen with «Save»
-      const form = inout(seg(r, 2500, 2900)) * (1 - inout(seg(r, 3400, 3600)));
-      if (form > 0) {
-        const top = 54 + (1 - form) * SH;
-        rr(ctx, 0, top, SW, SH, 14, DEV.sheet);
-        text(ctx, P.addBookmarkTitle, SW / 2, top + 26, { size: 14, weight: 700, align: 'center', rtl });
-        text(ctx, P.cancel, X(SW - 18), top + 26, { size: 13, color: DEV.blue, align: rtl ? 'left' : 'right', rtl });
-        text(ctx, P.save, X(18), top + 26, { size: 13, weight: 700, color: DEV.blue, align: al, rtl });
-        field(ctx, 14, top + 66, SW - 28, '', P.pageName, { rtl });
-        field(ctx, 14, top + 112, SW - 28, '', P.jadwalUrl, { rtl, ltrValue: true });
-        tx = X(30); ty = top + 26; k = press(t, S[1] + 3250);
-      }
+      // ⋯ → «Add to Bookmarks»; Safari then says «Added to Bookmarks» in the bar
+      tx = bar.more[0]; ty = bar.more[1]; k = press(t, S[1] + 500);
+      const pop = back(seg(r, 650, 950)) * (1 - inout(seg(r, 2050, 2250)));
+      const m = safariMore(ctx, P, rtl, pop, { row: 1, k: seg(r, 1750, 1850) * (1 - seg(r, 2100, 2200)) });
+      if (r > 950) { const mv = inout(seg(r, 1050, 1650)); const p = m.row(1); tx = mix(bar.more[0], p[0], mv); ty = mix(bar.more[1], p[1], mv); k = press(t, S[1] + 1800); }
+      if (r > 2250) { const mv = inout(seg(r, 2400, 3000)); tx = mix(tx, pill[0], mv); ty = mix(ty, pill[1], mv); k = 0; }
     }
     if (step === 2) {
-      // Bookmarks → Edit → pick the new bookmark
-      tx = bars.book[0]; ty = bars.book[1]; k = press(t, S[2] + 500);
-      const up = back(seg(r, 700, 1150));
-      if (up > 0) {
-        const top = 120 + (1 - Math.min(1, up)) * (SH - 120);
-        sheet(ctx, top);
-        text(ctx, P.bookmarks, SW / 2, top + 34, { size: 15, weight: 700, align: 'center', rtl });
-        const editing = r > 2150;
-        const rows = [[P.favorites, 'folder'], [P.pageName, 'book']];
-        let hit;
-        rows.forEach(([s, icon], i) => {
-          const y = top + 64 + i * 42;
-          const p = iosRow(ctx, y, s, { rtl, icon, first: i === 0, last: i === rows.length - 1, chevron: editing && i === 1, hl: i === 1 ? seg(r, 3100, 3200) : 0 });
-          if (i === 1) hit = p;
-        });
-        // «Edit» at the bottom end of the sheet, «Done» once editing
-        const ex = X(SW - 28), ey = SH - 36;
-        text(ctx, editing ? P.done : P.edit, ex, ey, { size: 14, weight: editing ? 700 : 500, color: DEV.blue, align: rtl ? 'left' : 'right', rtl });
-        if (r > 1100) {
-          const m1 = inout(seg(r, 1200, 1800)), m2 = inout(seg(r, 2400, 2950));
-          tx = mix(mix(bars.book[0], ex + (rtl ? 18 : -18), m1), hit[0], m2); ty = mix(mix(bars.book[1], ey, m1), hit[1], m2);
-          k = press(t, S[2] + 2000) || press(t, S[2] + 3150);
-        }
-      }
+      // tap «Added to Bookmarks» → «Edit Bookmark» (the name is already «جدول»)
+      tx = pill[0]; ty = pill[1]; k = press(t, S[2] + 450);
+      const up = inout(seg(r, 750, 1150));
+      if (up > 0) safariEdit(ctx, P, L, rtl, 44 + (1 - up) * SH, { url: 'https://' + P.jadwalUrl + '/#/import' });
+      if (r > 750) k = 0;
     }
     if (step === 3) {
-      // Edit Bookmark: the name becomes «جدول», the copied link is pasted as the address
-      sheet(ctx, 120);
-      rr(ctx, 0, 54, SW, SH, 14, DEV.sheet);
-      text(ctx, P.editBookmark, SW / 2, 82, { size: 14, weight: 700, align: 'center', rtl });
-      text(ctx, '‹ ' + P.bookmarks, X(16), 82, { size: 13, color: DEV.blue, align: al, rtl });
-      const name = r < 700 ? P.pageName : typed(L.brand, seg(r, 900, 1300));
-      field(ctx, 14, 124, SW - 28, P.titleLabel, name || ' ', { rtl });
-      const pasted = r > 2600;
-      field(ctx, 14, 196, SW - 28, P.addressLabel, pasted ? JS_LINK : P.jadwalUrl, { rtl, ltrValue: true, small: pasted });
-      pasteBubble(ctx, SW / 2, 196, P.paste, ease(seg(r, 2000, 2200)) * (1 - seg(r, 2500, 2650)));
-      keyboard(ctx, ease(seg(r, 300, 600)) * (1 - ease(seg(r, 3100, 3400))));
-      const m1 = inout(seg(r, 0, 500)), m2 = inout(seg(r, 1400, 1900)), m3 = inout(seg(r, 2200, 2500));
-      tx = mix(mix(SW / 2, X(60), m1), SW / 2, m2); ty = mix(mix(300, 146, m1), 218, m2);
-      tx = mix(tx, SW / 2, m3); ty = mix(ty, 168, m3);
-      k = press(t, S[3] + 500) || press(t, S[3] + 2000, 400) || press(t, S[3] + 2550);
-      if (r > 3000) { tx = X(SW - 22); ty = 82; k = press(t, S[3] + 3300); }
-      text(ctx, P.done, X(SW - 22), 82, { size: 13, weight: 700, color: DEV.blue, align: rtl ? 'left' : 'right', rtl });
-    }
-  } else if (step === 4) {
-    // On the portal's offered-courses page (Safari's compact bar, iOS 26): ⋯ → «Bookmarks» →
-    // «جدول» in the list. (Not the address bar: Safari refuses to run a bookmark picked from the
-    // address bar's suggestions, or from the Favorites on a new tab, with "Cannot Run Script".)
-    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, SW, SH);
-    portalCourses(ctx, page, L, seg(r, 0, 700));
-    statusBar(ctx, 'iphone', rtl);
-    const bars = compactBar(ctx, P.portalUrl, { more: r > 700 && r < 1100 });
-    tx = bars.more[0]; ty = bars.more[1]; k = press(t, S[4] + 850);
-    // the ⋯ menu, rising from the button
-    const pop = back(seg(r, 950, 1250)) * (1 - inout(seg(r, 1900, 2050)));
-    if (pop > 0) {
-      const mw = 210, mx = SW - 10 - mw, items = P.more, bh = 62;
-      const mh = items.length * 38 + 10 + bh, my = SH - 76 - mh;
-      ctx.save(); ctx.globalAlpha = Math.min(1, pop);
-      ctx.translate(SW - 34, SH - 46); ctx.scale(0.6 + 0.4 * pop, 0.6 + 0.4 * pop); ctx.translate(-(SW - 34), -(SH - 46));
-      softShadow(ctx, 'rgba(0,0,0,.18)', 24, 6);
-      rr(ctx, mx, my, mw, mh, 22, 'rgba(250,250,252,.98)');
-      softShadow(ctx);
-      const MX = (v) => (rtl ? mx + mw - v : mx + v);
-      items.forEach((s, i) => text(ctx, s, MX(20), my + 24 + i * 38, { size: 12.5, weight: 500, color: '#1C1C1E', align: al, rtl }));
-      ctx.fillStyle = DEV.sep; ctx.fillRect(mx + 16, my + items.length * 38 + 4, mw - 32, 1);
-      // bottom row: «Bookmarks» (book) and «All Tabs», mirrored in Arabic like iOS
-      const by = my + items.length * 38 + 10, bx = MX(mw / 4), ax = MX(mw * 3 / 4);
-      const hl = seg(r, 1650, 1750) * (1 - seg(r, 1950, 2000));
-      if (hl > 0) rr(ctx, bx - 48, by + 4, 96, bh - 12, 14, `rgba(209,209,214,${hl})`);
-      ctx.strokeStyle = '#1C1C1E'; ctx.lineWidth = 1.7; ctx.lineJoin = 'round';
-      const iy = by + 18;
-      ctx.beginPath(); ctx.moveTo(bx, iy - 6); ctx.quadraticCurveTo(bx - 5, iy - 9, bx - 10, iy - 7); ctx.lineTo(bx - 10, iy + 7); ctx.quadraticCurveTo(bx - 5, iy + 5, bx, iy + 8);
-      ctx.quadraticCurveTo(bx + 5, iy + 5, bx + 10, iy + 7); ctx.lineTo(bx + 10, iy - 7); ctx.quadraticCurveTo(bx + 5, iy - 9, bx, iy - 6); ctx.lineTo(bx, iy + 8); ctx.stroke();
-      ctx.strokeRect(ax - 6, iy - 4, 11, 11); ctx.beginPath(); ctx.moveTo(ax - 2, iy - 8); ctx.lineTo(ax + 9, iy - 8); ctx.lineTo(ax + 9, iy + 3); ctx.stroke();
-      text(ctx, P.bookmarks, bx, by + 42, { size: 11.5, weight: 600, color: '#1C1C1E', align: 'center', rtl });
-      text(ctx, P.allTabs, ax, by + 42, { size: 11.5, weight: 600, color: '#1C1C1E', align: 'center', rtl });
-      ctx.restore();
-      if (r > 1250) { const m = inout(seg(r, 1250, 1650)); tx = mix(bars.more[0], bx, m); ty = mix(bars.more[1], by + 28, m); k = press(t, S[4] + 1700); }
-    }
-    // the Bookmarks list, then «جدول»
-    const up = back(seg(r, 1950, 2350)) * (1 - inout(seg(r, 3300, 3550)));
-    if (up > 0) {
-      const top = 120 + (1 - Math.min(1, up)) * (SH - 120);
-      sheet(ctx, top);
-      text(ctx, P.bookmarks, SW / 2, top + 34, { size: 15, weight: 700, align: 'center', rtl });
-      const rows = [[P.favorites, 'folder'], [L.brand, 'book']];
-      let hit;
-      rows.forEach(([s, icon], i) => {
-        const p = iosRow(ctx, top + 64 + i * 42, s, { rtl, icon, first: i === 0, last: i === rows.length - 1, hl: i === 1 ? seg(r, 2900, 3000) * (1 - seg(r, 3250, 3350)) : 0 });
-        if (i === 1) hit = p;
+      // tap the address, Paste the copied link over it, then ✓
+      const down = inout(seg(r, 3550, 3900));
+      const pasted = r > 1950;
+      const kb = ease(seg(r, 350, 650)) * (1 - ease(seg(r, 3300, 3550)));
+      const e = safariEdit(ctx, P, L, rtl, 44 + down * SH, {
+        url: pasted ? JS_LINK_LONG : 'https://' + P.jadwalUrl + '/#/import', tail: pasted, caret: r > 400 && r < 3300 && pasted,
+        sel: !pasted ? ease(seg(r, 650, 850)) : 0, checkHot: r > 3150 && r < 3450,
       });
-      if (r > 2350) { const m = inout(seg(r, 2400, 2850)); tx = mix(tx, hit[0], m); ty = mix(ty, hit[1], m); k = press(t, S[4] + 2950); }
+      keyboard(ctx, kb);
+      const pst = editMenu(ctx, P, e.url[0], e.url[1] - 8, ease(seg(r, 800, 1000)) * (1 - seg(r, 1900, 2000)), seg(r, 1700, 1800));
+      tx = e.url[0]; ty = e.url[1]; k = press(t, S[3] + 450);
+      if (pst && r > 1000) { const mv = inout(seg(r, 1050, 1550)); tx = mix(e.url[0], pst[0], mv); ty = mix(e.url[1], pst[1], mv); k = press(t, S[3] + 1800); }
+      if (r > 2100) { const mv = inout(seg(r, 2300, 2900)); tx = mix(tx, e.check[0], mv); ty = mix(ty, e.check[1], mv); k = press(t, S[3] + 3250); }
+      if (r > 3550) k = 0;
+    }
+  } else if (step <= 5) {
+    // On the portal's offered-courses page: ⋯ → «Bookmarks» → «جدول» under Recently Saved.
+    // (Not the address bar: Safari won't run a bookmark picked from its suggestions.)
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, SW, SH);
+    portalCourses(ctx, page, L, step === 4 ? seg(r, 0, 700) : 1);
+    statusBar(ctx, 'iphone', rtl);
+    const bar = compactBar(ctx, P.portalUrl, { more: step === 4 && r > 400 && r < 900 });
+    if (step === 4) {
+      tx = bar.more[0]; ty = bar.more[1]; k = press(t, S[4] + 600);
+      const pop = back(seg(r, 750, 1050)) * (1 - inout(seg(r, 2000, 2150)));
+      const m = safariMore(ctx, P, rtl, pop, { book: true, k: seg(r, 1750, 1850) * (1 - seg(r, 2050, 2150)) });
+      if (r > 1050) { const mv = inout(seg(r, 1100, 1650)); tx = mix(bar.more[0], m.book[0], mv); ty = mix(bar.more[1], m.book[1], mv); k = press(t, S[4] + 1800); }
+      const up = inout(seg(r, 2150, 2550));
+      if (up > 0) { safariBookmarks(ctx, P, L, rtl, 40 + (1 - up) * SH); k = r < 2150 ? k : 0; }
+    } else {
+      const off = inout(seg(r, 1500, 1850));
+      const b = safariBookmarks(ctx, P, L, rtl, 40 + off * SH, seg(r, 1000, 1100) * (1 - seg(r, 1400, 1500)));
+      const mv = inout(seg(r, 200, 800));
+      tx = mix(SW / 2, b.first[0], mv); ty = mix(SH - 60, b.first[1], mv); k = press(t, S[5] + 1050);
+      if (r > 1500) k = 0;
     }
   } else {
     ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, SW, SH);
@@ -682,7 +740,7 @@ function drawIphone(ctx, t, L) {
     ctx.fillStyle = 'rgba(246,248,246,.95)'; ctx.fillRect(0, page.y + 40, SW, page.h);
     statusBar(ctx, 'iphone', rtl);
     doneCheck(ctx, SW / 2, 190, r, L, SW - 60);
-    safariBars(ctx, L, P.jadwalUrl, {});
+    compactBar(ctx, P.jadwalUrl, {});
   }
   touch(ctx, tx, ty, k);
   ctx.restore(); // screen

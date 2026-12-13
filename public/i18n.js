@@ -44,10 +44,12 @@ export const STR = {
         captions: ['افتح صفحة الاستيراد في جدول', 'اضغط ⁦Ctrl + Shift + B⁩ لإظهار شريط المفضلة', 'اسحب زر «جدول» إلى شريط المفضلة', 'افتح «المقررات المطروحة وفق الخطة» في البوابة', 'اضغط «جدول» في شريط المفضلة', 'يفتح جدول وتصل مقرراتك'],
       },
       iphone: {
-        jadwalUrl: 'jadwal', portalUrl: 'eduportal.iu.edu.sa', copy: 'نسخ', readingList: 'إضافة إلى قائمة القراءة', addBookmark: 'إضافة إشارة مرجعية', addFavorite: 'إضافة إلى المفضلة',
-        addBookmarkTitle: 'إضافة إشارة مرجعية', cancel: 'إلغاء', save: 'حفظ', pageName: 'جدول - استيراد المقررات', bookmarks: 'الإشارات', favorites: 'المفضلة', allTabs: 'كل علامات التبويب', more: ['مشاركة', 'إضافة إلى الإشارات', 'إضافة إشارة إلى…', 'علامة تبويب جديدة'],
-        edit: 'تعديل', done: 'تم', editBookmark: 'تعديل الإشارة', titleLabel: 'الاسم', addressLabel: 'العنوان', paste: 'لصق', bookmarksSection: 'الإشارات والسجل',
-        captions: ['انسخ رابط الاستيراد من جدول', 'مشاركة ← «إضافة إشارة مرجعية» ← حفظ', 'الإشارات ← «تعديل» ← اختر الإشارة', 'سمّها «جدول» والصق الرابط في العنوان', 'في صفحة المقررات: ⋯ ← الإشارات ← «جدول»', 'يفتح جدول وتصل مقرراتك'],
+        jadwalUrl: 'jadwal-iu.pages.dev', portalUrl: 'eduportal.iu.edu.sa', portalTitle: 'بوابة النظام الأكاديمي',
+        more: ['مشاركة', 'إضافة إلى الإشارات المرجعية', 'إضافة إشارة مرجعية إلى…', 'علامة تبويب جديدة', 'علامة تبويب خاصة جديدة'],
+        bookmarks: 'الإشارات المرجعية', allTabs: 'كل علامات التبويب', addedTo: 'أُضيفت إلى', pillName: 'الإشارات', editBookmark: 'تعديل الإشارة المرجعية',
+        folders: 'المجلدات', readingList: 'قائمة القراءة', showAll: 'إظهار كل المواقع…', editMenu: ['قص', 'نسخ', 'لصق', 'تعبئة تلقائية'],
+        recentlySaved: 'المحفوظة مؤخرًا', today: 'هذا المساء',
+        captions: ['انسخ رابط الاستيراد من جدول', 'اضغط ⋯ ثم «إضافة إلى الإشارات المرجعية»', 'اضغط «أُضيفت إلى الإشارات» تحت', 'اضغط على الرابط، ثم «لصق»، ثم ✓', 'في صفحة المقررات: ⋯ ← «الإشارات المرجعية»', 'اضغط «جدول» في «المحفوظة مؤخرًا»', 'يفتح جدول وتصل مقرراتك'],
       },
       android: {
         jadwalUrl: 'jadwal', portalUrl: 'eduportal.iu.edu.sa', menuItems: ['علامة تبويب جديدة', 'السجل', 'التنزيلات', 'الإشارات', 'علامات التبويب الأخيرة', 'مشاركة…', 'البحث في الصفحة'],
@@ -365,10 +367,12 @@ export const STR = {
         captions: ['Open the import page in Jadwal', 'Press Ctrl + Shift + B to show the bookmarks bar', 'Drag the «جدول» button onto the bar', 'Open the offered courses page in the portal', 'Click «جدول» in the bookmarks bar', 'Jadwal opens with your courses'],
       },
       iphone: {
-        jadwalUrl: 'jadwal', portalUrl: 'eduportal.iu.edu.sa', copy: 'Copy', readingList: 'Add to Reading List', addBookmark: 'Add Bookmark', addFavorite: 'Add to Favorites',
-        addBookmarkTitle: 'Add Bookmark', cancel: 'Cancel', save: 'Save', pageName: 'Jadwal - Import', bookmarks: 'Bookmarks', favorites: 'Favorites', allTabs: 'All Tabs', more: ['Share', 'Add to Bookmarks', 'Add Bookmark to…', 'New Tab'],
-        edit: 'Edit', done: 'Done', editBookmark: 'Edit Bookmark', titleLabel: 'Title', addressLabel: 'Address', paste: 'Paste', bookmarksSection: 'Bookmarks and History',
-        captions: ['Copy the import link in Jadwal', 'Share → «Add Bookmark» → Save', 'Bookmarks → «Edit» → pick the bookmark', 'Name it «جدول» and paste the link as the address', 'On the courses page: ⋯ → Bookmarks → «جدول»', 'Jadwal opens with your courses'],
+        jadwalUrl: 'jadwal-iu.pages.dev', portalUrl: 'eduportal.iu.edu.sa', portalTitle: 'Academic system portal',
+        more: ['Share', 'Add to Bookmarks', 'Add Bookmark to…', 'New Tab', 'New Private Tab'],
+        bookmarks: 'Bookmarks', allTabs: 'All Tabs', addedTo: 'Added to', pillName: 'Bookmarks', editBookmark: 'Edit Bookmark',
+        folders: 'Folders', readingList: 'Reading List', showAll: 'Show All Locations…', editMenu: ['Cut', 'Copy', 'Paste', 'AutoFill'],
+        recentlySaved: 'Recently Saved', today: 'This Evening',
+        captions: ['Copy the import link in Jadwal', 'Tap ⋯, then «Add to Bookmarks»', 'Tap «Added to Bookmarks» at the bottom', 'Tap the address, then Paste, then ✓', 'On the courses page: ⋯ → «Bookmarks»', 'Tap «جدول» under Recently Saved', 'Jadwal opens with your courses'],
       },
       android: {
         jadwalUrl: 'jadwal', portalUrl: 'eduportal.iu.edu.sa', menuItems: ['New tab', 'History', 'Downloads', 'Bookmarks', 'Recent tabs', 'Share…', 'Find in page'],
