@@ -705,6 +705,39 @@ function shareSections(courses) {
     .then((r) => { if (count && r.ok) localStorage.setItem(COUNTED, siteConfig.term); }).catch(() => {});
 }
 
+// A student who imported before gets the newest sections we hold for their courses (another student
+// may have imported them since: a new time, room, instructor, or open/closed). Only courses that
+// differ are changed; the course list stays the student's own. Real site only, once per page load.
+const secKey = (s) => JSON.stringify([s.type, s.number, s.status, s.instructor || '', s.linkedTo ?? null,
+  (s.meetings || []).map((m) => [m.day, m.start, m.end, m.room || ''])]);
+const courseKey = (c) => c.sections.map(secKey).sort().join('\n');
+async function refreshSections() {
+  if (IS_DEMO || IS_SAMPLE || !state.imported?.courses?.length) return;
+  await configReady;
+  if (!/^\d{4}-\d$/.test(siteConfig.term || '')) return;
+  const mine = state.imported.courses;
+  const codes = mine.map((c) => c.code).join(',');
+  let latest;
+  try {
+    const r = await fetch('/api/latest?term=' + encodeURIComponent(siteConfig.term) + '&codes=' + encodeURIComponent(codes));
+    if (!r.ok) return;
+    latest = new Map(((await r.json()).courses || []).map((c) => [c.code, c]));
+  } catch { return; }
+  let changed = 0;
+  const courses = mine.map((c) => {
+    const n = latest.get(c.code);
+    if (!n || !n.sections.length || courseKey(n) === courseKey(c)) return c;
+    changed++;
+    return { ...c, name: n.name || c.name, hours: n.hours ?? c.hours, sections: n.sections };
+  });
+  if (!changed || state.imported.courses !== mine) return; // nothing new, or a new import came in meanwhile
+  const all = courses.flatMap((c) => c.sections);
+  acceptImport({ ok: true, empty: false, courses, warnings: state.imported.warnings || [],
+    counts: { courses: courses.length, sections: all.length, unknownTime: all.filter((s) => s.unknownTime).length, closed: all.filter((s) => s.status === 'closed').length } });
+  route();
+  toast(T().sectionsRefreshed(changed));
+}
+
 let importAgainOpen = false;
 function importPage(params) {
   const t = T();
@@ -2474,6 +2507,7 @@ if (IS_SAMPLE && !state.imported) startSample();
 else route();
 // How the site is used (no personal data): see track.js.
 startTracking(IS_DEMO ? 'demo' : IS_SAMPLE ? 'sample' : 'real');
+refreshSections();
 // Donation accounts and the WhatsApp links come from /config.json: draw the app pages again
 // once they arrive (the landing page fills its own parts).
 configReady.then(() => { if ((location.hash || '#/') !== '#/') route(); });

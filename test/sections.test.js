@@ -186,3 +186,21 @@ test('stats tables dropped by hand come back on the next request', async () => {
   assert.equal((await post({ ...body, count: true, anon }, { DB })).status, 204);
   assert.equal(DB.db.prepare('SELECT COUNT(*) AS n FROM devices').get().n, 1);
 });
+
+test('latest: gives back the newest sections of the asked courses only', async () => {
+  const { onRequestGet: latest } = await import('../functions/api/latest.js');
+  const DB = fakeDB();
+  const ask = (q) => latest({ env: { DB }, request: new Request('https://x.dev/api/latest?' + q) });
+  assert.deepEqual(await (await ask('term=1448-2&codes=x')).json(), { courses: [] }, 'no table yet');
+  await post(body, { DB });
+  const a = sample.courses[0], b = sample.courses[1];
+  const r = await (await ask(`term=1448-2&codes=${encodeURIComponent(a.code + ',' + b.code)}`)).json();
+  assert.deepEqual(r.courses.map((c) => c.code).sort(), [a.code, b.code].sort());
+  const got = r.courses.find((c) => c.code === a.code);
+  assert.equal(got.sections.length, a.sections.length);
+  const s0 = a.sections[0], g0 = got.sections.find((s) => s.number === s0.number && s.type === s0.type);
+  assert.deepEqual(g0.meetings, s0.meetings);
+  assert.equal(g0.instructor, s0.instructor);
+  assert.equal((await ask('term=bad&codes=x')).status, 400);
+  assert.equal((await ask('term=1448-2&codes=')).status, 400);
+});
