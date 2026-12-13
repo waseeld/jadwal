@@ -460,15 +460,16 @@ function communityInvite() {
     if (!e.target.closest?.('.sheet-invite')) { e.preventDefault(); e.stopImmediatePropagation(); }
   };
   for (const k of ['click', 'pointerdown', 'pointerup']) document.addEventListener(k, guard, true);
+  track('popup', 'community'); // the owner's numbers: how often it was shown, against the joins
   openSheet(t.inviteTitle, ({ show, close }) => show(
     h('div', { class: 'd-head' }, h('h2', {}, t.inviteTitle), h('p', {}, t.communityWhy)),
     siteConfig.communityQr ? h('figure', { class: 'invite-qr' },
       h('img', { src: siteConfig.communityQr, alt: t.joinCommunity, width: 280, height: 280 }),
       h('figcaption', {}, t.scanToJoinShort)) : null,
-    h('a', { class: 'btn primary big', href: siteConfig.community, target: '_blank', rel: 'noopener', onclick: () => { joined(); close(); } }, whatsappLogo(), h('span', {}, t.inviteJoin)),
+    h('a', { class: 'btn primary big', href: siteConfig.community, target: '_blank', rel: 'noopener', 'data-track': 'invite:join', onclick: () => { joined(); close(); } }, whatsappLogo(), h('span', {}, t.inviteJoin)),
     h('div', { class: 'invite-actions' },
-      h('button', { class: 'link', onclick: close }, t.inviteLater),
-      h('button', { class: 'link', onclick: () => { joined(); close(); } }, t.inviteJoined))), 'sheet-invite');
+      h('button', { class: 'link', 'data-track': 'invite:later', onclick: close }, t.inviteLater),
+      h('button', { class: 'link', 'data-track': 'invite:joined', onclick: () => { joined(); close(); } }, t.inviteJoined))), 'sheet-invite');
 }
 
 // Phones and tablets (no side bar): a join-the-community card at the bottom of every page; it opens WhatsApp.
@@ -1687,7 +1688,7 @@ function resultCard(res, i) {
         res.needsStaff ? h('span', { class: 'chip staff' }, t.needsStaff) : null),
       h('div', { class: 'res-tools' },
         saveMenu(savePng, savePdf),
-        h('button', { class: 'icon-btn tool-btn', 'aria-label': t.addCalendar, 'data-label': t.addCalendar,
+        h('button', { class: 'icon-btn tool-btn', 'aria-label': t.addCalendar, 'data-label': t.addCalendar, 'data-track': 'save:ics',
           onclick: () => { exportIcs(res, { term: siteConfig, t }); donateNudge(); } }, calIcon()))),
     weekGrid(res)),
   h('div', { class: 'res-below' },
@@ -1744,8 +1745,8 @@ function saveMenu(savePng, savePdf) {
     h('div', { class: 'save-pop', role: 'group', 'aria-label': t.saveSchedule },
       h('b', { class: 'save-pop-title' }, t.saveSchedule),
       h('div', { class: 'save-tiles' },
-        h('button', { class: 'save-tile', onclick: pick(savePng) }, imgTileIcon(), h('span', {}, t.tileImage)),
-        h('button', { class: 'save-tile', onclick: pick(savePdf) }, pdfTileIcon(), h('span', {}, t.tilePdf)))));
+        h('button', { class: 'save-tile', 'data-track': 'save:png', onclick: pick(savePng) }, imgTileIcon(), h('span', {}, t.tileImage)),
+        h('button', { class: 'save-tile', 'data-track': 'save:pdf', onclick: pick(savePdf) }, pdfTileIcon(), h('span', {}, t.tilePdf)))));
 }
 
 function results() {
