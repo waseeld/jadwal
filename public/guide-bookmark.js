@@ -6,8 +6,9 @@
 //            Bookmarks» to edit it and paste the link as its address, then on the courses page
 //            ⋯ → Bookmarks → «جدول» under Recently Saved (never the address bar: Safari won't run
 //            a bookmarklet picked there).
-//   android  Chrome on Android: copy the link, ⋮ → ☆, Edit (name + paste the link), then type
-//            «جدول» in the address bar on the courses page.
+//   android  Chrome on Android: copy the link, ⋮ → ☆, tap the «saved» message to edit it, paste
+//            the link as its URL, then on the courses page type «جدول» in the address bar and
+//            pick the suggestion with ☆ (Chrome runs a bookmarklet only from there).
 // Each action is shown up close: the view zooms in on what is pressed and back out after.
 // Everything is drawn from scratch (based on a screen recording, never copied from it): no names,
 // numbers or other details from anyone's portal.
@@ -20,7 +21,7 @@ export const BM_PC = { W: 960, H: 600 };
 export const BM_PHONE = { W: 540, H: 780 };
 const STEPS = GUIDE_STEPS;
 export const bmLen = (key) => STEPS[key][STEPS[key].length - 1];
-export const bmStill = (key) => ({ pc: 9000, iphone: 15000, android: 9200 })[key];
+export const bmStill = (key) => ({ pc: 9000, iphone: 15000, android: 10000 })[key];
 
 const DEV = { blue: '#0A84FF', sheet: '#F2F2F7', gray: '#8E8E93', sep: '#E3E3E8', abar: '#F1F3F4', ablue: '#0B57D0' };
 
@@ -749,39 +750,141 @@ function drawIphone(ctx, t, L) {
 }
 
 // ---------- Android (Chrome) ----------
+// Chrome's top bar on Android: home, the address, +, the tab count and ⋮ (mirrored in Arabic).
 function chromeTop(ctx, L, url, hot = {}) {
   const rtl = L.rtl !== false, X = (v) => (rtl ? SW - v : v);
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 34, SW, 56);
-  rr(ctx, 46, 42, SW - 128, 40, 20, hot.addr ? '#E3E3E3' : DEV.abar);
-  text(ctx, url, rtl ? SW - 64 : 64, 62, { size: 12.5, weight: 500, color: '#1F1F1F', align: rtl ? 'right' : 'left', rtl: false });
-  // home icon at the start, tab count and ⋮ at the end
-  ctx.strokeStyle = '#444746'; ctx.lineWidth = 1.8;
-  const hx = X(23);
-  ctx.beginPath(); ctx.moveTo(hx - 8, 64); ctx.lineTo(hx, 56); ctx.lineTo(hx + 8, 64); ctx.moveTo(hx - 6, 62); ctx.lineTo(hx - 6, 70); ctx.lineTo(hx + 6, 70); ctx.lineTo(hx + 6, 62); ctx.stroke();
-  const cx = X(SW - 60); rr(ctx, cx - 9, 53, 18, 18, 4, null, '#444746', 1.8);
+  const pw = SW - 136, px = rtl ? SW - 40 - pw : 40;
+  rr(ctx, px, 42, pw, 40, 20, hot.addr ? '#DCDDE0' : '#E9EAED');
+  ctx.save(); ctx.beginPath(); ctx.rect(px + 10, 42, pw - 20, 40); ctx.clip();
+  if (hot.typing != null) {
+    text(ctx, hot.typing, X(54), 62, { size: 13.5, weight: 500, color: '#1F1F1F', align: rtl ? 'right' : 'left', rtl });
+    ctx.font = '500 13.5px "Readex Pro", sans-serif'; const w = ctx.measureText(hot.typing).width;
+    if ((hot.blink ?? 1) > .5) { ctx.fillStyle = DEV.ablue; ctx.fillRect(rtl ? X(54) - w - 3 : X(54) + w + 2, 53, 1.6, 18); }
+  } else text(ctx, url, px + pw / 2, 62, { size: 12.5, weight: 500, color: '#1F1F1F', align: 'center', rtl: false });
+  ctx.restore();
+  ctx.strokeStyle = '#444746'; ctx.lineWidth = 1.8; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  const hx = X(20);
+  ctx.beginPath(); ctx.moveTo(hx - 8, 63); ctx.lineTo(hx, 55); ctx.lineTo(hx + 8, 63); ctx.moveTo(hx - 6, 61); ctx.lineTo(hx - 6, 70); ctx.lineTo(hx + 6, 70); ctx.lineTo(hx + 6, 61); ctx.stroke();
+  const plx = X(SW - 80); ctx.beginPath(); ctx.moveTo(plx - 7, 62); ctx.lineTo(plx + 7, 62); ctx.moveTo(plx, 55); ctx.lineTo(plx, 69); ctx.stroke();
+  const cx = X(SW - 50); rr(ctx, cx - 9, 53, 18, 18, 4, null, '#444746', 1.8);
   text(ctx, '2', cx, 62.5, { size: 10.5, weight: 700, color: '#444746', align: 'center', rtl: false });
-  const mx = X(SW - 24);
-  if (hot.menu) { ctx.beginPath(); ctx.arc(mx, 62, 17, 0, Math.PI * 2); ctx.fillStyle = 'rgba(0,0,0,.1)'; ctx.fill(); }
+  const mx = X(SW - 20);
+  if (hot.menu) { ctx.beginPath(); ctx.arc(mx, 62, 16, 0, Math.PI * 2); ctx.fillStyle = 'rgba(0,0,0,.1)'; ctx.fill(); }
   for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.arc(mx, 62 + i * 6, 2, 0, Math.PI * 2); ctx.fillStyle = '#444746'; ctx.fill(); }
-  return { addr: [SW / 2, 62], menu: [mx, 62] };
+  return { addr: [px + pw / 2, 62], menu: [mx, 62] };
 }
 function navBar(ctx) { ctx.fillStyle = '#fff'; ctx.fillRect(0, SH - 22, SW, 22); rr(ctx, SW / 2 - 50, SH - 12, 100, 4, 2, '#1F1F1F'); }
 function star(ctx, x, y, R, fill, color = '#444746') {
   ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rad = i % 2 ? R * .45 : R; ctx.lineTo(x + rad * Math.cos(a), y + rad * Math.sin(a)); } ctx.closePath();
-  if (fill) { ctx.fillStyle = DEV.ablue; ctx.fill(); } else { ctx.strokeStyle = color; ctx.lineWidth = 1.6; ctx.stroke(); }
+  if (fill) { ctx.fillStyle = fill === true ? DEV.ablue : fill; ctx.fill(); } else { ctx.strokeStyle = color; ctx.lineWidth = 1.6; ctx.stroke(); }
+}
+// Chrome's ⋮ menu: the round buttons on top (back, forward, ☆, download, reload), then the list.
+function chromeMenu(ctx, P, rtl, open, s = {}) {
+  const mw = 206, mx = rtl ? 6 : SW - mw - 6, my = 38, al = rtl ? 'right' : 'left';
+  const MX = (v) => (rtl ? mx + mw - v : mx + v);
+  const ix = (i) => MX(24 + i * 39.5), iy = my + 26;
+  if (open <= 0) return { star: [ix(2), iy] };
+  const groups = P.menuItems, rowH = 30;
+  let h = 56; groups.forEach((g) => { h += g.length * rowH + 10; });
+  ctx.save(); ctx.globalAlpha = Math.min(1, open);
+  ctx.translate(MX(mw - 14), my); ctx.scale(.85 + .15 * open, .85 + .15 * open); ctx.translate(-MX(mw - 14), -my);
+  softShadow(ctx, 'rgba(0,0,0,.22)', 18, 4); rr(ctx, mx, my, mw, h, 14, '#fff'); softShadow(ctx);
+  ['back', 'fwd', 'star', 'down', 'reload'].forEach((ic, i) => {
+    const x = ix(i), y = iy, dim = ic === 'fwd';
+    ctx.beginPath(); ctx.arc(x, y, 15, 0, Math.PI * 2); ctx.fillStyle = ic === 'star' && s.starHot > 0 ? `rgba(11,87,208,${.08 + .12 * s.starHot})` : '#EEF0F2'; ctx.fill();
+    ctx.strokeStyle = dim ? '#B4B6B9' : '#1F1F1F'; ctx.lineWidth = 1.7; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const d = (ic === 'back' ? -1 : 1) * (rtl ? -1 : 1);
+    if (ic === 'back' || ic === 'fwd') { ctx.beginPath(); ctx.moveTo(x - 6 * d, y); ctx.lineTo(x + 6 * d, y); ctx.moveTo(x + 1 * d, y - 5); ctx.lineTo(x + 6 * d, y); ctx.lineTo(x + 1 * d, y + 5); ctx.stroke(); }
+    if (ic === 'star') star(ctx, x, y, 7.5, s.starred ? true : false, '#1F1F1F');
+    if (ic === 'down') { ctx.beginPath(); ctx.moveTo(x, y - 7); ctx.lineTo(x, y + 3); ctx.moveTo(x - 4.5, y - 1); ctx.lineTo(x, y + 3); ctx.lineTo(x + 4.5, y - 1); ctx.moveTo(x - 6, y + 7); ctx.lineTo(x + 6, y + 7); ctx.stroke(); }
+    if (ic === 'reload') { ctx.beginPath(); ctx.arc(x, y, 6, -2.4, 2.6); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x - 5.5, y - 8); ctx.lineTo(x - 4.5, y - 3.5); ctx.lineTo(x, y - 4.5); ctx.stroke(); }
+  });
+  let y = my + 56;
+  groups.forEach((g, gi) => {
+    g.forEach((s2, i) => {
+      const ry = y + i * rowH + rowH / 2;
+      const isBm = gi === 2 && i === 1;
+      if (isBm) star(ctx, MX(22), ry, 6.5, '#1F1F1F');
+      else rr(ctx, MX(22) - 6, ry - 6, 12, 12, 3, null, '#444746', 1.5);
+      text(ctx, s2, MX(42), ry, { size: 11.5, weight: 400, color: '#1F1F1F', align: al, rtl });
+    });
+    y += g.length * rowH + 10;
+    if (gi < groups.length - 1) { ctx.fillStyle = '#E3E3E3'; ctx.fillRect(mx + 14, y - 6, mw - 28, 1); }
+  });
+  ctx.restore();
+  return { star: [ix(2), iy] };
+}
+// The message after ☆: «Saved in Mobile bookmarks on this device ›» (tap it to edit).
+function savedBar(ctx, P, rtl, k, hot) {
+  const y = SH - 92 + (1 - k) * 30, X = (v) => (rtl ? SW - v : v), al = rtl ? 'right' : 'left';
+  if (k <= 0) return [SW / 2, y + 26];
+  ctx.save(); ctx.globalAlpha = Math.min(1, k);
+  softShadow(ctx, 'rgba(0,0,0,.2)', 14, 3); rr(ctx, 8, y, SW - 16, 52, 14, hot ? '#EDEEF0' : '#fff'); softShadow(ctx);
+  rr(ctx, X(22) - 13, y + 13, 26, 26, 7, C.deep);
+  for (let i = 0; i < 3; i++) rr(ctx, X(22) - 7 + i * 5, y + 20 + (i % 2) * 3, 3, 10, 1, '#fff');
+  text(ctx, P.savedIn, X(46), y + 19, { size: 11, weight: 500, color: '#1F1F1F', align: al, rtl });
+  text(ctx, P.onDevice, X(46), y + 35, { size: 11, weight: 500, color: '#1F1F1F', align: al, rtl });
+  text(ctx, rtl ? '‹' : '›', X(SW - 26), y + 26, { size: 20, weight: 500, color: '#444746', align: 'center', rtl: false });
+  ctx.restore();
+  return [SW / 2, y + 26];
+}
+// «Edit bookmark»: name, URL (outlined fields), folder.
+function chromeEdit(ctx, P, L, rtl, s = {}) {
+  const X = (v) => (rtl ? SW - v : v), al = rtl ? 'right' : 'left';
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 34, SW, SH);
+  const d = rtl ? 1 : -1, bx = X(22);
+  ctx.strokeStyle = '#1F1F1F'; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  if (s.backHot) { ctx.beginPath(); ctx.arc(bx, 62, 16, 0, Math.PI * 2); ctx.fillStyle = 'rgba(0,0,0,.1)'; ctx.fill(); }
+  ctx.beginPath(); ctx.moveTo(bx - 7 * d, 62); ctx.lineTo(bx + 7 * d, 62); ctx.moveTo(bx + 1 * d, 56); ctx.lineTo(bx + 7 * d, 62); ctx.lineTo(bx + 1 * d, 68); ctx.stroke();
+  text(ctx, P.editTitle, X(46), 62, { size: 15, weight: 500, color: '#1F1F1F', align: al, rtl });
+  const tx = X(SW - 22); ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(tx - 6, 57); ctx.lineTo(tx + 6, 57); ctx.moveTo(tx - 4.5, 58); ctx.lineTo(tx - 3.5, 69); ctx.lineTo(tx + 3.5, 69); ctx.lineTo(tx + 4.5, 58); ctx.moveTo(tx - 2, 57); ctx.lineTo(tx - 2, 54); ctx.lineTo(tx + 2, 54); ctx.lineTo(tx + 2, 57); ctx.stroke();
+  field(ctx, 14, 102, SW - 28, P.nameLabel, L.brand, { rtl, android: true });
+  field(ctx, 14, 168, SW - 28, P.urlLabel, s.url, { rtl, android: true, ltrValue: true, small: s.small, focus: s.focus ? 1 : 0 });
+  if (s.sel > 0) { ctx.font = '500 13px "Segoe UI", "Readex Pro", sans-serif'; const w = Math.min(SW - 60, ctx.measureText(s.url).width); rr(ctx, 26, 183, w + 4, 20, 3, `rgba(11,87,208,${.22 * s.sel})`); }
+  text(ctx, P.folderLabel, X(18), 238, { size: 11, weight: 500, color: '#444746', align: al, rtl });
+  const fx = rtl ? SW - 18 - 54 : 18;
+  rr(ctx, fx, 252, 54, 54, 12, '#D3E3FD');
+  ctx.strokeStyle = DEV.ablue; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(fx + 19, 268); ctx.lineTo(fx + 25, 268); ctx.lineTo(fx + 27, 271); ctx.lineTo(fx + 36, 271); ctx.lineTo(fx + 36, 282); ctx.lineTo(fx + 19, 282); ctx.closePath(); ctx.stroke();
+  text(ctx, '4', fx + 27, 295, { size: 10, weight: 500, color: DEV.ablue, align: 'center', rtl: false });
+  text(ctx, P.mobileBookmarks, X(84), 279, { size: 12, weight: 500, color: '#1F1F1F', align: al, rtl });
+  text(ctx, rtl ? '‹' : '›', X(SW - 20), 279, { size: 18, color: '#444746', align: 'center', rtl: false });
+  return { url: [SW / 2, 193], back: [bx, 62] };
+}
+// The suggestions under the address bar while typing «جدول»; the bookmark is the row with ☆.
+function chromeSuggest(ctx, P, L, rtl, k, hl = 0) {
+  const X = (v) => (rtl ? SW - v : v), al = rtl ? 'right' : 'left';
+  if (k <= 0) return [SW / 2, 222];
+  ctx.save(); ctx.globalAlpha = Math.min(1, k);
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 90, SW, 200);
+  const rows = [['search', L.brand, null], ['page', L.brand, P.jadwalUrl + '/#/import'], ['star', L.brand, 'javascript:(function()%7B%0Afun…']];
+  rows.forEach(([kind, s1, s2], i) => {
+    const y = 90 + i * 50 + 25;
+    if (kind === 'star' && hl > 0) { ctx.fillStyle = `rgba(0,0,0,${.08 * hl})`; ctx.fillRect(0, y - 25, SW, 50); }
+    if (kind === 'search') { ctx.strokeStyle = '#444746'; ctx.lineWidth = 1.7; ctx.beginPath(); ctx.arc(X(24), y - 2, 6, 0, Math.PI * 2); ctx.moveTo(X(24) + 4.5 * (rtl ? 1 : -1) * -1, y + 3); ctx.lineTo(X(24) + 9 * (rtl ? -1 : 1) * -1 * -1, y + 8); ctx.stroke(); }
+    if (kind === 'page') { rr(ctx, X(24) - 10, y - 10, 20, 20, 5, C.deep); for (let j = 0; j < 3; j++) rr(ctx, X(24) - 5 + j * 4, y - 4 + (j % 2) * 2, 2.4, 7, 1, '#fff'); }
+    if (kind === 'star') { rr(ctx, X(24) - 10, y - 10, 20, 20, 5, '#E9EAED'); ctx.strokeStyle = '#5F6368'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(X(24) - 4, y - 4); ctx.lineTo(X(24) + 4, y + 4); ctx.moveTo(X(24) + 4, y - 4); ctx.lineTo(X(24) + 4, y + 4); ctx.lineTo(X(24) - 4, y + 4); ctx.stroke(); star(ctx, X(SW - 24), y, 7.5, false, '#444746'); }
+    text(ctx, s1, X(48), s2 ? y - 8 : y, { size: 13, weight: 600, color: '#1F1F1F', align: al, rtl });
+    if (s2) ui(ctx, s2, rtl ? SW - 48 : 48, y + 10, { size: 10.5, color: '#0B57D0', align: rtl ? 'right' : 'left', max: SW - 90 });
+    ctx.fillStyle = '#EEE'; ctx.fillRect(0, y + 25, SW, 1);
+  });
+  ctx.restore();
+  return [SW / 2, 90 + 2 * 50 + 25];
 }
 function drawAndroid(ctx, t, L) {
-  const S = STEPS.android, W = BM_PHONE.W, H = BM_PHONE.H, P = L.android, rtl = L.rtl !== false;
-  t = ((t % bmLen('android')) + bmLen('android')) % bmLen('android');
+  const S = STEPS.android, W = BM_PHONE.W, H = BM_PHONE.H, P = L.android, rtl = L.rtl !== false, LEN = bmLen('android');
+  t = ((t % LEN) + LEN) % LEN;
   const step = S.findIndex((s, i) => t >= s && t < S[i + 1]), r = t - S[step];
-  const X = (v) => (rtl ? SW - v : v), al = rtl ? 'right' : 'left';
+  const X = (v) => (rtl ? SW - v : v);
   backdrop(ctx, W, H);
   const sx = (v) => PX + BZ + v, sy = (v) => PY + BZ + v;
   const keys = [[0, W / 2, 330, 1]];
-  if (step === 0) keys.push([600, sx(SW / 2), sy(340), 1.9], [2300, W / 2, 330, 1]);
-  if (step === 1) keys.push([S[1], sx(X(SW - 60)), sy(110), 1.9], [S[1] + 2300, sx(SW / 2), sy(SH - 60), 1.8], [S[1] + 3300, W / 2, 330, 1]);
-  if (step === 2) keys.push([S[2], sx(SW / 2), sy(SH - 60), 1.8], [S[2] + 900, sx(SW / 2), sy(170), 1.7], [S[2] + 3600, W / 2, 330, 1]);
-  if (step === 3) keys.push([S[3] + 200, sx(SW / 2), sy(90), 1.7], [S[3] + 2600, W / 2, 330, 1]);
+  if (step === 0) keys.push([600, sx(SW / 2), sy(330), 1.9], [2300, W / 2, 330, 1]);
+  if (step === 1) keys.push([S[1], sx(X(SW - 90)), sy(150), 1.7], [S[1] + 1900, sx(SW / 2), sy(SH - 80), 1.7]);
+  if (step === 2) keys.push([S[2] - 700, sx(SW / 2), sy(SH - 80), 1.7], [S[2] + 900, W / 2, 330, 1], [S[2] + 1400, sx(SW / 2), sy(190), 1.6]);
+  if (step === 3) keys.push([S[3] - 700, sx(SW / 2), sy(190), 1.6], [S[3] + 2600, sx(X(60)), sy(110), 1.7], [S[3] + 3800, W / 2, 330, 1]);
+  if (step === 4) keys.push([S[4] + 500, sx(SW / 2), sy(140), 1.6]);
+  if (step === 5) keys.push([S[5] - 700, sx(SW / 2), sy(140), 1.6], [S[5] + 1500, W / 2, 330, 1]);
   ctx.save();
   camera(ctx, W, H, keys, t);
   phoneBody(ctx, 'android');
@@ -790,90 +893,70 @@ function drawAndroid(ctx, t, L) {
   const page = { x: 0, y: 90, w: SW, h: SH - 112 };
   let tx = 0, ty = 0, k = 0;
 
-  if (step <= 1) {
+  if (step <= 3) {
     ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, SW, SH);
     const j = jadwalImport(ctx, page, L, { copyHot: step === 0 && r > 1300 && r < 1700, copied: step === 0 && r > 1600, glow: step === 0 ? ease(seg(r, 300, 700)) * (1 - seg(r, 2200, 2600)) : 0 });
     statusBar(ctx, 'android', rtl);
-    const top = chromeTop(ctx, L, P.jadwalUrl, { menu: step === 1 && r < 700 });
+    const top = chromeTop(ctx, L, P.jadwalUrl, { menu: step === 1 && r > 250 && r < 650 });
     navBar(ctx);
     if (step === 0) {
       tx = j.copy.x + j.copy.w / 2; ty = j.copy.y + j.copy.h / 2; k = press(t, 1450);
       toastPill(ctx, L.copied, ease(seg(r, 1600, 1850)) * (1 - seg(r, 2500, 2800)), SH - 70, rtl);
-    } else {
-      // ⋮ → the menu with its row of icons → ☆
-      tx = top.menu[0]; ty = top.menu[1]; k = press(t, S[1] + 450);
-      const open = ease(seg(r, 600, 850)) * (1 - seg(r, 2000, 2150));
-      const starred = r > 1700;
-      if (open > 0) {
-        const mw = 220, mx = rtl ? 8 : SW - mw - 8, my = 40;
-        ctx.globalAlpha = open;
-        for (let i = 3; i >= 1; i--) rr(ctx, mx - i, my - i + 3, mw + 2 * i, 330 + 2 * i, 12 + i, 'rgba(0,0,0,.04)');
-        rr(ctx, mx, my, mw, 330, 12, '#fff');
-        // icons: forward, star, download, info, reload (in the reading direction)
-        const icons = ['fwd', 'star', 'down', 'info', 'reload'];
-        const ix = (i) => (rtl ? mx + mw - 24 - i * 43 : mx + 24 + i * 43);
-        icons.forEach((ic, i) => {
-          const x = ix(i), y = my + 26;
-          ctx.strokeStyle = '#444746'; ctx.lineWidth = 1.7;
-          if (ic === 'star') { if (seg(r, 1550, 1650) > 0 && r < 1750) { ctx.beginPath(); ctx.arc(x, y, 16, 0, Math.PI * 2); ctx.fillStyle = 'rgba(0,0,0,.08)'; ctx.fill(); } star(ctx, x, y, 8.5, starred); }
-          if (ic === 'fwd') { ctx.beginPath(); const d = rtl ? -1 : 1; ctx.moveTo(x - 7 * d, y); ctx.lineTo(x + 7 * d, y); ctx.moveTo(x + 2 * d, y - 5); ctx.lineTo(x + 7 * d, y); ctx.lineTo(x + 2 * d, y + 5); ctx.stroke(); }
-          if (ic === 'down') { ctx.beginPath(); ctx.moveTo(x, y - 8); ctx.lineTo(x, y + 4); ctx.moveTo(x - 5, y - 1); ctx.lineTo(x, y + 4); ctx.lineTo(x + 5, y - 1); ctx.moveTo(x - 7, y + 8); ctx.lineTo(x + 7, y + 8); ctx.stroke(); }
-          if (ic === 'info') { ctx.beginPath(); ctx.arc(x, y, 8, 0, Math.PI * 2); ctx.moveTo(x, y - 1); ctx.lineTo(x, y + 4); ctx.stroke(); }
-          if (ic === 'reload') { ctx.beginPath(); ctx.arc(x, y, 7, -2.2, 2.5); ctx.stroke(); }
-        });
-        P.menuItems.forEach((s, i) => text(ctx, s, rtl ? mx + mw - 20 : mx + 20, my + 72 + i * 38, { size: 13, weight: 400, color: '#1F1F1F', align: al, rtl }));
-        ctx.globalAlpha = 1;
-        if (r > 850) { const m = inout(seg(r, 900, 1450)); tx = mix(top.menu[0], ix(1), m); ty = mix(top.menu[1], my + 26, m); k = press(t, S[1] + 1600); }
-      }
-      // the snackbar: «Bookmarked · Edit»
-      const bar = ease(seg(r, 2150, 2450));
-      if (bar > 0) {
-        ctx.globalAlpha = bar;
-        rr(ctx, 10, SH - 92 + (1 - bar) * 20, SW - 20, 46, 8, '#303030');
-        text(ctx, P.bookmarked, X(26), SH - 69 + (1 - bar) * 20, { size: 12.5, weight: 500, color: '#fff', align: al, rtl });
-        text(ctx, P.edit, X(SW - 30), SH - 69 + (1 - bar) * 20, { size: 13, weight: 700, color: '#A8C7FA', align: rtl ? 'left' : 'right', rtl });
-        ctx.globalAlpha = 1;
-        tx = mix(tx, X(SW - 50), inout(seg(r, 2500, 3000))); ty = mix(ty, SH - 69, inout(seg(r, 2500, 3000))); k = press(t, S[1] + 3250);
-      }
     }
-  } else if (step === 2) {
-    // «Edit bookmark»: name → «جدول», URL → paste the copied link, then back
+    if (step === 1) {
+      // ⋮ → ☆ (the star turns blue), then the «saved» message rises at the bottom
+      tx = top.menu[0]; ty = top.menu[1]; k = press(t, S[1] + 450);
+      const open = ease(seg(r, 550, 800)) * (1 - seg(r, 1800, 1950));
+      const m = chromeMenu(ctx, P, rtl, open, { starred: r > 1650, starHot: seg(r, 1450, 1550) * (1 - seg(r, 1750, 1800)) });
+      if (r > 800) { const mv = inout(seg(r, 900, 1400)); tx = mix(top.menu[0], m.star[0], mv); ty = mix(top.menu[1], m.star[1], mv); k = press(t, S[1] + 1550); }
+      const bar = savedBar(ctx, P, rtl, ease(seg(r, 2000, 2300)), false);
+      if (r > 1950) { const mv = inout(seg(r, 2200, 2750)); tx = mix(m.star[0], bar[0], mv); ty = mix(m.star[1], bar[1], mv); k = 0; }
+    }
+    if (step === 2) {
+      // tap the message → «Edit bookmark»
+      const bar = savedBar(ctx, P, rtl, 1 - seg(r, 900, 1000), r > 550 && r < 900);
+      tx = bar[0]; ty = bar[1]; k = press(t, S[2] + 700);
+      const inK = inout(seg(r, 1000, 1300));
+      if (inK > 0) {
+        ctx.save(); ctx.translate((rtl ? -1 : 1) * (1 - inK) * SW, 0);
+        chromeEdit(ctx, P, L, rtl, { url: 'https://' + P.jadwalUrl + '/#/import' });
+        statusBar(ctx, 'android', rtl); navBar(ctx);
+        ctx.restore();
+      }
+      if (r > 1000) k = 0;
+    }
+    if (step === 3) {
+      // tap the URL, hold it, «Paste» the link over it, then ← back
+      const out = inout(seg(r, 3700, 4100));
+      ctx.save(); ctx.translate((rtl ? -1 : 1) * out * SW, 0);
+      const pasted = r > 2300;
+      const e = chromeEdit(ctx, P, L, rtl, { url: pasted ? JS_LINK : 'https://' + P.jadwalUrl + '/#/import', small: pasted, focus: r > 400 && r < 3400, sel: pasted ? 0 : ease(seg(r, 1300, 1450)), backHot: r > 3300 && r < 3650 });
+      keyboard(ctx, ease(seg(r, 500, 800)) * (1 - ease(seg(r, 3100, 3400))));
+      statusBar(ctx, 'android', rtl); navBar(ctx);
+      const pst = editMenu(ctx, P, e.url[0], 168, ease(seg(r, 1350, 1550)) * (1 - seg(r, 2250, 2350)), seg(r, 2050, 2150));
+      tx = e.url[0]; ty = e.url[1]; k = press(t, S[3] + 400) || press(t, S[3] + 1100, 400);
+      if (pst && r > 1550) { const mv = inout(seg(r, 1600, 1950)); tx = mix(e.url[0], pst[0], mv); ty = mix(e.url[1], pst[1], mv); k = press(t, S[3] + 2200); }
+      if (r > 2400) { const mv = inout(seg(r, 2700, 3300)); tx = mix(pst ? pst[0] : e.url[0], e.back[0], mv); ty = mix(pst ? pst[1] : e.url[1], e.back[1], mv); k = press(t, S[3] + 3500); }
+      ctx.restore();
+      if (r > 3700) k = 0;
+    }
+  } else if (step <= 5) {
+    // On the courses page: type «جدول» in the address bar and pick the suggestion with ☆
     ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, SW, SH);
+    portalCourses(ctx, page, L, step === 4 ? seg(r, 0, 700) : 1);
     statusBar(ctx, 'android', rtl);
-    const d = rtl ? 1 : -1, bx = X(26);
-    ctx.strokeStyle = '#1F1F1F'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(bx - 8 * d, 62); ctx.lineTo(bx + 8 * d, 62); ctx.moveTo(bx + 2 * d, 56); ctx.lineTo(bx + 8 * d, 62); ctx.lineTo(bx + 2 * d, 68); ctx.stroke();
-    text(ctx, P.editTitle, X(58), 62, { size: 17, weight: 500, color: '#1F1F1F', align: al, rtl });
-    const name = r < 900 ? P.pageName : typed(L.brand, seg(r, 1100, 1500));
-    field(ctx, 18, 120, SW - 36, P.nameLabel, name || ' ', { rtl, android: true, focus: r > 500 && r < 1700 ? 1 : 0 });
-    const pasted = r > 2700;
-    field(ctx, 18, 196, SW - 36, P.urlLabel, pasted ? JS_LINK : P.jadwalUrl, { rtl, android: true, ltrValue: true, small: pasted, focus: r > 1900 && r < 3300 ? 1 : 0 });
-    field(ctx, 18, 272, SW - 36, P.folderLabel, P.mobileBookmarks, { rtl, android: true });
-    pasteBubble(ctx, SW / 2, 196, P.paste, ease(seg(r, 2200, 2400)) * (1 - seg(r, 2650, 2800)));
-    keyboard(ctx, ease(seg(r, 600, 900)) * (1 - ease(seg(r, 3200, 3500))));
+    const typing = step === 4 && r > 900 ? typed(L.brand, seg(r, 1200, 1700)) : step === 5 ? L.brand : null;
+    const top = chromeTop(ctx, L, P.portalUrl, { addr: step === 4 && r > 550 && r < 900, typing, blink: Math.floor(t / 400) % 2 });
     navBar(ctx);
-    const m1 = inout(seg(r, 100, 500)), m2 = inout(seg(r, 1700, 2100)), m3 = inout(seg(r, 3300, 3800));
-    tx = mix(mix(mix(SW / 2, X(80), m1), SW / 2, m2), bx, m3); ty = mix(mix(mix(SH - 70, 145, m1), 221, m2), 62, m3);
-    k = press(t, S[2] + 550) || press(t, S[2] + 2150, 400) || press(t, S[2] + 2700) || press(t, S[2] + 4000);
-  } else if (step === 3) {
-    // On the courses page: type «جدول» in the address bar, pick the bookmark (it has a star)
-    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, SW, SH);
-    portalCourses(ctx, page, L, seg(r, 0, 700));
-    statusBar(ctx, 'android', rtl);
-    const top = chromeTop(ctx, L, r > 1000 ? typed(L.brand, seg(r, 1300, 1700)) || ' ' : P.portalUrl, { addr: r > 600 && r < 1000 });
-    navBar(ctx);
-    keyboard(ctx, ease(seg(r, 900, 1200)) * (1 - seg(r, 2600, 2800)));
-    tx = top.addr[0]; ty = top.addr[1]; k = press(t, S[3] + 800);
-    const sug = ease(seg(r, 1600, 1850)) * (1 - seg(r, 2600, 2800));
-    if (sug > 0) {
-      ctx.globalAlpha = sug;
-      ctx.fillStyle = '#fff'; ctx.fillRect(0, 90, SW, 120);
-      const hl = seg(r, 2250, 2350);
-      if (hl > 0) { ctx.fillStyle = `rgba(0,0,0,${.07 * hl})`; ctx.fillRect(0, 96, SW, 52); }
-      star(ctx, X(26), 122, 8, true);
-      text(ctx, L.brand, X(52), 114, { size: 13.5, weight: 600, color: '#1F1F1F', align: al, rtl });
-      text(ctx, 'javascript:(function(){…', X(52), 133, { size: 11, color: '#5F6368', align: al, rtl: false });
-      ctx.globalAlpha = 1;
-      if (r > 1850) { const m = inout(seg(r, 1900, 2250)); tx = mix(top.addr[0], SW / 2, m); ty = mix(top.addr[1], 122, m); k = press(t, S[3] + 2350); }
+    const sug = step === 4 ? ease(seg(r, 1700, 2000)) : 1 - seg(r, 1300, 1450);
+    keyboard(ctx, step === 4 ? ease(seg(r, 900, 1200)) : 1 - ease(seg(r, 1200, 1450)));
+    const pick = chromeSuggest(ctx, P, L, rtl, sug, step === 5 ? seg(r, 850, 950) * (1 - seg(r, 1250, 1350)) : 0);
+    if (step === 4) { tx = top.addr[0]; ty = top.addr[1]; k = press(t, S[4] + 700); }
+    else {
+      const mv = inout(seg(r, 200, 800)); tx = mix(top.addr[0], pick[0], mv); ty = mix(top.addr[1], pick[1], mv); k = press(t, S[5] + 950);
+      // the page goes blank while Jadwal opens
+      const blank = seg(r, 1400, 1900); if (blank > 0) { ctx.fillStyle = `rgba(255,255,255,${blank})`; ctx.fillRect(0, 90, SW, SH - 112); }
+      if (r > 1300) k = 0;
     }
   } else {
     ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, SW, SH);

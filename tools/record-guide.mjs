@@ -1,3 +1,4 @@
+// (For sharper videos use tools/render-guide.mjs, which needs ffmpeg.)
 // Records the bookmark guides (public/guide-bookmark.js) as video files, one per device and language,
 // at the slow speed the page uses (GUIDE_SPEED), so the site shows them in a normal video player.
 // Usage: start the plain site (npm run dev), then: node tools/record-guide.mjs [http://localhost:3000] [pc|iphone|android]
