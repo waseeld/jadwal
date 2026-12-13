@@ -418,6 +418,38 @@ function calmPlay(before) {
     el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], opts);
   }
 }
+// Every 3 minutes of use (counted only while the page is on screen and no other window is open),
+// a window invites the student to the WhatsApp community: its QR to scan and a button that opens it.
+// Opening the link or «I joined» stops it on this device; «Later» waits another 3 minutes.
+const INVITE_MS = 3 * 60 * 1000;
+let inviteUsed = 0;
+function startCommunityInvite() {
+  if (IS_DEMO) return;
+  setInterval(() => {
+    if (document.hidden || state.communityJoined || !siteConfig.community || searching) return;
+    if (document.querySelector('.sheet-bg, dialog[open]')) return;
+    inviteUsed += 1000;
+    if (inviteUsed < INVITE_MS) return;
+    inviteUsed = 0;
+    communityInvite();
+  }, 1000);
+}
+function communityInvite() {
+  const t = T();
+  const joined = () => { state.communityJoined = true; save(); };
+  openSheet(t.inviteTitle, ({ show, close }) => show(
+    h('div', { class: 'd-head' },
+      h('span', { class: 'invite-ic', 'aria-hidden': 'true' }, '💬'),
+      h('h2', {}, t.inviteTitle), h('p', {}, t.communityWhy)),
+    siteConfig.communityQr ? h('figure', { class: 'invite-qr' },
+      h('img', { src: siteConfig.communityQr, alt: t.joinCommunity, width: 200, height: 200 }),
+      h('figcaption', {}, t.scanToJoinShort)) : null,
+    h('a', { class: 'btn primary big', href: siteConfig.community, target: '_blank', rel: 'noopener', onclick: () => { joined(); close(); } }, t.joinCommunity),
+    h('div', { class: 'invite-actions' },
+      h('button', { class: 'link', onclick: close }, t.inviteLater),
+      h('button', { class: 'link', onclick: () => { joined(); close(); } }, t.inviteJoined))), 'sheet-invite');
+}
+
 // Phones and tablets (no side bar): a join-the-community card at the bottom of every page; it opens WhatsApp.
 function communityCard() {
   const t = T();
@@ -2429,3 +2461,5 @@ else route();
 // Donation accounts and the WhatsApp links come from /config.json: draw the app pages again
 // once they arrive (the landing page fills its own parts).
 configReady.then(() => { if ((location.hash || '#/') !== '#/') route(); });
+// The community invitation, every 3 minutes of use (see communityInvite).
+configReady.then(startCommunityInvite);

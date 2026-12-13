@@ -228,6 +228,7 @@ export const STR = {
     scanToJoin: 'أو امسح الرمز بجوالك',
     communityWhy: 'أسئلة، تحديثات، وموعد فتح التسجيل',
     communityShort: 'مجتمع جدول', scanToJoinShort: 'امسح الرمز بجوالك للانضمام على واتساب',
+    inviteTitle: 'انضم لمجتمع جدول', inviteLater: 'لاحقًا', inviteJoined: 'انضممت',
 
     resultsTitle: 'النتائج',
     resultsTip: 'رتّبنا الجداول حسب أولوياتك في الرغبات. كل بطاقة تقول ما الذي يختلف فيها عن الجدول الأول. المس أي محاضرة لترى تفاصيلها.',
@@ -546,6 +547,7 @@ export const STR = {
     scanToJoin: 'Or scan it with your phone',
     communityWhy: 'Questions, updates and when registration opens',
     communityShort: 'Jadwal community', scanToJoinShort: 'Scan with your phone to join on WhatsApp',
+    inviteTitle: 'Join the Jadwal community', inviteLater: 'Later', inviteJoined: 'I joined',
 
     resultsTitle: 'Results',
     resultsTip: 'Schedules are ranked by the priorities in your wishes. Each card says what is different from schedule 1. Tap any class to see its details.',

@@ -230,3 +230,13 @@
 @media (hover: hover) { .donate-btn:hover .lang-globe .ic { animation: heart-land .6s .35s ease-out; } }
 @keyframes heart-land { 40% { transform: scale(1.25); } 100% { transform: none; } }
 .res-list { align-content: stretch; grid-auto-rows: 1fr; }
+
+/* The community invitation (every 3 minutes of use): the QR to scan and a button to WhatsApp. */
+.sheet.sheet-invite { max-width: 420px; padding-top: 22px; }
+.sheet-invite .btn.big { width: 100%; justify-content: center; text-align: center; }
+.invite-ic { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--tint); font-size: 26px; }
+.invite-qr { margin: 4px 0 16px; display: grid; justify-items: center; gap: 6px; }
+.invite-qr img { width: 200px; height: 200px; border-radius: 14px; background: #fff; padding: 8px; box-shadow: var(--shadow); }
+.invite-qr figcaption { font-size: 13px; color: var(--ink-2); text-align: center; }
+.invite-actions { display: flex; justify-content: center; gap: 22px; margin-top: 12px; }
+@media (max-width: 639px) { .invite-qr img { width: 160px; height: 160px; } }
