@@ -1,7 +1,7 @@
 // The owner's numbers page: /api/stats?key=STATS_KEY (the key is set in Cloudflare as a secret).
 // Only counts and averages, from the tables in lib/db.js. Real site only (not the demo/sample).
 // Optional: &days=7 (default 30).
-import { ensureTables, dayOf } from '../../lib/db.js';
+import { withTables, dayOf } from '../../lib/db.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const secs = (ms) => (ms == null ? '—' : ms < 60000 ? `${Math.round(ms / 1000)} ث` : `${(ms / 60000).toFixed(1)} د`);
@@ -25,8 +25,13 @@ function table(title, note, head, rows) {
 
 export async function stats(DB, days) {
   const since = dayOf(Date.now() - (days - 1) * 864e5);
-  const q = (sql, ...a) => DB.prepare(sql).bind(...a).all().then((r) => r.results || []);
-  const one = (sql, ...a) => DB.prepare(sql).bind(...a).first();
+  // The batches (one row each) opened back into one line per event.
+  const EV = `WITH events AS (SELECT v.anon, v.visit, v.mode, v.day,
+      json_extract(j.value, '$.ts') AS ts, json_extract(j.value, '$.type') AS type, json_extract(j.value, '$.page') AS page,
+      json_extract(j.value, '$.target') AS target, json_extract(j.value, '$.n') AS n, json_extract(j.value, '$.ms') AS ms
+    FROM visits v, json_each(v.events) j WHERE v.day >= ?1) `;
+  const q = (sql, ...a) => DB.prepare(EV + sql).bind(...a).all().then((r) => r.results || []);
+  const one = (sql, ...a) => DB.prepare(EV + sql).bind(...a).first();
   const R = "mode = 'real' AND day >= ?1";
 
   const totals = await one(`SELECT COUNT(DISTINCT anon) AS users, COUNT(DISTINCT visit) AS visits, COUNT(*) AS events FROM events WHERE ${R}`, since);
@@ -74,8 +79,7 @@ export async function onRequestGet({ request, env }) {
   const key = url.searchParams.get('key') || '';
   if (!env.STATS_KEY || !env.DB || !same(key, env.STATS_KEY)) return new Response('Not found', { status: 404 });
   const days = Math.min(365, Math.max(1, Number(url.searchParams.get('days')) || 30));
-  await ensureTables(env.DB);
-  const body = await stats(env.DB, days);
+  const body = await withTables(env.DB, () => stats(env.DB, days));
   const link = (d) => `<a href="?key=${encodeURIComponent(key)}&days=${d}"${d === days ? ' class="on"' : ''}>${d} يوم</a>`;
   const html = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><title>أرقام جدول</title><style>

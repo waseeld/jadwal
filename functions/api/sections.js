@@ -12,7 +12,7 @@
 // Needs a D1 database bound as DB on the Pages project. Without it the request does nothing.
 
 import { guessMajor } from '../../lib/guess-major.js';
-import { ensureTables, dayOf, ANON_RE } from '../../lib/db.js';
+import { withTables, dayOf, ANON_RE } from '../../lib/db.js';
 
 const MAX_BODY = 256 * 1024;
 const MAX_COURSES = 80;
@@ -89,7 +89,6 @@ export function changedCourses(stored, incoming) {
   return out;
 }
 
-const makeTable = ensureTables;
 
 // A quick check from the browser: /api/sections says if the database is linked and how many
 // sections it holds (a count only, never the sections). Makes the table if it is not there yet.
@@ -97,9 +96,8 @@ export async function onRequestGet({ env }) {
   const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
   if (!env.DB) return json({ db: false, note: 'No D1 binding named DB on this deployment' });
   try {
-    await makeTable(env.DB);
-    const r = await env.DB.prepare('SELECT COUNT(*) AS n FROM sections').first();
-    const u = await env.DB.prepare('SELECT COALESCE(SUM(students), 0) AS n FROM usage').first();
+    const [r, u] = await withTables(env.DB, () => Promise.all([env.DB.prepare('SELECT COUNT(*) AS n FROM sections').first(),
+      env.DB.prepare('SELECT COALESCE(SUM(students), 0) AS n FROM usage').first()]));
     return json({ db: true, table: 'sections', sections: r?.n ?? 0, students: u?.n ?? 0 });
   } catch (e) {
     return json({ db: true, error: String(e?.message || e) }, 500);
@@ -118,27 +116,28 @@ export async function onRequestPost({ request, env }) {
   try { body = JSON.parse(text); } catch { return new Response(null, { status: 400 }); }
   const clean = cleanSections(body);
   if (!clean) return new Response(null, { status: 400 });
-  await makeTable(env.DB);
-  const codes = [...new Set(clean.rows.map((r) => r.code))];
-  const marks = codes.map((_, i) => `?${i + 2}`).join(', ');
-  const { results: stored = [] } = await env.DB.prepare(`SELECT * FROM sections WHERE term = ?1 AND code IN (${marks})`)
-    .bind(clean.term, ...codes).all();
-  const changed = changedCourses(stored, clean.rows);
-  const day = dayOf(Date.now());
-  const del = env.DB.prepare(DELETE), ins = env.DB.prepare(INSERT), seen = env.DB.prepare(SEEN);
-  const steps = [];
-  for (const code of codes) {
-    if (!changed[code]) { steps.push(seen.bind(clean.term, code, day)); continue; }
-    steps.push(del.bind(clean.term, code));
-    for (const r of clean.rows.filter((x) => x.code === code)) {
-      steps.push(ins.bind(clean.term, r.code, r.type, r.number, r.name, r.hours, r.status, r.instructor, r.linkedTo, JSON.stringify(r.meetings), day));
+  await withTables(env.DB, async () => {
+    const codes = [...new Set(clean.rows.map((r) => r.code))];
+    const marks = codes.map((_, i) => `?${i + 2}`).join(', ');
+    const { results: stored = [] } = await env.DB.prepare(`SELECT * FROM sections WHERE term = ?1 AND code IN (${marks})`)
+      .bind(clean.term, ...codes).all();
+    const changed = changedCourses(stored, clean.rows);
+    const day = dayOf(Date.now());
+    const del = env.DB.prepare(DELETE), ins = env.DB.prepare(INSERT), seen = env.DB.prepare(SEEN);
+    const steps = [];
+    for (const code of codes) {
+      if (!changed[code]) { steps.push(seen.bind(clean.term, code, day)); continue; }
+      steps.push(del.bind(clean.term, code));
+      for (const r of clean.rows.filter((x) => x.code === code)) {
+        steps.push(ins.bind(clean.term, r.code, r.type, r.number, r.name, r.hours, r.status, r.instructor, r.linkedTo, JSON.stringify(r.meetings), day));
+      }
     }
-  }
-  const g = guessMajor(codes);
-  if (body.count === true) steps.push(env.DB.prepare(COUNT).bind(clean.term, g.college, g.major, day));
-  // The random browser id (track.js) gets the college and major, so its pages and clicks can be
-  // read by college and major.
-  if (typeof body.anon === 'string' && ANON_RE.test(body.anon)) steps.push(env.DB.prepare(DEVICE).bind(body.anon, g.college, g.major, day));
-  await env.DB.batch(steps); // one transaction: a course is never left half replaced
+    const g = guessMajor(codes);
+    if (body.count === true) steps.push(env.DB.prepare(COUNT).bind(clean.term, g.college, g.major, day));
+    // The random browser id (track.js) gets the college and major, so its pages and clicks can be
+    // read by college and major.
+    if (typeof body.anon === 'string' && ANON_RE.test(body.anon)) steps.push(env.DB.prepare(DEVICE).bind(body.anon, g.college, g.major, day));
+    await env.DB.batch(steps); // one transaction: a course is never left half replaced
+  });
   return nothing;
 }

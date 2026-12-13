@@ -110,7 +110,8 @@ SELECT college, major, SUM(students) AS students FROM usage WHERE term = '1448-2
 
 ## How the site is used (pages, clicks, time)
 
-`public/track.js` sends, in small batches to `/api/events`: each page opened, the time it stayed on
+`public/track.js` keeps, and sends as one batch to `/api/events` when the page is hidden or closed
+or every 5 minutes (one D1 row per batch, in the `visits` table, events as JSON): each page opened, the time it stayed on
 screen, clicks (the button's own words or the link), imports and searches. Each browser gets a random
 id (`jadwal.anon` in localStorage) and each visit its own id; no name, student number or IP address.
 The import ties that random id to the college and major (`devices` table).

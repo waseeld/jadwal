@@ -1,7 +1,9 @@
 // How Jadwal is used: pages seen and the time on each, clicks, and visits. Nothing personal:
 // a random id made on this browser (not tied to the student's name or number), a visit id, the
-// page, what was clicked (the button's own words or link), and times. Sent in small batches to
-// /api/events. If sending fails, nothing changes for the student.
+// page, what was clicked (the button's own words or link), and times. Kept here and sent as one
+// batch when the page is hidden or closed, or every 5 minutes, whichever comes first (one database
+// write per batch). Every batch carries this browser's random id, so all its visits stay together.
+// If sending fails, nothing changes for the student.
 
 const ANON = 'jadwal.anon', VISIT = 'jadwal.visit', GAP = 30 * 60 * 1000;
 const rnd = () => (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now());
@@ -26,12 +28,12 @@ const clip = (s, n = 60) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0,
 
 export function track(type, target = '', n = null, ms = null) {
   queue.push({ at: Date.now(), visit: visitId(), type, page: page || pageNow(), target: clip(target), n, ms });
-  if (queue.length >= 40) flush();
+  if (queue.length >= 400) flush();
 }
 
 function flush(leaving = false) {
   if (!queue.length) return;
-  const body = JSON.stringify({ anon: anonId(), mode, now: Date.now(), events: queue.splice(0, 100) });
+  const body = JSON.stringify({ anon: anonId(), mode, now: Date.now(), events: queue.splice(0, 400) });
   try {
     if (leaving && navigator.sendBeacon) navigator.sendBeacon('/api/events', new Blob([body], { type: 'application/json' }));
     else fetch('/api/events', { method: 'POST', headers: { 'content-type': 'application/json' }, keepalive: true, body }).catch(() => {});
@@ -77,5 +79,5 @@ export function startTracking(m) {
   const away = () => { leavePage(); flush(true); };
   document.addEventListener('visibilitychange', () => (document.visibilityState === 'hidden' ? away() : resume()));
   window.addEventListener('pagehide', away);
-  setInterval(() => flush(), 20000);
+  setInterval(() => flush(), 5 * 60 * 1000);
 }

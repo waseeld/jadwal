@@ -163,9 +163,26 @@ test('stats page: needs the key; shows users by college and major, pages, clicks
   const res = await postEvents({ env: { DB }, request: new Request('https://x.dev/api/events', { method: 'POST', body: JSON.stringify({ anon, mode: 'real', now, events: [
     ev('view', '/'), ev('time', '/', { ms: 12000 }), ev('view', '/plan'), ev('click', '/plan', { target: 'اعرض أفضل الجداول' }), ev('search', '/plan', { n: 20, ms: 900 })] }) }) });
   assert.equal(res.status, 204);
+  const stored = DB.db.prepare('SELECT * FROM visits').all();
+  assert.equal(stored.length, 1, 'a whole batch is one row');
+  assert.equal(stored[0].anon, anon, 'tied to the same browser id');
+  assert.equal(JSON.parse(stored[0].events).length, 5);
   assert.equal((await statsPage({ env: { DB, STATS_KEY: 'k1' }, request: new Request('https://x.dev/api/stats?key=nope') })).status, 404);
   assert.equal((await statsPage({ env: { DB }, request: new Request('https://x.dev/api/stats?key=') })).status, 404);
   const html = await (await statsPage({ env: { DB, STATS_KEY: 'k1' }, request: new Request('https://x.dev/api/stats?key=k1') })).text();
   for (const s of ['الشريعة', 'اعرض أفضل الجداول', 'الرغبات', '12 ث']) assert.ok(html.includes(s), s);
   assert.ok(!html.includes(anon), 'no browser id on the page');
+});
+
+test('stats tables dropped by hand come back on the next request', async () => {
+  const { onRequestPost: postEvents } = await import('../functions/api/events.js');
+  const DB = fakeDB();
+  const anon = '1b4e28ba-2fa1-11d2-883f-0016d3cca427';
+  const send = () => postEvents({ env: { DB }, request: new Request('https://x.dev/api/events', { method: 'POST', body: JSON.stringify({ anon, mode: 'real', now: Date.now(), events: [{ at: Date.now(), visit: 'v1', type: 'view', page: '/' }] }) }) });
+  assert.equal((await send()).status, 204);
+  DB.db.exec('DROP TABLE visits; DROP TABLE devices; DROP TABLE usage');
+  assert.equal((await send()).status, 204);
+  assert.equal(DB.db.prepare('SELECT COUNT(*) AS n FROM visits').get().n, 1);
+  assert.equal((await post({ ...body, count: true, anon }, { DB })).status, 204);
+  assert.equal(DB.db.prepare('SELECT COUNT(*) AS n FROM devices').get().n, 1);
 });

@@ -1,9 +1,10 @@
-// Pages, clicks and time on each page, sent by public/track.js in small batches. Kept per random
-// browser id and visit; no name, student number, IP address or device details.
-import { ensureTables, dayOf, ANON_RE } from '../../lib/db.js';
+// Pages, clicks and time on each page, sent by public/track.js in batches (when the page is hidden
+// or closed, or every 5 minutes). Each batch is ONE row (events as JSON), to keep D1 writes low.
+// Kept per random browser id and visit; no name, student number, IP address or device details.
+import { withTables, dayOf, ANON_RE } from '../../lib/db.js';
 
-const MAX_BODY = 64 * 1024;
-const MAX_EVENTS = 100;
+const MAX_BODY = 128 * 1024;
+const MAX_EVENTS = 400;
 const TYPES = new Set(['view', 'time', 'click', 'import', 'search']);
 const MODES = new Set(['real', 'demo', 'sample']);
 const ID_RE = /^[0-9a-z|-]{1,60}$/i;
@@ -42,9 +43,12 @@ export async function onRequestPost({ request, env }) {
   const clean = cleanEvents(body, Date.now());
   if (!clean) return new Response(null, { status: 400 });
   if (!clean.events.length) return nothing;
-  await ensureTables(env.DB);
-  const ins = env.DB.prepare(`INSERT INTO events (anon, visit, mode, ts, day, type, page, target, n, ms)
-    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)`);
-  await env.DB.batch(clean.events.map((e) => ins.bind(clean.anon, e.visit, clean.mode, e.ts, dayOf(e.ts), e.type, e.page, e.target, e.n, e.ms)));
+  const ev = clean.events;
+  // One row per visit in this batch (nearly always one).
+  const byVisit = new Map();
+  for (const e of ev) byVisit.set(e.visit, [...(byVisit.get(e.visit) || []), e]);
+  const ins = env.DB.prepare(`INSERT INTO visits (anon, visit, mode, day, first_ts, last_ts, events) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)`);
+  await withTables(env.DB, () => env.DB.batch([...byVisit].map(([visit, list]) => ins.bind(clean.anon, visit, clean.mode, dayOf(list[0].ts), list[0].ts, list[list.length - 1].ts,
+    JSON.stringify(list.map(({ visit: _v, ...e }) => e))))));
   return nothing;
 }
