@@ -1,12 +1,16 @@
 // The section collector (functions/api/sections.js): keeps only the course table, never the
 // student, refuses anything that is not one, and keeps each section once.
-import { test } from 'node:test';
+import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { cleanSections, onRequestPost, onRequestGet } from '../functions/api/sections.js';
 import { guessMajor } from '../lib/guess-major.js';
 import { MAJORS } from '../lib/majors.js';
+import { resetLimits } from '../lib/guard.js';
+import { resetAccessCerts } from '../lib/access.js';
+
+beforeEach(() => { resetLimits(); resetAccessCerts(); });
 
 const sample = JSON.parse(readFileSync(new URL('../demo/sample.json', import.meta.url), 'utf8'));
 const body = { term: '1448-2', courses: sample.courses };
@@ -31,7 +35,30 @@ function fakeDB() {
     rows: (code) => db.prepare('SELECT * FROM sections' + (code ? ' WHERE code = ?' : '') + ' ORDER BY code, type, number').all(...(code ? [code] : [])),
   };
 }
-const post = (b, env, headers = {}) => onRequestPost({ env, request: new Request('https://jadwal-iu.pages.dev/api/sections', { method: 'POST', headers: { origin: 'https://jadwal-iu.pages.dev', ...headers }, body: typeof b === 'string' ? b : JSON.stringify(b) }) });
+// Two different students (browser ids): a version is shown only once 2 students sent the same one.
+const A1 = 'aaaaaaaa-0000-4000-8000-000000000001', A2 = 'aaaaaaaa-0000-4000-8000-000000000002', A3 = 'aaaaaaaa-0000-4000-8000-000000000003';
+const post = (b, env, headers = {}) => onRequestPost({ env, request: new Request('https://jadwal-iu.pages.dev/api/sections', { method: 'POST', headers: { origin: 'https://jadwal-iu.pages.dev', ...headers },
+  body: typeof b === 'string' ? b : JSON.stringify({ anon: A1, ...b }) }) });
+const both = async (b, env) => { await post({ ...b, anon: A1 }, env); return post({ ...b, anon: A2 }, env); };
+
+// Cloudflare Access for the stats page: a real RS256 token, checked against a stubbed certs list.
+const TEAM = 'jadwal.cloudflareaccess.com', AUD = 'aud-tag-1';
+const ACCESS = { ACCESS_TEAM_DOMAIN: TEAM, ACCESS_AUD: AUD };
+const accessKeys = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
+const pub = { ...(await crypto.subtle.exportKey('jwk', accessKeys.publicKey)), kid: 'k1' };
+const b64u = (x) => Buffer.from(typeof x === 'string' ? x : new Uint8Array(x)).toString('base64url');
+async function accessToken(claims = {}) {
+  const head = b64u(JSON.stringify({ alg: 'RS256', kid: 'k1', typ: 'JWT' }));
+  const body = b64u(JSON.stringify({ aud: [AUD], iss: `https://${TEAM}`, email: 'owner@example.com', exp: Math.floor(Date.now() / 1000) + 600, ...claims }));
+  return `${head}.${body}.${b64u(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', accessKeys.privateKey, new TextEncoder().encode(head + '.' + body)))}`;
+}
+async function withFetch(fn, handler) {
+  const real = globalThis.fetch;
+  globalThis.fetch = async (url, init) => handler(String(url), init);
+  try { return await fn(); } finally { globalThis.fetch = real; }
+}
+const certsFetch = (url) => (url === `https://${TEAM}/cdn-cgi/access/certs` ? new Response(JSON.stringify({ keys: [pub] })) : new Response('no', { status: 404 }));
+const statsAs = async (statsPage, env, token, q = '') => withFetch(() => statsPage({ env: { ...ACCESS, ...env }, request: new Request('https://x.dev/api/stats' + q, { headers: token ? { 'cf-access-jwt-assertion': token } : {} }) }), certsFetch);
 
 test('keeps only the course table fields', () => {
   const c = cleanSections({ ...body, studentName: 'x', studentId: '123' });
@@ -50,45 +77,108 @@ test('refuses what is not a course table', () => {
   assert.equal(cleanSections(bad), null);
 });
 
-test('the same import again changes nothing but the count', async () => {
+test('one student alone shows nothing; two students with the same sections do', async () => {
   const DB = fakeDB();
   assert.equal((await post(body, { DB })).status, 204);
+  assert.equal(DB.rows().length, 0, 'one student: kept as a version, not shown');
+  assert.equal(DB.db.prepare('SELECT COUNT(*) AS n FROM section_versions').get().n, sample.courses.length);
+  await post(body, { DB }); // the same student again is still one student
+  assert.equal(DB.rows().length, 0);
+  await post({ ...body, anon: A2 }, { DB });
   const first = DB.rows();
   assert.equal(first.length, sample.courses.reduce((n, x) => n + x.sections.length, 0));
-  await post(body, { DB });
+  assert.ok(DB.db.prepare('SELECT accepted FROM section_versions').all().every((v) => v.accepted), 'marked as shown');
+});
+
+test('the same import again writes nothing on the same day', async () => {
+  const DB = fakeDB();
+  await both(body, { DB });
+  const first = DB.rows();
+  await post({ ...body, anon: A3 }, { DB });
   const again = DB.rows();
   assert.equal(again.length, first.length);
-  assert.ok(again.every((r) => r.seen === 2));
+  assert.ok(again.every((r) => r.seen === 1), 'seen counts days, at most one write a day');
   assert.deepEqual(again.map((r) => r.meetings), first.map((r) => r.meetings));
 });
 
-test('one section of a course changed: the whole course is replaced by the new import', async () => {
+test('a changed course is replaced only when two students send the same change; the old one is kept', async () => {
   const DB = fakeDB();
-  await post(body, { DB });
+  await both(body, { DB });
   const code = sample.courses[0].code, other = sample.courses[1].code;
   const next = structuredClone(body);
   const c = next.courses[0];
   c.sections[0].meetings = [{ day: 2, start: 660, end: 780, room: '101' }]; // a new time
   const gone = c.sections.pop(); // and a section no longer offered
-  await post(next, { DB });
+  await post({ ...next, anon: A3 }, { DB });
+  assert.equal(DB.rows(code).length, c.sections.length + 1, 'one student: the shown sections stay');
+  await post({ ...next, anon: A1 }, { DB });
   const rows = DB.rows(code);
   assert.equal(rows.length, c.sections.length, 'the old set is gone');
   assert.ok(!rows.some((r) => r.number === gone.number && r.type === gone.type));
   assert.deepEqual(JSON.parse(rows.find((r) => r.number === c.sections[0].number && r.type === c.sections[0].type).meetings), c.sections[0].meetings);
   assert.ok(rows.every((r) => r.seen === 1), 'new rows start again');
-  assert.ok(DB.rows(other).every((r) => r.seen === 2), 'an unchanged course is only counted');
+  assert.ok(DB.rows(other).length > 0, 'an unchanged course stays');
+  const versions = DB.db.prepare('SELECT * FROM section_versions WHERE code = ? ORDER BY first_seen').all(code);
+  assert.equal(versions.length, 2, 'both versions kept');
+  assert.equal(versions.filter((v) => v.replaced).length, 1, 'the old one is marked replaced, not deleted');
+  assert.ok(JSON.parse(versions.find((v) => v.replaced).rows).some((r) => r.number === gone.number && r.type === gone.type));
+});
+
+test('a fake version from one browser, sent many times, never reaches anyone', async () => {
+  const DB = fakeDB();
+  await both(body, { DB });
+  const fake = structuredClone(body);
+  fake.courses[0].sections = [fake.courses[0].sections[0]];
+  for (let i = 0; i < 4; i++) await post({ ...fake, anon: A3 }, { DB });
+  assert.equal(DB.rows(sample.courses[0].code).length, sample.courses[0].sections.length);
+});
+
+test('too many sections in one request: refused', () => {
+  const big = { term: '1448-2', courses: Array.from({ length: 3 }, (_, i) => ({ code: 'فقه ' + (100 + i), name: 'x', sections: Array.from({ length: 101 }, (_, j) => ({ number: String(j + 1), type: 'theory', status: 'open', meetings: [] })) })) };
+  assert.equal(cleanSections(big), null);
+  big.courses[2].sections.length = 98;
+  assert.ok(cleanSections(big));
+});
+
+test('rate limits: 5 a minute per browser; refused imports are just not saved', async () => {
+  const DB = fakeDB();
+  for (let i = 0; i < 5; i++) assert.equal((await post(body, { DB })).status, 204);
+  assert.equal((await post(body, { DB })).status, 429);
+  assert.equal((await post({ ...body, anon: A2 }, { DB })).status, 204, 'another browser on the same network is fine');
+});
+
+test('Turnstile on: writes need a pass for their own browser id', async () => {
+  const { onRequestPost: passPost } = await import('../functions/api/pass.js');
+  const { onRequestPost: postEvents } = await import('../functions/api/events.js');
+  const DB = fakeDB();
+  const env = { DB, TURNSTILE_SECRET: 'ts-secret' };
+  const askPass = (anon, token) => withFetch(() => passPost({ env, request: new Request('https://x.dev/api/pass', { method: 'POST', body: JSON.stringify({ anon, token }) }) }),
+    async (url, init) => { assert.equal(url, 'https://challenges.cloudflare.com/turnstile/v0/siteverify'); assert.equal(init.body.get('secret'), 'ts-secret'); return new Response(JSON.stringify({ success: init.body.get('response') === 'good' })); });
+  assert.equal((await askPass(A1, 'bad')).status, 403);
+  const p1 = await (await askPass(A1, 'good')).json();
+  const p2 = await (await askPass(A2, 'good')).json();
+  assert.match(p1.pass, /^\d{13}\.[0-9a-f]{64}$/);
+  assert.equal((await post(body, env)).status, 401, 'no pass');
+  assert.equal((await post({ ...body, anon: A2, pass: p1.pass }, env)).status, 401, 'another browser\'s pass');
+  assert.equal((await post({ ...body, pass: p1.pass }, env)).status, 204);
+  assert.equal((await post({ ...body, anon: A2, pass: p2.pass }, env)).status, 204);
+  assert.equal(DB.rows().length, sample.courses.reduce((n, x) => n + x.sections.length, 0));
+  const ev = (pass) => postEvents({ env, request: new Request('https://x.dev/api/events', { method: 'POST', body: JSON.stringify({ anon: A1, mode: 'real', now: Date.now(), pass, events: [{ at: Date.now(), visit: 'v1', type: 'view', page: '/' }] }) }) });
+  assert.equal((await ev('')).status, 401);
+  assert.equal((await ev(p1.pass)).status, 204);
+  assert.equal((await passPost({ env: { DB }, request: new Request('https://x.dev/api/pass', { method: 'POST', body: '{}' }) })).status, 200, 'off without the secret');
 });
 
 test('a student who sees only some courses leaves the others alone', async () => {
   const DB = fakeDB();
-  await post(body, { DB });
-  await post({ term: body.term, courses: [body.courses[2]] }, { DB });
+  await both(body, { DB });
+  await both({ term: body.term, courses: [body.courses[2]] }, { DB });
   assert.equal(DB.rows().length, sample.courses.reduce((n, x) => n + x.sections.length, 0));
 });
 
 test('a section is unique: the database refuses a second copy', async () => {
   const DB = fakeDB();
-  await post(body, { DB });
+  await both(body, { DB });
   const r = DB.rows()[0];
   assert.throws(() => DB.db.prepare('INSERT INTO sections (term, code, type, number, name, status, instructor, meetings, first_seen, last_seen) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
     .run(r.term, r.code, r.type, r.number, 'x', 'open', '', '[]', 'd', 'd'), /UNIQUE/);
@@ -109,15 +199,26 @@ test('the check page says if the database is linked, with a count only', async (
   assert.deepEqual(await (await onRequestGet({ env: {} })).json(), { db: false, note: 'No D1 binding named DB on this deployment' });
   const DB = fakeDB();
   assert.deepEqual(await (await onRequestGet({ env: { DB } })).json(), { db: true, table: 'sections', sections: 0, students: 0 });
-  await post(body, { DB });
+  await both(body, { DB });
   assert.equal((await (await onRequestGet({ env: { DB } })).json()).sections, DB.rows().length);
 });
 
-test('usage: counted only when the browser asks, by college and major, never a student row', async () => {
+test('the check page gives no database details when it fails', async () => {
+  const DB = { prepare: () => { throw new Error('D1_ERROR: secret detail'); }, batch: async () => { throw new Error('D1_ERROR: secret detail'); } };
+  const real = console.error; console.error = () => {};
+  try {
+    const r = await onRequestGet({ env: { DB } });
+    assert.equal(r.status, 500);
+    assert.deepEqual(await r.json(), { db: true, error: 'unavailable' });
+  } finally { console.error = real; }
+});
+
+test('usage: counted only when the browser asks, once per browser and term, never a student row', async () => {
   const DB = fakeDB();
-  await post(body, { DB });
   await post({ ...body, count: true }, { DB });
-  await post({ ...body, count: true }, { DB });
+  await post({ ...body, count: true }, { DB }); // the same browser again: not counted again
+  await post({ ...body, anon: A2, count: true }, { DB });
+  await post({ ...body, anon: A3 }, { DB }); // did not ask
   const rows = DB.db.prepare('SELECT * FROM usage').all();
   assert.equal(rows.length, 1);
   assert.deepEqual(Object.keys(rows[0]).sort(), ['college', 'day', 'major', 'students', 'term']);
@@ -152,7 +253,7 @@ test('events: only checked fields, times moved onto the server clock, junk dropp
   assert.equal(cleanEvents({ anon: '1b4e28ba-2fa1', mode: 'live', now, events: [] }, now), null);
 });
 
-test('stats page: needs the key; shows users by college and major, pages, clicks and time', async () => {
+test('stats page: needs Cloudflare Access; shows users by college and major, pages, clicks and time', async () => {
   const { onRequestPost: postEvents } = await import('../functions/api/events.js');
   const { onRequestGet: statsPage } = await import('../functions/api/stats.js');
   const DB = fakeDB();
@@ -167,9 +268,17 @@ test('stats page: needs the key; shows users by college and major, pages, clicks
   assert.equal(stored.length, 1, 'a whole batch is one row');
   assert.equal(stored[0].anon, anon, 'tied to the same browser id');
   assert.equal(JSON.parse(stored[0].events).length, 5);
-  assert.equal((await statsPage({ env: { DB, STATS_KEY: 'k1' }, request: new Request('https://x.dev/api/stats?key=nope') })).status, 404);
-  assert.equal((await statsPage({ env: { DB }, request: new Request('https://x.dev/api/stats?key=') })).status, 404);
-  const html = await (await statsPage({ env: { DB, STATS_KEY: 'k1' }, request: new Request('https://x.dev/api/stats?key=k1') })).text();
+  assert.equal((await statsAs(statsPage, { DB }, '')).status, 404, 'no Access token');
+  const [h0, , sig] = (await accessToken()).split('.');
+  const forged = `${h0}.${(await accessToken({ email: 'someone@else.com' })).split('.')[1]}.${sig}`;
+  assert.equal((await statsAs(statsPage, { DB }, forged)).status, 404, 'a changed token fails the signature');
+  assert.equal((await statsAs(statsPage, { DB }, await accessToken({ aud: ['other-app'] }))).status, 404, 'another Access application');
+  assert.equal((await statsAs(statsPage, { DB }, await accessToken({ exp: Math.floor(Date.now() / 1000) - 5 }))).status, 404, 'expired');
+  assert.equal((await statsPage({ env: { DB }, request: new Request('https://x.dev/api/stats', { headers: { 'cf-access-jwt-assertion': await accessToken() } }) })).status, 404, 'Access not set up: closed');
+  const page = await statsAs(statsPage, { DB }, await accessToken(), '?days=7');
+  assert.equal(page.status, 200);
+  const html = await page.text();
+  assert.ok(!html.includes('key='), 'no key in the links');
   for (const s of ['الشريعة', 'اعرض أفضل الجداول', 'الرغبات', '12 ث']) assert.ok(html.includes(s), s);
   assert.ok(!html.includes(anon), 'no browser id on the page');
 });
@@ -193,6 +302,9 @@ test('latest: gives back the newest sections of the asked courses only', async (
   const ask = (q) => latest({ env: { DB }, request: new Request('https://x.dev/api/latest?' + q) });
   assert.deepEqual(await (await ask('term=1448-2&codes=x')).json(), { courses: [] }, 'no table yet');
   await post(body, { DB });
+  const one = await (await ask(`term=1448-2&codes=${encodeURIComponent(sample.courses[0].code)}`)).json();
+  assert.deepEqual(one.courses, [], 'one student\'s version is not given to others');
+  await post({ ...body, anon: A2 }, { DB });
   const a = sample.courses[0], b = sample.courses[1];
   const r = await (await ask(`term=1448-2&codes=${encodeURIComponent(a.code + ',' + b.code)}`)).json();
   assert.deepEqual(r.courses.map((c) => c.code).sort(), [a.code, b.code].sort());
@@ -274,7 +386,7 @@ test('student key: the number never leaves the page; the same student on two dev
   assert.notEqual(k1, await studentKey(sk, 's2'), 'depends on the secret');
 
   const DB = fakeDB();
-  const env = { DB, STUDENT_SECRET: 's1', STATS_KEY: 'k' };
+  const env = { DB, STUDENT_SECRET: 's1' };
   const phone = '1b4e28ba-2fa1-11d2-883f-0016d3cca427', laptop = '2c5f39cb-3fa1-11d2-883f-0016d3cca428', other = '3d6f39cb-3fa1-11d2-883f-0016d3cca429';
   const imp = (anon, extra = {}) => onRequestPost({ env, request: new Request('https://x.dev/api/sections', { method: 'POST', body: JSON.stringify({ ...body, anon, who: { college: 'الشريعة', major: 'الشريعة' }, ...extra }) }) });
   await imp(phone, { sk }); await imp(laptop, { sk }); await imp(other);
@@ -288,7 +400,20 @@ test('student key: the number never leaves the page; the same student on two dev
   for (const anon of [phone, laptop, other]) {
     await postEvents({ env, request: new Request('https://x.dev/api/events', { method: 'POST', body: JSON.stringify({ anon, mode: 'real', now: Date.now(), events: [{ at: Date.now(), visit: 'v-' + anon.slice(0, 4), type: 'view', page: '/' }] }) }) });
   }
-  const html = await (await statsPage({ env, request: new Request('https://x.dev/api/stats?key=k') })).text();
+  const html = await (await statsAs(statsPage, env, await accessToken())).text();
   assert.match(html, /<b>2<\/b>مستخدم/);
   assert.match(html, /<b>3<\/b>زيارة/);
+});
+
+test('a visit row stops growing at 500 events', async () => {
+  const { onRequestPost: postEvents, MAX_VISIT_EVENTS } = await import('../functions/api/events.js');
+  const DB = fakeDB();
+  const send = (anon, n) => postEvents({ env: { DB }, request: new Request('https://x.dev/api/events', { method: 'POST', body: JSON.stringify({ anon, mode: 'real', now: Date.now(),
+    events: Array.from({ length: n }, () => ({ at: Date.now(), visit: 'v1', type: 'click', page: '/', target: 'x' })) }) }) });
+  assert.equal((await send(A1, 200)).status, 204);
+  assert.equal((await send(A1, 200)).status, 204);
+  assert.equal((await send(A1, 200)).status, 204); // would pass 500: not kept
+  assert.equal((await send(A1, 100)).status, 204); // exactly 500: kept
+  assert.equal(JSON.parse(DB.db.prepare('SELECT events FROM visits').get().events).length, MAX_VISIT_EVENTS);
+  assert.equal((await send(A2, 201)).status, 400, 'at most 200 a batch');
 });

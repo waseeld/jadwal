@@ -645,3 +645,6 @@ details[open]::details-content { block-size: auto; opacity: 1; }
 @media (min-width: 1024px) { .course > .seg { flex: 0 0 280px; } }
 /* Results list: just the number and the shape of the week. */
 .res-item .mini-arcade { height: 26px; }
+/* Cloudflare Turnstile (pass.js): invisible; shows a small box only in the rare case it needs a click. */
+.ts-box { position: fixed; inset-block-end: 12px; inset-inline-start: 12px; z-index: 1000; }
+.ts-box:empty { display: none; }

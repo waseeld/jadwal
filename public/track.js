@@ -3,9 +3,11 @@
 // page, what was clicked (the button's own words or link), and times. Kept here and sent as one
 // batch when the page is hidden or closed, or every 5 minutes, whichever comes first (one database
 // write per batch). Every batch carries this browser's random id, so all its visits stay together.
-// If sending fails, nothing changes for the student.
+// If sending fails, nothing changes for the student. Batches carry the Turnstile pass (pass.js);
+// without one the batch waits for the next send, and is dropped if the page closes first.
+import { getPass, readyPass } from './pass.js';
 
-const ANON = 'jadwal.anon', VISIT = 'jadwal.visit', GAP = 30 * 60 * 1000;
+const ANON = 'jadwal.anon', VISIT = 'jadwal.visit', GAP = 30 * 60 * 1000, BATCH = 200;
 const rnd = () => (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now());
 const store = (s, k, make) => { try { let v = s.getItem(k); if (!v) { v = make(); s.setItem(k, v); } return v; } catch { return make(); } };
 
@@ -28,16 +30,23 @@ const clip = (s, n = 60) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0,
 
 export function track(type, target = '', n = null, ms = null) {
   queue.push({ at: Date.now(), visit: visitId(), type, page: page || pageNow(), target: clip(target), n, ms });
-  if (queue.length >= 400) flush();
+  if (queue.length >= BATCH) flush();
 }
 
 function flush(leaving = false) {
   if (!queue.length) return;
-  const body = JSON.stringify({ anon: anonId(), mode, now: Date.now(), events: queue.splice(0, 400) });
-  try {
-    if (leaving && navigator.sendBeacon) navigator.sendBeacon('/api/events', new Blob([body], { type: 'application/json' }));
-    else fetch('/api/events', { method: 'POST', headers: { 'content-type': 'application/json' }, keepalive: true, body }).catch(() => {});
-  } catch { /* never in the student's way */ }
+  const anon = anonId();
+  const send = (pass) => {
+    if (pass === null || !queue.length) return;
+    const body = JSON.stringify({ anon, mode, now: Date.now(), pass, events: queue.splice(0, BATCH) });
+    try {
+      if (leaving && navigator.sendBeacon) navigator.sendBeacon('/api/events', new Blob([body], { type: 'application/json' }));
+      else fetch('/api/events', { method: 'POST', headers: { 'content-type': 'application/json' }, keepalive: true, body }).catch(() => {});
+    } catch { /* never in the student's way */ }
+  };
+  // Closing: only a pass already in hand can go (there is no time to make one).
+  if (leaving) return send(readyPass(anon));
+  getPass(anon).then(send, () => {});
 }
 
 // Time on a page counts only while the page is on screen.

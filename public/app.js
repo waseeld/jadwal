@@ -9,6 +9,7 @@ import { translateCourse } from './glossary.js';
 import { logo, drawLogo } from './logo.js';
 import { GUIDE_STEPS, GUIDE_SPEED } from './guide-steps.js';
 import { startTracking, track, anonId } from './track.js';
+import { setPassKey, getPass } from './pass.js';
 import { IS_DEMO, DEMO_STR, loadIndex, loadMajor, toImport, IS_SAMPLE, SAMPLE_PATH, REAL_IMPORT, loadSample } from './demo-mode.js';
 
 // The demo site (example data) uses its own words for a few lines.
@@ -40,6 +41,8 @@ if (!state.prefs.order.includes('hours')) state.prefs.order.splice(2, 0, 'hours'
 if (state.prefs.order.join() === 'hours,daysOff,gaps,finishEarly,startLate') state.prefs.order = blankPrefs().order;
 // Left over from the paid version (codes, devices, waiting transfers): Jadwal is free now.
 for (const k of ['code', 'device', 'importId', 'info', 'pending', 'codeExpires', 'teaser']) delete state[k];
+// The student key is no longer kept in the browser (it only goes out with the import that read it).
+if (state.imported) delete state.imported.sk;
 const save = () => localStorage.setItem(KEY, JSON.stringify(state));
 save();
 
@@ -49,6 +52,8 @@ const contactHref = () => siteConfig.community || (siteConfig.whatsapp ? `https:
 // Site settings (term, donation accounts, WhatsApp): a static file made by the build from
 // site.config.json. The demo site has none.
 const configReady = IS_DEMO ? Promise.resolve() : fetch('/config.json').then((r) => r.json()).then((c) => { siteConfig = { ...siteConfig, ...c }; }).catch(() => {});
+// The Turnstile site key, for the pass that lets imports and usage numbers be saved (pass.js).
+configReady.then(() => setPassKey(siteConfig.turnstileSiteKey || ''));
 
 const T = () => STR[state.lang];
 // Course title in the current language: English when every word is known, else the portal's Arabic title.
@@ -665,7 +670,7 @@ function acceptImport(result) {
   const t = T();
   if (!result.ok) return { error: t.errNoTable };
   if (result.empty) return { error: t.errEmpty };
-  state.imported = { courses: result.courses, counts: result.counts, warnings: result.warnings, at: Date.now(), ...(result.ctx ? { ctx: result.ctx } : {}), ...(result.sk ? { sk: result.sk } : {}) };
+  state.imported = { courses: result.courses, counts: result.counts, warnings: result.warnings, at: Date.now(), ...(result.ctx ? { ctx: result.ctx } : {}) };
   // Keep modes only for courses that still exist.
   const codes = new Set(result.courses.map((c) => c.code));
   for (const k of Object.keys(state.prefs.modes)) if (!codes.has(k)) delete state.prefs.modes[k];
@@ -688,8 +693,9 @@ async function uploadPage(body, status, ctx = null, sk = null) {
     await new Promise((r) => setTimeout(r, 30));
     const r = readPage(new Uint8Array(await body.arrayBuffer()));
     if (!r.ok) return fail(t.impErr[r.reason] || t.errFile);
-    acceptImport({ ok: true, ...r.imported, ctx: cleanCtx(ctx), sk: typeof sk === 'string' && /^[0-9a-f]{64}$/.test(sk) ? sk : null });
-    shareSections(r.imported.courses);
+    acceptImport({ ok: true, ...r.imported, ctx: cleanCtx(ctx) });
+    // The student key goes out with this import only; it is never kept in the browser.
+    shareSections(r.imported.courses, typeof sk === 'string' && /^[0-9a-f]{64}$/.test(sk) ? sk : null);
     track('import', '', r.imported.courses.length);
     // Stay on the import page: it now shows what came in, with the next step (wishes) and the
     // way to the details (Data). Never straight to the results.
@@ -709,15 +715,25 @@ const cleanCtx = (c) => {
 
 // The offered sections (not the student: no name, no student number) go to Jadwal's list of the
 // term's sections. Sent in the background; if it fails nothing changes for the student.
-function shareSections(courses) {
-  if (IS_DEMO || IS_SAMPLE || !/^\d{4}-\d$/.test(siteConfig.term || '')) return;
-  const list = courses.map((c) => ({ code: c.code, name: c.name, hours: c.hours,
+async function shareSections(courses, sk = null) {
+  if (IS_DEMO || IS_SAMPLE) return;
+  await configReady;
+  if (!/^\d{4}-\d$/.test(siteConfig.term || '')) return;
+  // The Turnstile pass (pass.js); without one nothing is sent, and nothing changes for the student.
+  const anon = anonId();
+  const pass = await getPass(anon);
+  if (pass === null) return;
+  // At most 300 sections a request (the server refuses more); each course stands on its own, so the
+  // courses past that are simply not sent.
+  let total = 0;
+  const list = courses.filter((c) => (total += c.sections.length) <= 300).slice(0, 80).map((c) => ({ code: c.code, name: c.name, hours: c.hours,
     sections: c.sections.map((s) => ({ number: s.number, type: s.type, status: s.status, instructor: s.instructor, linkedTo: s.linkedTo, meetings: s.meetings })) }));
+  if (!list.length) return;
   // Counted once per term on this browser, in the usage numbers (college and major only).
   const COUNTED = 'jadwal.counted';
   const count = localStorage.getItem(COUNTED) !== siteConfig.term;
-  fetch('/api/sections', { method: 'POST', headers: { 'content-type': 'application/json' }, keepalive: true,
-    body: JSON.stringify({ term: siteConfig.term, count, anon: anonId(), who: state.imported?.ctx || null, sk: state.imported?.sk || null, courses: list }) })
+  fetch('/api/sections', { method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ term: siteConfig.term, count, anon, pass, who: state.imported?.ctx || null, sk, courses: list }) })
     .then((r) => { if (count && r.ok) localStorage.setItem(COUNTED, siteConfig.term); }).catch(() => {});
 }
 
@@ -748,7 +764,7 @@ async function refreshSections() {
   });
   if (!changed || state.imported.courses !== mine) return; // nothing new, or a new import came in meanwhile
   const all = courses.flatMap((c) => c.sections);
-  acceptImport({ ok: true, empty: false, courses, warnings: state.imported.warnings || [], ctx: state.imported.ctx, sk: state.imported.sk,
+  acceptImport({ ok: true, empty: false, courses, warnings: state.imported.warnings || [], ctx: state.imported.ctx,
     counts: { courses: courses.length, sections: all.length, unknownTime: all.filter((s) => s.unknownTime).length, closed: all.filter((s) => s.status === 'closed').length } });
   route();
   toast(T().sectionsRefreshed(changed));

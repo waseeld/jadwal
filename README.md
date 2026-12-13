@@ -78,10 +78,18 @@ instructor, days, times and rooms. Nothing about the student: no name, no studen
 the function keeps no IP address, device or import time. Each section is one row, unique by its
 key (term + course + type + number), so it is never stored twice however many students import it.
 
-Kept per course, newest import wins: if a course comes in with the same sections as stored, only
-`last_seen` (a day, not a time) moves and `seen` goes up by 1. If anything differs (a time, a room,
-an instructor, a status, a section added or gone), all that course's stored sections are deleted and
-the new ones put in, in one transaction. Courses not in an import are left alone.
+Kept per course, and changed for everyone only when **2 different students** (the student key, else
+the browser id; `SECTIONS_QUORUM` can raise it) sent the very same new version. One student alone,
+however many times they send, changes nothing that others see. Every version ever sent is kept in
+`section_versions` (when it was first sent, when it was shown, when it was replaced); who sent which
+version is in `section_votes`. A course that comes in the same as shown only moves `last_seen` (at
+most one write a day). Courses not in an import are left alone.
+
+Writes are protected (`lib/guard.js`): 5 requests a minute per browser and 500 per IP address
+(kept in the function's memory, so no D1 writes), at most 300 sections a request and 500 events a
+visit, and, once `TURNSTILE_SECRET` is set, a Cloudflare Turnstile pass (`/api/pass`, invisible,
+good for 12 hours). Anything refused only means it is not saved; the student's import and schedule
+never wait on it.
 
 It needs a Cloudflare D1 database bound to the Pages project:
 
@@ -116,5 +124,22 @@ screen, clicks (the button's own words or the link), imports and searches. Each 
 id (`jadwal.anon` in localStorage) and each visit its own id; no name, student number or IP address.
 The import ties that random id to the college and major (`devices` table).
 
-The owner's page: `/api/stats?key=…` with the key set in Cloudflare (Settings → Variables and
-Secrets → `STATS_KEY`, type Secret). Without the key the page answers 404.
+The owner's page: `/api/stats`, behind Cloudflare Access (sign in with the owner's email). The
+function checks the Access token again (`lib/access.js`) and needs `ACCESS_TEAM_DOMAIN` and
+`ACCESS_AUD` set on the Pages project; without them, or without a good token, it answers 404.
+
+## Cloudflare settings for the protections
+
+1. Turnstile: Cloudflare dashboard → Turnstile → Add widget, hostname `jadwal-iu.pages.dev`, widget
+   mode **Invisible**. Put the site key in `site.config.json` → `turnstileSiteKey`, and the secret in
+   Pages → Settings → Variables and Secrets → `TURNSTILE_SECRET` (type Secret).
+2. Access for `/api/stats`: Zero Trust → Access → Applications → Add → Self-hosted, domain
+   `jadwal-iu.pages.dev`, path `api/stats`, policy Allow → Emails → the owner's email. Copy the
+   application's AUD tag into `ACCESS_AUD` and the team domain (`<team>.cloudflareaccess.com`) into
+   `ACCESS_TEAM_DOMAIN` (Pages → Settings → Variables and Secrets).
+   If Access does not accept the `pages.dev` domain there: Pages → jadwal → Settings → General →
+   enable the access policy (it makes an Access application for `*.jadwal-iu.pages.dev`), then in
+   Zero Trust → Access → Applications open it → Configure → remove the `*` from the subdomain, set
+   the path `api/stats`, save (rename it if asked). Re-enable the preview policy afterwards if
+   previews should stay private (Cloudflare docs: Pages known issues, "Enable Access on your
+   pages.dev domain").

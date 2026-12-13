@@ -52,6 +52,8 @@ export function siteConfig(cfg, publicDir = SRC) {
     community: /^https:\/\/chat\.whatsapp\.com\/[\w/-]+$/.test(cfg.community || '') ? cfg.community : '',
     whatsapp: String(cfg.whatsapp || '').replace(/\D/g, ''),
     registration: ['soon', 'open', 'off'].includes(cfg.registration) ? cfg.registration : 'soon',
+    // Cloudflare Turnstile's site key (public), for the pass that lets imports and usage be saved.
+    turnstileSiteKey: /^[\w-]{10,100}$/.test(cfg.turnstileSiteKey || '') ? cfg.turnstileSiteKey : '',
   };
 }
 
