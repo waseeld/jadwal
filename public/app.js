@@ -1823,16 +1823,31 @@ function data() {
       h('div', { class: 'ok' }, h('b', {}, open), h('span', {}, t.legendOpen)),
       h('div', { class: 'bad' }, h('b', {}, allSecs.length - open), h('span', {}, t.legendClosed)),
       h('div', {}, h('b', {}, teachers.size), h('span', {}, t.teachersLabel))),
-    h('div', { class: 'card heat-card' },
+    h('div', { class: 'card heat-card', onpointerover: heatOver, onpointerout: heatOut, onclick: heatClick, onkeydown: heatKey },
       h('div', { class: 'spread' }, h('h2', {}, t.dataDensity), h('span', { class: 'hint', style: 'margin:0' }, t.dataDensityHint)),
       h('div', { class: 'heat' },
         heat.map((row, di) => h('div', { class: 'heat-row' },
           h('span', { class: 'heat-day' }, t.daysShort[di + 1]),
           h('div', { class: 'heat-cells' }, row.map((n, i) => h('i', {
-            style: `--v:${(n / maxHeat).toFixed(3)};--i:${i + di * 3}`,
-            title: `${t.days[di + 1]} ${fmtRange(t0 + i * SLOT, t0 + (i + 1) * SLOT)}: ${t.sectionsN(n)}`,
+            style: `--v:${(n / maxHeat).toFixed(3)};--i:${i + di * 3}`, 'data-d': di + 1, 'data-i': i, tabindex: '0', role: 'button',
+            'aria-haspopup': 'dialog', 'aria-label': `${t.days[di + 1]} ${fmtRange(t0 + i * SLOT, t0 + (i + 1) * SLOT)}: ${t.sectionsN(n)}`,
           }))))),
-        h('div', { class: 'heat-axis' }, h('span', { class: 'heat-day' }), h('div', {}, hoursAxis)))));
+        h('div', { class: 'heat-axis' }, h('span', { class: 'heat-day' }), h('div', {}, hoursAxis))),
+      h('div', { class: 'heat-pop', 'data-show': 'false', role: 'dialog', 'aria-hidden': 'true' })));
+  // Pointing at a time in the heat map (or tapping it) lists every section that meets then.
+  overview.querySelector('.heat-card')._slot = (d, i) => {
+    const a = t0 + i * SLOT, b = a + SLOT;
+    return courses.map((c, ci) => ({ c, ci, rows: c.sections.flatMap((s) => (s.unknownTime ? [] : s.meetings
+      .filter((m) => m.day === d && m.start < b && m.end > a).slice(0, 1).map((m) => ({ s, m })))) }))
+      .filter((g) => g.rows.length)
+      .map((g) => ({ ...g, rows: g.rows.sort((x, y) => (x.s.status === 'closed') - (y.s.status === 'closed') || x.m.start - y.m.start) }));
+  };
+  overview.querySelector('.heat-card')._range = (i) => [t0 + i * SLOT, t0 + (i + 1) * SLOT];
+  overview.querySelector('.heat-card')._open = (code) => {
+    hidePop(document.querySelector('.heat-card'));
+    choose(code);
+    requestAnimationFrame(() => document.querySelector('.h1-row')?.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' }));
+  };
 
   // The arch shelf: every course is an arch in one row that scrolls sideways. The chosen arch is
   // filled; its course shows below as one card: a week map of its sections, then the sections, each
@@ -2011,6 +2026,111 @@ function dataOut(e, card, force) {
   delete card.dataset.hl;
   card.classList.remove('has-hl');
   for (const x of card.querySelectorAll('.is-hl')) x.classList.remove('is-hl');
+}
+
+// ---------- the heat map's section list ----------
+// Mouse: rest on a time for a moment and its sections show; moving to another time while it is
+// open moves the list at once. Touch and keyboard: tap (or Enter) shows it straight away.
+const HEAT_DELAY = 700;
+function heatCell(e) { return e.target.closest && e.target.closest('.heat-cells i[data-d]'); }
+function heatOver(e, card) {
+  if (e.target.closest && e.target.closest('.heat-pop')) { clearTimeout(card._hideT); return; }
+  const cell = heatCell(e);
+  if (!cell || e.pointerType === 'touch') return;
+  clearTimeout(card._hideT); clearTimeout(card._showT);
+  if (card.querySelector('.heat-pop').dataset.show === 'true') { card._showT = setTimeout(() => showPop(card, cell), 90); return; }
+  card._showT = setTimeout(() => showPop(card, cell), HEAT_DELAY);
+}
+function heatOut(e, card) {
+  if (e.pointerType === 'touch') return;
+  const to = e.relatedTarget;
+  if (to && card.contains(to) && (to.closest('.heat-pop') || to.closest('.heat-cells i[data-d]'))) return;
+  clearTimeout(card._showT);
+  clearTimeout(card._hideT);
+  card._hideT = setTimeout(() => hidePop(card), 240);
+}
+function heatClick(e, card) {
+  const go = e.target.closest && e.target.closest('[data-go]');
+  if (go) { card._open(go.dataset.go); return; }
+  if (e.target.closest && e.target.closest('.heat-x')) { hidePop(card); return; }
+  const cell = heatCell(e);
+  if (!cell) return;
+  clearTimeout(card._showT);
+  if (card.dataset.at === cell.dataset.d + ':' + cell.dataset.i && card.querySelector('.heat-pop').dataset.show === 'true') hidePop(card);
+  else showPop(card, cell);
+}
+function heatKey(e, card) {
+  if (e.key === 'Escape') { const at = card.dataset.at; hidePop(card); if (at) card.querySelector(`.heat-cells i[data-d="${at.split(':')[0]}"][data-i="${at.split(':')[1]}"]`)?.focus(); return; }
+  const cell = heatCell(e);
+  if (cell && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); showPop(card, cell); card.querySelector('.heat-pop [data-go]')?.focus({ preventScroll: true }); }
+}
+function showPop(card, cell) {
+  if (!card.isConnected || !cell.isConnected) return;
+  const t = T();
+  const d = Number(cell.dataset.d), i = Number(cell.dataset.i);
+  const groups = card._slot(d, i), [a, b] = card._range(i);
+  const all = groups.flatMap((g) => g.rows), open = all.filter((r) => r.s.status !== 'closed').length;
+  const pop = card.querySelector('.heat-pop');
+  const showing = pop.dataset.show === 'true';
+  pop.replaceChildren(
+    h('header', { class: 'hp-head' },
+      h('div', {}, h('strong', {}, t.days[d]), h('span', { class: 'hp-time' }, fmtRange(a, b))),
+      h('div', { class: 'hp-count' }, h('b', {}, all.length), h('span', {}, all.length === open ? t.sectionsWord : t.openOfN(open, all.length))),
+      h('button', { class: 'heat-x', 'aria-label': t.heatPopClose }, '×')),
+    all.length ? h('div', { class: 'hp-list' }, groups.map((g) => h('section', { class: 'hp-course', style: `--tint:${TINTS[g.ci % TINTS.length]};--edge:${EDGES[g.ci % EDGES.length]}` },
+      h('button', { class: 'hp-c', 'data-go': g.c.code, title: t.heatPopGo },
+        h('i', { 'aria-hidden': 'true' }), h('b', {}, cname(g.c)), h('span', {}, g.rows.length)),
+      h('ul', {}, g.rows.map(({ s, m }) => h('li', { class: s.status === 'closed' ? 'closed' : '' },
+        h('b', { class: 'hp-num' }, s.number),
+        h('span', { class: 'tag' }, t[s.type]),
+        h('span', { class: 'hp-when' }, fmtRange(m.start, m.end)),
+        s.status === 'closed' ? h('span', { class: 'tag closed' }, t.closed) : null,
+        h('span', { class: 'hp-who' }, s.instructor || '—'))))))) : h('p', { class: 'hp-empty' }, t.heatPopEmpty),
+    ...(all.length ? [h('p', { class: 'hp-foot' }, t.heatPopGo)] : []));
+  for (const x of card.querySelectorAll('.heat-cells i.is-on')) x.classList.remove('is-on');
+  cell.classList.add('is-on');
+  card.dataset.at = d + ':' + i;
+  // Place it under the time (above when there is no room below), inside the card's width.
+  const C = card.getBoundingClientRect(), R = cell.getBoundingClientRect();
+  const w = Math.min(340, C.width - 16);
+  pop.style.width = `${w}px`;
+  const ph = pop.offsetHeight;
+  let x = R.left - C.left + R.width / 2 - w / 2;
+  x = Math.max(8, Math.min(C.width - w - 8, x));
+  const below = innerHeight - R.bottom, above = R.top;
+  const up = below < ph + 16 && above > below;
+  const y = up ? R.top - C.top - ph - 10 : R.bottom - C.top + 10;
+  pop.dataset.up = String(up);
+  pop.style.setProperty('--ax', `${Math.max(14, Math.min(w - 14, R.left - C.left + R.width / 2 - x))}px`);
+  if (!showing) { pop.style.transition = 'none'; pop.style.translate = `${x}px ${y}px`; void pop.offsetWidth; pop.style.transition = ''; }
+  else pop.style.translate = `${x}px ${y}px`;
+  pop.dataset.show = 'true';
+  pop.setAttribute('aria-hidden', 'false');
+  pop.setAttribute('aria-label', `${t.days[d]} ${fmtRange(a, b)}`);
+  pop.querySelector('.hp-list') && (pop.querySelector('.hp-list').scrollTop = 0);
+  // On a phone the list can open under the bottom tabs: bring it into view.
+  if (!showing) requestAnimationFrame(() => { const P = pop.getBoundingClientRect(), tabs = document.querySelector('.tabs')?.getBoundingClientRect();
+    const bottom = tabs && tabs.top > innerHeight / 2 ? tabs.top : innerHeight;
+    if (P.bottom > bottom - 8) scrollBy({ top: Math.min(P.bottom - bottom + 16, P.top - 70), behavior: reduceMotion() ? 'auto' : 'smooth' }); });
+  heatWatch();
+}
+function hidePop(card) {
+  if (!card) return;
+  clearTimeout(card._showT); clearTimeout(card._hideT);
+  const pop = card.querySelector('.heat-pop');
+  if (pop) { pop.dataset.show = 'false'; pop.setAttribute('aria-hidden', 'true'); }
+  delete card.dataset.at;
+  for (const x of card.querySelectorAll('.heat-cells i.is-on')) x.classList.remove('is-on');
+}
+// A tap or click anywhere else closes the list.
+let heatWatching = false;
+function heatWatch() {
+  if (heatWatching) return;
+  heatWatching = true;
+  document.addEventListener('pointerdown', (e) => {
+    const card = document.querySelector('.heat-card[data-at]');
+    if (card && !(e.target.closest('.heat-pop') || e.target.closest('.heat-cells i[data-d]'))) hidePop(card);
+  }, true);
 }
 
 // ---------- legal pages ----------
