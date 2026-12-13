@@ -32,9 +32,20 @@ const SEEN = 'UPDATE sections SET last_seen = ?3, seen = seen + 1 WHERE term = ?
 const COUNT = `INSERT INTO usage (term, college, major, day, students) VALUES (?1, ?2, ?3, ?4, 1)
 ON CONFLICT (term, college, major, day) DO UPDATE SET students = students + 1`;
 
-const DEVICE = `INSERT INTO devices (anon, college, major, first_seen, last_seen, campus, source) VALUES (?1, ?2, ?3, ?4, ?4, ?5, ?6)
+const DEVICE = `INSERT INTO devices (anon, college, major, first_seen, last_seen, campus, source, student) VALUES (?1, ?2, ?3, ?4, ?4, ?5, ?6, ?7)
 ON CONFLICT (anon) DO UPDATE SET college = excluded.college, major = excluded.major, last_seen = excluded.last_seen,
-  campus = excluded.campus, source = excluded.source, imports = imports + 1`;
+  campus = excluded.campus, source = excluded.source, imports = imports + 1,
+  student = CASE WHEN excluded.student != '' THEN excluded.student ELSE student END`;
+
+// The student key: the browser sends a SHA-256 of the student number (never the number); here it
+// is hashed again with STUDENT_SECRET, a Cloudflare secret, so the stored key cannot be turned back
+// into a number by trying every number. Without the secret no key is kept.
+export async function studentKey(sk, secret) {
+  if (!secret || typeof sk !== 'string' || !/^[0-9a-f]{64}$/.test(sk)) return '';
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(sk));
+  return Array.from(new Uint8Array(sig).slice(0, 16), (x) => x.toString(16).padStart(2, '0')).join('');
+}
 
 // The college, major and campus the bookmark read from the page header (never the name or number).
 const WHO_RE = /^[\p{L}\p{M} ().،,&/-]{2,80}$/u;
@@ -152,7 +163,7 @@ export async function onRequestPost({ request, env }) {
     // The random browser id (track.js) gets the college and major, so its pages and clicks can be
     // read by college and major.
     if (typeof body.anon === 'string' && ANON_RE.test(body.anon)) {
-      steps.push(env.DB.prepare(DEVICE).bind(body.anon, g.college, g.major, day, g.campus || '', g.source));
+      steps.push(env.DB.prepare(DEVICE).bind(body.anon, g.college, g.major, day, g.campus || '', g.source, await studentKey(body.sk, env.STUDENT_SECRET)));
       // The courses this browser imported this term (the newest import replaces the last one).
       steps.push(env.DB.prepare('DELETE FROM device_courses WHERE anon = ?1 AND term = ?2').bind(body.anon, clean.term));
       const names = new Map(clean.rows.map((r) => [r.code, r.name]));
