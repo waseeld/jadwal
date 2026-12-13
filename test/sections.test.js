@@ -239,3 +239,19 @@ test('an old devices table gets the new columns', async () => {
   await post({ ...body, anon: '1b4e28ba-2fa1-11d2-883f-0016d3cca427', who: { college: 'الشريعة', major: 'الشريعة' } }, { DB });
   assert.equal(DB.db.prepare('SELECT source FROM devices').get().source, 'page');
 });
+
+test('everything is tied to the browser id: one devices row, one row per visit, its courses', async () => {
+  const { onRequestPost: postEvents } = await import('../functions/api/events.js');
+  const DB = fakeDB();
+  const anon = '1b4e28ba-2fa1-11d2-883f-0016d3cca427';
+  const send = (visit, type) => postEvents({ env: { DB }, request: new Request('https://x.dev/api/events', { method: 'POST', body: JSON.stringify({ anon, mode: 'real', now: Date.now(), events: [{ at: Date.now(), visit, type, page: '/' }] }) }) });
+  await send('v1', 'view'); await send('v1', 'click'); await send('v1', 'time'); await send('v2', 'view');
+  const visits = DB.db.prepare('SELECT visit, events FROM visits ORDER BY visit').all();
+  assert.deepEqual(visits.map((v) => [v.visit, JSON.parse(v.events).map((e) => e.type)]), [['v1', ['view', 'click', 'time']], ['v2', ['view']]]);
+  await post({ ...body, anon, who: { college: 'الشريعة', major: 'الشريعة', campus: 'الرئيسي' } }, { DB });
+  await post({ ...body, anon, courses: body.courses.slice(0, 3) }, { DB });
+  assert.equal(DB.db.prepare('SELECT COUNT(*) AS n FROM devices').get().n, 1, 'one row per browser');
+  assert.equal(DB.db.prepare('SELECT COUNT(*) AS n FROM device_courses').get().n, 3, 'the newest import only');
+  const s = DB.db.prepare('SELECT * FROM students').get();
+  assert.deepEqual([s.anon, s.visits, s.events, s.courses, s.imports], [anon, 2, 4, 3, 2]);
+});
