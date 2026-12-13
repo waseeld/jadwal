@@ -447,6 +447,14 @@ function whatsappLogo() {
 function communityInvite() {
   const t = T();
   const joined = () => { state.communityJoined = true; save(); };
+  // It appears on its own, so for its first 2 seconds a click or tap outside it does nothing
+  // (a click already on its way to the page must not close it or land behind it).
+  const until = Date.now() + 2000;
+  const guard = (e) => {
+    if (Date.now() > until) { for (const k of ['click', 'pointerdown', 'pointerup']) document.removeEventListener(k, guard, true); return; }
+    if (!e.target.closest?.('.sheet-invite')) { e.preventDefault(); e.stopImmediatePropagation(); }
+  };
+  for (const k of ['click', 'pointerdown', 'pointerup']) document.addEventListener(k, guard, true);
   openSheet(t.inviteTitle, ({ show, close }) => show(
     h('div', { class: 'd-head' }, h('h2', {}, t.inviteTitle), h('p', {}, t.communityWhy)),
     siteConfig.communityQr ? h('figure', { class: 'invite-qr' },
