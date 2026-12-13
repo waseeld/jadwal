@@ -49,7 +49,8 @@ export function makeData() {
   const courses = [];
   devices.forEach((d, i) => { for (let c = 0; c < 4; c++) courses.push({ anon: d.anon, term: i % 7 === 0 ? '1448-1' : '1448-2', code: `حدث ${100 + ((i + c) % 9)}`, name: `مقرر ${(i + c) % 9}` }); });
   const sections = [];
-  for (let c = 0; c < 9; c++) for (let s = 1; s <= 3; s++) sections.push({ term: '1448-2', code: `حدث ${100 + c}`, type: 'theory', number: String(s), name: `مقرر ${c}`, status: (c + s) % 3 ? 'open' : 'closed' });
+  for (let c = 0; c < 9; c++) for (let s = 1; s <= 3; s++) sections.push({ term: '1448-2', code: `حدث ${100 + c}`, type: 'theory', number: String(s), name: `مقرر ${c}`, status: (c + s) % 3 ? 'open' : 'closed',
+    meetings: [{ day: 1 + ((c + s) % 5), start: 480 + 60 * ((c * s) % 8), end: 480 + 60 * ((c * s) % 8) + (s === 2 ? 100 : 50) }, ...(c % 2 ? [{ day: 1 + ((c + s + 2) % 5), start: 600, end: 650 }] : [])] });
   const versions = [
     { code: 'حدث 100', fp: 'a', accepted: '2026-12-01', replaced: '2026-12-05' },
     { code: 'حدث 100', fp: 'b', accepted: '2026-12-05', replaced: '' },
@@ -70,8 +71,8 @@ export function load(data) {
   ins('INSERT INTO visits (anon, visit, mode, day, first_ts, last_ts, events) VALUES (?, ?, ?, ?, ?, ?, ?)', data.visits,
     (v) => [v.anon, v.visit, v.mode, v.day, v.first_ts, v.last_ts, JSON.stringify(v.events)]);
   ins('INSERT INTO device_courses (anon, term, code, name) VALUES (?, ?, ?, ?)', data.courses, (c) => [c.anon, c.term, c.code, c.name]);
-  ins(`INSERT INTO sections (term, code, type, number, name, hours, status, instructor, meetings, first_seen, last_seen) VALUES (?, ?, ?, ?, ?, 2, ?, '', '[]', '2026-12-01', '2026-12-03')`, data.sections,
-    (s) => [s.term, s.code, s.type, s.number, s.name, s.status]);
+  ins(`INSERT INTO sections (term, code, type, number, name, hours, status, instructor, meetings, first_seen, last_seen) VALUES (?, ?, ?, ?, ?, 2, ?, '', ?, '2026-12-01', '2026-12-03')`, data.sections,
+    (s) => [s.term, s.code, s.type, s.number, s.name, s.status, JSON.stringify(s.meetings)]);
   ins(`INSERT INTO section_versions (term, code, fp, rows, first_seen, accepted, replaced) VALUES ('1448-2', ?, ?, '[]', '2026-12-01', ?, ?)`, data.versions, (v) => [v.code, v.fp, v.accepted, v.replaced]);
   ins(`INSERT INTO section_votes (term, code, fp, voter, day) VALUES ('1448-2', ?, ?, ?, '2026-12-01')`, data.votes, (v) => [v.code, v.fp, v.voter]);
   return db;

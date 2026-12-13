@@ -186,6 +186,24 @@ test('button words: English folded into Arabic, words that mean two buttons left
   assert.equal(LABELS['لاحقًا'], 'نافذة المجتمع: لاحقًا');
 });
 
+test('sections as a week: every meeting hour counted, closed ones apart', async () => {
+  const got = await loadStats(DB, readFilters(params({ from: '2026-12-01', to: '2026-12-31', term: '1448-2' }), dayStart('2027-06-01')));
+  const want = new Map();
+  for (const s of data.sections) for (const m of s.meetings) for (let h = Math.floor(m.start / 60); h * 60 < m.end; h++) {
+    const c = want.get(`${m.day}-${h}`) || { all: 0, closed: 0 };
+    c.all++; if (s.status === 'closed') c.closed++;
+    want.set(`${m.day}-${h}`, c);
+  }
+  assert.equal(got.sectionWeek.length, want.size);
+  for (const x of got.sectionWeek) assert.deepEqual({ all: x.all, closed: x.closed }, want.get(`${x.day}-${x.h}`), `${x.day}-${x.h}`);
+  assert.equal(got.sectionGrid.reduce((n, c) => n + c.sections.length, 0), data.sections.length, 'fewer than 40 courses: all of them');
+  assert.equal(got.sectionGrid[0].people, Math.max(...got.sectionGrid.map((c) => c.people)), 'most imported first');
+  // A major chosen: only the courses its students imported.
+  const one = await loadStats(DB, readFilters(params({ from: '2026-12-01', to: '2026-12-31', term: '1448-2', college: 'الدعوة' }), dayStart('2027-06-01')));
+  const codes = new Set(data.courses.filter((c) => c.term === '1448-2' && data.devices.find((d) => d.anon === c.anon)?.college === 'الدعوة').map((c) => c.code));
+  assert.deepEqual(new Set(one.sectionGrid.map((c) => c.code)), codes);
+});
+
 test('every statement only reads', () => {
   for (const name of Object.keys(QUERIES)) {
     const sql = statement(name);

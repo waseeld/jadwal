@@ -139,6 +139,22 @@ export const QUERIES = {
   // Sections of the term (all students; the college and major filters do not apply).
   sections: `SELECT COUNT(*) AS sections, COALESCE(SUM(status = 'closed'), 0) AS closed, COUNT(DISTINCT code) AS courses,
       MAX(last_seen) AS last_seen FROM sections, p WHERE sections.term = p.term`,
+  // The term's sections as a week: each meeting (day 1 = Sunday, minutes from midnight) with its
+  // section's status, counted. With a college, major or campus chosen: only the courses those
+  // students imported. Spread over the hours in shape().
+  sectionSlots: `SELECT json_extract(m.value, '$.day') AS day, json_extract(m.value, '$.start') AS start, json_extract(m.value, '$.end') AS end,
+      s.status, COUNT(*) AS n
+    FROM p, sections s LEFT JOIN (SELECT DISTINCT c.code FROM device_courses c JOIN dev d ON d.anon = c.anon JOIN fprof f ON f.person = d.person, p WHERE c.term = p.term) k ON k.code = s.code,
+      json_each(s.meetings) m
+    WHERE s.term = p.term AND ((p.college = '' AND p.major = '' AND p.campus = '') OR k.code IS NOT NULL)
+    GROUP BY 1, 2, 3, 4`,
+  sectionGrid: `SELECT s.code, s.name, s.type, s.number, s.status, top.people FROM sections s JOIN (
+      SELECT k.code, COALESCE(pop.people, 0) AS people FROM (SELECT DISTINCT code FROM sections, p WHERE sections.term = p.term) k
+      LEFT JOIN (SELECT c.code, COUNT(DISTINCT f.person) AS people FROM device_courses c JOIN dev d ON d.anon = c.anon JOIN fprof f ON f.person = d.person, p
+        WHERE c.term = p.term GROUP BY c.code) pop ON pop.code = k.code, p
+      WHERE (p.college = '' AND p.major = '' AND p.campus = '') OR pop.people > 0
+      ORDER BY people DESC, k.code LIMIT 40) top ON top.code = s.code, p
+    WHERE s.term = p.term ORDER BY top.people DESC, s.code, s.type DESC, CAST(s.number AS INTEGER), s.number`,
   closedCourses: `SELECT code, MAX(name) AS name, COUNT(*) AS sections, SUM(status = 'closed') AS closed FROM sections, p
     WHERE sections.term = p.term GROUP BY code HAVING closed > 0 ORDER BY closed DESC, code LIMIT 25`,
   // Changes: a version that replaced another one inside the range (the change day = its accepted
@@ -201,6 +217,31 @@ function allDays(from, to, by) {
 }
 const inc = (m, k, by = 1) => m.set(k, (m.get(k) || 0) + by);
 const addTo = (m, k, v) => { let s = m.get(k); if (!s) m.set(k, (s = new Set())); s.add(v); return s; };
+
+// Meetings spread over the hours they touch: day (1 Sunday) x hour -> sections meeting then.
+export function spreadSlots(rows) {
+  const cells = new Map();
+  for (const x of rows) {
+    if (!(x.end > x.start)) continue;
+    for (let h = Math.floor(x.start / 60); h * 60 < x.end; h++) {
+      const k = `${x.day}-${h}`;
+      const c = cells.get(k) || { day: x.day, h, all: 0, closed: 0 };
+      c.all += x.n; if (x.status === 'closed') c.closed += x.n;
+      cells.set(k, c);
+    }
+  }
+  return [...cells.values()].sort((a, b) => a.day - b.day || a.h - b.h);
+}
+// The section rows grouped by course, in the order of the query (most imported first).
+function gridOf(rows) {
+  const by = new Map();
+  for (const x of rows) {
+    let c = by.get(x.code);
+    if (!c) by.set(x.code, (c = { code: x.code, name: x.name, people: x.people, sections: [] }));
+    c.sections.push({ type: x.type, number: x.number, status: x.status });
+  }
+  return [...by.values()];
+}
 
 // The rows of the three event reads added up into the dashboard's numbers. Sets of people and
 // visits stay inside this function: only their sizes are returned.
@@ -307,6 +348,8 @@ export function shape(r, filters, rowsRead = 0) {
     coursesAll: r.coursesAll,
     sections: one('sections'),
     closedCourses: r.closedCourses,
+    sectionWeek: spreadSlots(r.sectionSlots),
+    sectionGrid: gridOf(r.sectionGrid),
     changes: r.changes,
     pending: r.pending,
     options: r.options,

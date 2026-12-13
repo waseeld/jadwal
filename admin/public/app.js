@@ -243,18 +243,72 @@ function funnel(d) {
     h('p', { class: 'note' }, `كل خطوة تشمل من أكمل ما قبلها داخل الفترة نفسها. من بحث بأي حال: ${n(f.any_searched)}، ومن حفظ بأي حال: ${n(f.any_saved)} (بعضهم استورد قبل الفترة).`));
 }
 
+// ---------- chart pieces (HTML bars and small SVGs, each with its numbers on hover) ----------
+// Horizontal bars: one row per item. `track` (optional) is drawn light behind the value: the whole
+// the value is part of (e.g. everyone who ever imported, behind those active now).
+function hbars(items, opts = {}) {
+  if (!items.length) return empty(opts.empty);
+  const max = Math.max(1, ...items.map((x) => Math.max(x.value, x.track || 0)));
+  return h('ol', { class: 'hb' + (opts.wide ? ' wide' : '') }, items.map((x) => {
+    const li = h('li', {},
+      h('span', { class: 'hb-label' }, h('span', { class: 'hb-name' }, x.label), x.sub ? h('small', {}, x.sub) : null),
+      h('span', { class: 'hb-track' },
+        x.track ? h('span', { class: 'hb-bg', style: `inline-size:${(100 * x.track) / max}%` }) : null,
+        h('span', { class: 'hb-bar' + (x.cls ? ' ' + x.cls : ''), style: `inline-size:${x.value ? Math.max(1.5, (100 * x.value) / max) : 0}%` })),
+      h('b', { class: 'hb-n' }, x.text ?? n(x.value)));
+    hoverTip(li, x.tip || [x.label, n(x.value)]);
+    return li;
+  }));
+}
+// A ring cut into parts (2 to 4), named beside it with their numbers.
+const RING = ['c-1', 'c-2', 'c-3', 'c-4'];
+function donut(parts, center, label) {
+  const total = parts.reduce((s, p) => s + p.value, 0);
+  const R = 42, C = 2 * Math.PI * R;
+  const svg = h('svg:svg', { viewBox: '0 0 100 100', class: 'donut', role: 'img', 'aria-label': label });
+  svg.append(h('svg:circle', { cx: 50, cy: 50, r: R, class: 'd-empty' }));
+  let at = 0;
+  parts.forEach((p, i) => {
+    if (!p.value || !total) return;
+    const len = (C * p.value) / total, gap = parts.filter((x) => x.value).length > 1 ? 1.2 : 0;
+    const arc = h('svg:circle', { cx: 50, cy: 50, r: R, class: 'd-arc ' + (p.cls || RING[i]), 'stroke-dasharray': `${Math.max(0.1, len - gap)} ${C}`, 'stroke-dashoffset': -at, transform: 'rotate(-90 50 50)' });
+    hoverTip(arc, [p.label, `${n(p.value)} (${pct(p.value, total)})`]);
+    svg.append(arc);
+    at += len;
+  });
+  return h('div', { class: 'donut-box' },
+    h('div', { class: 'donut-wrap' }, svg, h('span', { class: 'donut-c' }, h('b', {}, center ?? n(total)), h('small', {}, label))),
+    h('ul', { class: 'd-legend' }, parts.map((p, i) => h('li', {}, h('span', { class: 'sw ' + (p.cls || RING[i]) }), h('span', {}, p.label), h('b', {}, n(p.value)), h('small', {}, pct(p.value, total))))));
+}
+// Upright bars for a few ordered groups (durations, visit counts).
+function columns(items) {
+  const max = Math.max(1, ...items.map((x) => x.value));
+  return h('div', { class: 'cols' }, items.map((x) => {
+    const c = h('div', { class: 'col' }, h('b', {}, n(x.value)), h('span', { class: 'col-bar', style: `block-size:${x.value ? Math.max(3, (100 * x.value) / max) : 0}%` }), h('small', {}, x.label));
+    hoverTip(c, x.tip || [x.label, n(x.value)]);
+    return c;
+  }));
+}
+// Two parts of one whole side by side in one bar.
+function split(a, b, la, lb) {
+  const t = a + b;
+  return h('div', { class: 'split' },
+    h('div', { class: 'split-bar' }, h('span', { class: 'c-1', style: `inline-size:${t ? (100 * a) / t : 0}%` }), h('span', { class: 'c-2', style: `inline-size:${t ? (100 * b) / t : 0}%` })),
+    h('div', { class: 'split-legend' }, h('span', {}, h('span', { class: 'sw c-1' }), `${la} `, h('b', {}, n(a)), ` (${pct(a, t)})`), h('span', {}, h('span', { class: 'sw c-2' }), `${lb} `, h('b', {}, n(b)), ` (${pct(b, t)})`)));
+}
+
 function visits(d) {
-  const vt = d.visitTime;
-  const B = [['أقل من 30 ث', vt.b0], ['30 ث – 2 د', vt.b1], ['2 – 5 د', vt.b2], ['5 – 15 د', vt.b3], ['15 د فأكثر', vt.b4]];
-  const maxB = Math.max(...B.map((x) => x[1] || 0));
-  const per = d.visitsPerPerson;
-  const maxP = Math.max(0, ...per.map((x) => x.people));
-  return h('div', { class: 'two' },
-    h('div', {}, h('h3', {}, 'مدة الزيارة (وقت الشاشة)'),
-      table(['المدة', 'زيارات'], B.map(([a, b]) => [a, meter(b || 0, maxB)]), { num: [] }),
-      h('p', { class: 'note' }, `${n(vt.no_time)} زيارة بلا وقت مسجّل (أُغلقت قبل أن يصل وقتها)، وليست في الوسيط.`)),
-    h('div', {}, h('h3', {}, 'كم مرة رجع الطالب'),
-      table(['زيارات في الفترة', 'طلاب'], per.map((x) => [x.visits >= 10 ? '10 فأكثر' : n(x.visits), meter(x.people, maxP)]), { num: [] })));
+  const vt = d.visitTime, nr = d.newReturning;
+  const B = [['أقل من ½ د', vt.b0], ['½ – 2 د', vt.b1], ['2 – 5 د', vt.b2], ['5 – 15 د', vt.b3], ['+15 د', vt.b4]];
+  return h('div', {},
+    h('h3', {}, 'جدد أم عائدون'),
+    split(nr.new_people || 0, nr.returning_people || 0, 'جدد (أول زيارة في الفترة)', 'عائدون (زاروا قبلها)'),
+    h('div', { class: 'two' },
+      h('div', {}, h('h3', {}, 'كم تطول الزيارة (وقت الشاشة)'),
+        columns(B.map(([label, v]) => ({ label, value: v || 0, tip: [label, `${n(v)} زيارة (${pct(v, vt.count)})`] }))),
+        h('p', { class: 'note' }, `الوسيط ${dur(vt.median)}. و${n(vt.no_time)} زيارة بلا وقت مسجّل (أُغلقت قبل أن يصل وقتها) ليست هنا.`)),
+      h('div', {}, h('h3', {}, 'كم مرة رجع الطالب في الفترة'),
+        columns(d.visitsPerPerson.map((x) => ({ label: x.visits >= 10 ? '+10' : String(x.visits), value: x.people, tip: [`${x.visits >= 10 ? '10 زيارات فأكثر' : `${x.visits} زيارة`}`, `${n(x.people)} طالب`] }))))));
 }
 
 function majors(d) {
@@ -266,96 +320,159 @@ function majors(d) {
     rows.set(k, { college: r.college, major: r.major, campus: r.campus, people: 0, devices: 0, imports: 0, from_page: 0, with_key: 0, new_in_range: 0, ...rows.get(k), active: r.active, imported: r.imported });
   }
   const list = [...rows.values()].sort((a, b) => b.active - a.active || b.people - a.people);
-  const maxA = Math.max(0, ...list.map((r) => r.active));
   const tot = list.reduce((s, r) => ({ active: s.active + r.active, imported: s.imported + r.imported, people: s.people + r.people, devices: s.devices + r.devices, new_in_range: s.new_in_range + r.new_in_range }), { active: 0, imported: 0, people: 0, devices: 0, new_in_range: 0 });
   const unknown = d.majorsAll.filter((r) => r.major === 'غير معروف').reduce((s, r) => s + r.people, 0);
   const guessed = d.majorsAll.reduce((s, r) => s + (r.people - r.from_page), 0);
+  // The colleges as one strip: each college's share of everyone active.
+  const colleges = new Map();
+  for (const r of list) colleges.set(r.college, (colleges.get(r.college) || 0) + r.active);
+  const cl = [...colleges].filter(([, v]) => v).sort((a, b) => b[1] - a[1]);
+  const strip = h('div', { class: 'strip' }, cl.map(([c, v], i) => {
+    const seg = h('span', { class: 'strip-seg ' + (c == null ? 'c-none' : `c-${(i % 4) + 1}`), style: `flex-grow:${v}` }, h('span', {}, who(c)), h('b', {}, pct(v, tot.active)));
+    hoverTip(seg, [who(c), `${n(v)} طالب نشط (${pct(v, tot.active)})`]);
+    return seg;
+  }));
   return h('div', {},
-    table(['الكلية', 'التخصص', 'المقر', 'نشطون في الفترة', 'استوردوا في الفترة', 'استوردوا لأول مرة في الفترة', 'كل من استورد', 'أجهزتهم', 'من صفحة البوابة'],
-      [...list.map((r) => ({ cls: r.college == null ? 'dim' : null, cells: [who(r.college), r.college == null ? '—' : who(r.major), r.college == null ? '—' : who(r.campus), meter(r.active, maxA), n(r.imported), n(r.new_in_range), n(r.people), n(r.devices), r.people ? pct(r.from_page, r.people) : '—'] })),
-        { cls: 'total', cells: ['المجموع', '', '', n(tot.active), n(tot.imported), n(tot.new_in_range), n(tot.people), n(tot.devices), ''] }], { num: [4, 5, 6, 7, 8] }),
-    h('p', { class: 'note' }, `«من صفحة البوابة»: الكلية والتخصص قرأهما زر الاستيراد من أعلى صفحة البوابة. الباقي (${n(guessed)} طالب) مُخمَّن من رموز المقررات، و«غير معروف» (${n(unknown)}) لم يُعرف تخصصه. «لم يستورد بعد»: زاروا ولم يستوردوا، فلا كلية لهم. «كل من استورد» و«أجهزتهم» لكل الأوقات (الفلاتر تنطبق، التاريخ لا).`));
+    cl.length ? strip : null,
+    h('div', { class: 'legend' }, h('span', { class: 'sw sw-act' }), 'نشطون في الفترة', h('span', { class: 'sw sw-bg' }), 'كل من استورد (كل الأوقات)'),
+    hbars(list.map((r) => ({
+      label: r.college == null ? 'لم يستورد بعد' : `${who(r.college)} · ${who(r.major)}`, sub: r.college == null ? 'زاروا بلا استيراد' : who(r.campus),
+      value: r.active, track: r.people, cls: r.college == null ? 'dim' : null,
+      tip: [r.college == null ? 'لم يستورد بعد' : `${who(r.college)} · ${who(r.major)} · ${who(r.campus)}`, `${n(r.active)} نشط في الفترة`, `${n(r.imported)} استوردوا في الفترة`, `${n(r.new_in_range)} أول استيراد لهم في الفترة`, `${n(r.people)} استوردوا كل الأوقات على ${n(r.devices)} جهاز`, r.people ? `${pct(r.from_page, r.people)} من صفحة البوابة` : ''].filter(Boolean),
+    })), { wide: true }),
+    tableView(null, table(['الكلية', 'التخصص', 'المقر', 'نشطون في الفترة', 'استوردوا في الفترة', 'أول استيراد في الفترة', 'كل من استورد', 'أجهزتهم', 'من صفحة البوابة'],
+      [...list.map((r) => ({ cls: r.college == null ? 'dim' : null, cells: [who(r.college), r.college == null ? '—' : who(r.major), r.college == null ? '—' : who(r.campus), n(r.active), n(r.imported), n(r.new_in_range), n(r.people), n(r.devices), r.people ? pct(r.from_page, r.people) : '—'] })),
+        { cls: 'total', cells: ['المجموع', '', '', n(tot.active), n(tot.imported), n(tot.new_in_range), n(tot.people), n(tot.devices), ''] }], { num: [3, 4, 5, 6, 7, 8] })),
+    h('p', { class: 'note' }, `«من صفحة البوابة»: الكلية والتخصص قرأهما زر الاستيراد من أعلى صفحة البوابة. الباقي (${n(guessed)} طالب) مُخمَّن من رموز المقررات، و«غير معروف» (${n(unknown)}) لم يُعرف تخصصه. «لم يستورد بعد»: زاروا ولم يستوردوا، فلا كلية لهم.`));
 }
 
-const clickRow = (max) => (c) => [targetName(c.target), pageName(c.page), meter(c.clicks, max), n(c.people)];
 function pagesAndClicks(d) {
-  const maxV = Math.max(0, ...d.pages.map((p) => p.views));
-  const maxC = Math.max(0, ...d.clicks.map((p) => p.clicks));
+  const pages = d.pages;
+  const avg = (p) => (p.timed_visits ? p.total_ms / p.timed_visits : 0);
+  const top = d.clicks.slice(0, 12);
   return h('div', {},
-    h('h3', {}, 'الصفحات والوقت عليها'),
-    table(['الصفحة', 'مرات الفتح', 'طلاب', 'متوسط الوقت في الزيارة', 'مجموع الوقت'],
-      d.pages.map((p) => [pageName(p.page), meter(p.views, maxV), n(p.people), p.timed_visits ? dur(p.total_ms / p.timed_visits) : '—', dur(p.total_ms)]), { num: [2, 3, 4] }),
+    h('div', { class: 'two' },
+      h('div', {}, h('h3', {}, 'مرات فتح كل صفحة'),
+        hbars(pages.map((p) => ({ label: pageName(p.page), value: p.views, tip: [pageName(p.page), `${n(p.views)} مرة فتح`, `${n(p.people)} طالب`] })))),
+      h('div', {}, h('h3', {}, 'متوسط الوقت عليها في الزيارة'),
+        hbars([...pages].sort((a, b) => avg(b) - avg(a)).map((p) => ({ label: pageName(p.page), value: avg(p), text: dur(p.timed_visits ? avg(p) : null), cls: 'brass', tip: [pageName(p.page), `المتوسط ${dur(avg(p))} في الزيارة`, `مجموع ${dur(p.total_ms)} في ${n(p.timed_visits)} زيارة`] }))))),
     h('h3', {}, 'أكثر الأزرار ضغطًا'),
-    table(['الزر أو الرابط', 'في صفحة', 'ضغطات', 'طلاب'], d.clicks.slice(0, 15).map(clickRow(maxC)), { num: [3] }),
-    d.clicks.length > 15 ? tableView(`باقي الأزرار (${n(d.clicks.length - 15)})`, table(['الزر أو الرابط', 'في صفحة', 'ضغطات', 'طلاب'], d.clicks.slice(15).map(clickRow(maxC)), { num: [3] })) : null,
+    hbars(top.map((c) => ({ label: targetName(c.target), sub: pageName(c.page), value: c.clicks, tip: [targetName(c.target), `في ${pageName(c.page)}`, `${n(c.clicks)} ضغطة من ${n(c.people)} طالب`] })), { wide: true }),
+    d.clicks.length > 12 ? tableView(`كل الأزرار (${n(d.clicks.length)})`, table(['الزر أو الرابط', 'في صفحة', 'ضغطات', 'طلاب'], d.clicks.map((c) => [targetName(c.target), pageName(c.page), n(c.clicks), n(c.people)]), { num: [2, 3] })) : null,
     h('p', { class: 'note' }, 'الزر بكلماته كما يظهر للطالب (الكلمات الإنجليزية مدموجة مع العربية). الوقت: ما بقيت الصفحة ظاهرة على الشاشة فقط.'));
 }
 
 function imports(d) {
-  const t = d.importWays.reduce((s, r) => s + r.people, 0);
   const by = (pred) => d.importWays.filter(pred).reduce((s, r) => s + r.people, 0);
   const s = d.search;
+  const tile = (v, label) => h('div', {}, h('b', {}, v), label);
   return h('div', { class: 'two' },
-    h('div', {}, h('h3', {}, 'الاستيراد'),
-      table(['', 'طلاب', 'النسبة'], [
-        ['قرأ الكلية والتخصص من البوابة', n(by((r) => r.source === 'page')), pct(by((r) => r.source === 'page'), t)],
-        ['خُمّن التخصص من المقررات', n(by((r) => r.source !== 'page')), pct(by((r) => r.source !== 'page'), t)],
-        ['معه مفتاح طالب (يُجمع على أكثر من جهاز)', n(by((r) => r.has_key)), pct(by((r) => r.has_key), t)],
-        ['أجهزة استوردت', n(d.importWays.reduce((a, r) => a + r.devices, 0)), ''],
-        ['مرات الاستيراد (كل الأوقات)', n(d.importWays.reduce((a, r) => a + r.imports, 0)), ''],
-      ], { num: [1, 2] }),
-      h('p', { class: 'note' }, 'طريقة الاستيراد الوحيدة الآن هي زر الاستيراد (الإشارة المرجعية)، فلا يوجد تقسيم حسب الطريقة. نوع الجهاز (جوال/كمبيوتر) لا يُسجَّل أصلًا.')),
+    h('div', {}, h('h3', {}, 'من أين عرفنا التخصص'),
+      donut([{ label: 'من صفحة البوابة', value: by((r) => r.source === 'page') }, { label: 'مُخمَّن من المقررات', value: by((r) => r.source !== 'page') }], null, 'طالب')),
+    h('div', {}, h('h3', {}, 'مفتاح الطالب (يجمع أجهزته)'),
+      donut([{ label: 'معه مفتاح', value: by((r) => r.has_key) }, { label: 'بلا مفتاح', value: by((r) => !r.has_key) }], null, 'طالب')),
     h('div', {}, h('h3', {}, 'البحث عن جدول'),
-      table(['', ''], [
-        ['مرات البحث', n(s.searches)],
-        ['متوسط وقت البحث على جهاز الطالب', dur(s.avg_ms)],
-        ['متوسط عدد الجداول الناتجة', s.avg_found == null ? '—' : s.avg_found.toFixed(1)],
-        ['بحث بلا أي جدول', `${n(s.none_found)} (${pct(s.none_found, s.searches)})`],
-      ], { num: [1] })));
+      h('div', { class: 'mini-kpis' }, tile(n(s.searches), 'بحث'), tile(dur(s.avg_ms), 'متوسط وقته على الجهاز'), tile(s.avg_found == null ? '—' : s.avg_found.toFixed(1), 'جدول ناتج في المتوسط'), tile(pct(s.none_found, s.searches), 'بحث بلا أي جدول'))),
+    h('div', {}, h('h3', {}, 'الاستيراد كل الأوقات'),
+      h('div', { class: 'mini-kpis' }, tile(n(d.importWays.reduce((a, r) => a + r.devices, 0)), 'جهاز استورد'), tile(n(d.importWays.reduce((a, r) => a + r.imports, 0)), 'مرة استيراد')),
+      h('p', { class: 'note' }, 'طريقة الاستيراد الوحيدة الآن هي زر الاستيراد (الإشارة المرجعية)، فلا تقسيم حسب الطريقة. ونوع الجهاز (جوال/كمبيوتر) لا يُسجَّل أصلًا.')));
 }
 
 function courses(d) {
   const groups = new Map();
   for (const r of d.courses) { const k = `${who(r.college)} · ${who(r.major)}`; groups.set(k, [...(groups.get(k) || []), r]); }
-  const max = Math.max(0, ...d.coursesAll.map((c) => c.people));
   return h('div', {},
-    table(['المقرر', 'الاسم', 'طلاب استوردوه'], d.coursesAll.map((c) => [c.code, c.name, meter(c.people, max)]), { empty: 'لا مقررات لهذا الفصل' }),
+    hbars(d.coursesAll.slice(0, 15).map((c) => ({ label: c.code, sub: c.name, value: c.people, tip: [`${c.code} ${c.name}`, `${n(c.people)} طالب استوردوه`] })), { wide: true, empty: 'لا مقررات لهذا الفصل' }),
     groups.size ? h('h3', {}, 'حسب التخصص') : null,
-    [...groups].map(([k, rows]) => h('details', { class: 'tv' }, h('summary', {}, k, h('span', { class: 'muted' }, ` · ${rows.length} مقررات`)),
-      table(['#', 'المقرر', 'الاسم', 'طلاب'], rows.map((r) => [n(r.rk), r.code, r.name, n(r.people)]), { num: [0, 3] }))),
+    groups.size ? h('div', { class: 'majors-grid' }, [...groups].map(([k, rows]) => h('div', { class: 'mini' }, h('b', {}, k),
+      hbars(rows.map((r) => ({ label: r.code, sub: r.name, value: r.people, tip: [`${r.code} ${r.name}`, `${n(r.people)} طالب من ${k}`] })))))) : null,
     h('p', { class: 'note' }, `الفصل ${d.filters.term || '—'}. الطالب يُحسب مرة لكل مقرر مهما استورد. تاريخ الفترة لا ينطبق هنا (المقررات بلا تاريخ).`));
+}
+
+// The sections as the week, like the peak hours: day x hour, how many sections meet then.
+const SEC_DAYS = ['', 'الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+let secMode = 'all';
+function sectionWeek(d) {
+  const cells = d.sectionWeek;
+  if (!cells.length) return empty('لا شعب لهذا الفصل');
+  const days = [...new Set(cells.map((c) => c.day))].sort((a, b) => a - b);
+  const lo = Math.min(...cells.map((c) => c.h)), hi = Math.max(...cells.map((c) => c.h));
+  const at = new Map(cells.map((c) => [`${c.day}-${c.h}`, c]));
+  const box = h('div', {});
+  const draw = () => {
+    const val = (c) => (!c ? 0 : secMode === 'all' ? c.all : secMode === 'closed' ? c.closed : c.all ? c.closed / c.all : 0);
+    const max = Math.max(...cells.map(val)) || 1;
+    const peak = cells.reduce((a, b) => (val(b) > val(a) ? b : a));
+    const hours = hi - lo + 1;
+    const grid = h('div', { class: 'heat sec ' + secMode, style: `grid-template-columns:64px repeat(${hours}, minmax(26px, 1fr))`, role: 'grid', 'aria-label': 'الشعب حسب اليوم والساعة' },
+      h('span', { class: 'heat-corner' }),
+      Array.from({ length: hours }, (_, i) => h('span', { class: 'heat-hour' }, hourName(lo + i))),
+      days.map((dd) => [h('span', { class: 'heat-day' }, SEC_DAYS[dd] || dd), Array.from({ length: hours }, (_, i) => {
+        const c = at.get(`${dd}-${lo + i}`), v = val(c);
+        const el = h('span', { class: 'heat-cell' + (c && c === peak && v ? ' peak' : ''), style: v ? `--a:${(0.12 + 0.88 * (v / max)).toFixed(3)}` : null, 'data-zero': v ? null : '' },
+          secMode === 'rate' && c?.all ? h('i', {}, `${Math.round(100 * v)}`) : c && secMode !== 'rate' && v ? h('i', {}, v) : null);
+        hoverTip(el, [`${SEC_DAYS[dd]} ${hourName(lo + i)} – ${hourName(lo + i + 1)}`, `${n(c?.all || 0)} شعبة تُدرَّس`, `منها ${n(c?.closed || 0)} مغلقة (${pct(c?.closed || 0, c?.all || 0)})`]);
+        return el;
+      })]));
+    const pk = peak && val(peak) ? `${SEC_DAYS[peak.day]} ${hourName(peak.h)}` : '—';
+    const say = { all: `أزحم ساعة: ${pk} (${n(peak.all)} شعبة).`, closed: `أكثر ساعة فيها شعب مغلقة: ${pk} (${n(peak.closed)} مغلقة).`, rate: `أعلى نسبة إغلاق: ${pk} (${pct(peak.closed, peak.all)} من ${n(peak.all)} شعبة).` }[secMode];
+    box.replaceChildren(h('p', { class: 'callout' }, say), h('div', { class: 'heat-scroll' }, grid),
+      h('div', { class: 'legend' }, 'أقل', h('span', { class: 'ramp ' + secMode }), 'أكثر', h('span', { class: 'muted' }, ' · الشعبة تُحسب في كل ساعة تُدرَّس فيها')));
+  };
+  const modes = [['all', 'كل الشعب'], ['closed', 'المغلقة'], ['rate', 'نسبة الإغلاق %']];
+  const seg = h('div', { class: 'presets seg', role: 'group', 'aria-label': 'ماذا تعرض' }, modes.map(([k, label]) => h('button', { type: 'button', 'aria-pressed': String(secMode === k),
+    onclick: (e) => { secMode = k; for (const b of seg.children) b.setAttribute('aria-pressed', String(b === e.currentTarget)); draw(); } }, label)));
+  draw();
+  return h('div', {}, seg, box);
+}
+// Every section of the most imported courses, one square each: open or closed.
+function sectionGrid(d) {
+  if (!d.sectionGrid.length) return empty('لا شعب لهذا الفصل');
+  const changed = new Set(d.changes.map((c) => c.code)), waiting = new Set(d.pending.map((c) => c.code));
+  return h('div', {},
+    h('div', { class: 'legend' }, h('span', { class: 'sw sq-open' }), 'مفتوحة', h('span', { class: 'sw sq-closed' }), 'مغلقة', h('span', { class: 'sw sq-prac' }), 'عملي (إطار)',
+      h('span', { class: 'tag t-changed' }, 'تغيّر في الفترة'), h('span', { class: 'tag t-wait' }, 'نسخة تنتظر طالبًا ثانيًا')),
+    h('ol', { class: 'sgrid' }, d.sectionGrid.map((c) => {
+      const closed = c.sections.filter((s) => s.status === 'closed').length;
+      const row = h('li', {},
+        h('span', { class: 'sg-name' }, h('b', {}, c.code), h('small', {}, c.name),
+          changed.has(c.code) ? h('span', { class: 'tag t-changed' }, 'تغيّر') : null, waiting.has(c.code) ? h('span', { class: 'tag t-wait' }, 'ينتظر') : null),
+        h('span', { class: 'sg-cells' }, c.sections.map((s) => {
+          const sq = h('span', { class: `sq ${s.status === 'closed' ? 'sq-closed' : 'sq-open'}${s.type === 'practical' ? ' sq-prac' : ''}` });
+          hoverTip(sq, [`${c.code} شعبة ${s.number}`, `${s.type === 'practical' ? 'عملي' : 'نظري'} · ${s.status === 'closed' ? 'مغلقة' : 'مفتوحة'}`]);
+          return sq;
+        })),
+        h('span', { class: 'sg-n' }, `${n(closed)}/${n(c.sections.length)}`, h('small', {}, `${n(c.people)} طالب`)));
+      return row;
+    })),
+    h('p', { class: 'note' }, 'المقررات الأكثر استيرادًا (حتى 40). الرقم: الشعب المغلقة من كل الشعب، وتحته كم طالب استورد المقرر.'));
 }
 
 function sections(d) {
   const s = d.sections;
+  const tile = (v, label) => h('div', {}, h('b', {}, v), label);
   return h('div', {},
-    h('div', { class: 'mini-kpis' },
-      h('div', {}, h('b', {}, n(s.sections)), 'شعبة'), h('div', {}, h('b', {}, n(s.courses)), 'مقرر'),
-      h('div', {}, h('b', {}, n(s.closed)), `مغلقة (${pct(s.closed, s.sections)})`), h('div', {}, h('b', {}, s.last_seen ? dayName(s.last_seen) : '—'), 'آخر تأكيد')),
-    h('div', { class: 'two' },
-      h('div', {}, h('h3', {}, 'أكثر المقررات شعبًا مغلقة'),
-        table(['المقرر', 'الاسم', 'مغلقة', 'من'], d.closedCourses.map((c) => [c.code, c.name, n(c.closed), n(c.sections)]), { num: [2, 3], empty: 'لا شعب مغلقة' })),
-      h('div', {}, h('h3', {}, 'تغيّرت في الفترة'),
-        table(['المقرر', 'الاسم', 'يوم التغيير'], d.changes.map((c) => [c.code, c.name || '—', dayName(c.day, true)]), { empty: 'لم يتغير أي مقرر في هذه الفترة' }),
-        h('h3', {}, 'بانتظار تأكيد طالب ثانٍ'),
-        table(['المقرر', 'أول ما وصل', 'طلاب أرسلوه'], d.pending.map((c) => [c.code, dayName(c.day, true), n(c.votes)]), { num: [2], empty: 'لا شيء ينتظر' }))),
-    h('p', { class: 'note' }, 'الشعب لكل الطلاب، فلا تنطبق عليها فلاتر الكلية والتخصص. النسخة الجديدة من شعب المقرر لا تظهر للطلاب حتى يرسلها طالبان مختلفان.'));
+    h('div', { class: 'mini-kpis' }, tile(n(s.sections), 'شعبة'), tile(n(s.courses), 'مقرر'), tile(`${n(s.closed)} (${pct(s.closed, s.sections)})`, 'مغلقة'),
+      tile(n(d.changes.length), 'مقرر تغيّر في الفترة'), tile(n(d.pending.length), 'نسخة تنتظر'), tile(s.last_seen ? dayName(s.last_seen) : '—', 'آخر تأكيد')),
+    h('h3', {}, 'الأسبوع: متى تُدرَّس الشعب'), sectionWeek(d),
+    h('h3', {}, 'شعب كل مقرر'), sectionGrid(d),
+    tableView('المقررات المتغيرة والمنتظرة', h('div', { class: 'two' },
+      table(['تغيّر', 'الاسم', 'اليوم'], d.changes.map((c) => [c.code, c.name || '—', dayName(c.day, true)]), { empty: 'لم يتغير أي مقرر في هذه الفترة' }),
+      table(['ينتظر', 'أول ما وصل', 'طلاب أرسلوه'], d.pending.map((c) => [c.code, dayName(c.day, true), n(c.votes)]), { num: [2], empty: 'لا شيء ينتظر' }))),
+    h('p', { class: 'note' }, 'مع اختيار كلية أو تخصص: مقررات طلابها فقط. النسخة الجديدة من شعب المقرر لا تظهر للطلاب حتى يرسلها طالبان مختلفان.'));
 }
 
 function community(d) {
   const c = d.community;
   const joins = c.join_clicks + c.joined_clicks;
-  return h('div', {},
-    table(['', 'مرات', 'طلاب'], [
-      ['ظهرت نافذة المجتمع', n(c.shown), n(c.shown_people)],
-      ['ضغطوا «انضم» في النافذة', n(c.join_clicks), ''],
-      ['ضغطوا «انضممت»', n(c.joined_clicks), ''],
-      ['ضغطوا «لاحقًا»', n(c.later_clicks), ''],
-      ['انضموا من النافذة (انضم أو انضممت)', n(joins), n(c.joined_people)],
-      ['كل نقرات رابط واتساب (النافذة والبطاقة والرئيسية)', n(c.whatsapp_clicks), n(c.whatsapp_people)],
-    ], { num: [1, 2] }),
-    h('p', { class: 'callout' }, 'نسبة الانضمام من النافذة: ', h('b', {}, c.shown ? pct(joins, c.shown) : '—'), c.shown ? ' من مرات الظهور' : ''),
-    h('p', { class: 'note' }, 'تسجيل ظهور النافذة يبدأ مع تحديث الموقع الحالي، فما قبله يظهر صفرًا. إغلاق النافذة بالضغط خارجها لا يُسجَّل.'));
+  const silent = Math.max(0, c.shown - joins - c.later_clicks);
+  return h('div', { class: 'two' },
+    h('div', {}, c.shown ? donut([{ label: 'ضغط «انضم»', value: c.join_clicks }, { label: 'ضغط «انضممت»', value: c.joined_clicks }, { label: 'ضغط «لاحقًا»', value: c.later_clicks }, { label: 'أغلقها بلا رد', value: silent, cls: 'c-4' }], pct(joins, c.shown), 'انضموا')
+      : empty('ما سُجّل ظهور النافذة بعد (يبدأ مع تحديث الموقع)')),
+    h('div', {}, h('h3', {}, 'من رآها إلى من انضم'),
+      hbars([{ label: 'ظهرت النافذة', value: c.shown, sub: `${n(c.shown_people)} طالب` }, { label: 'انضموا منها', value: joins, sub: `${n(c.joined_people)} طالب` },
+        { label: 'كل نقرات رابط واتساب', value: c.whatsapp_clicks, sub: `${n(c.whatsapp_people)} طالب · النافذة والبطاقة والرئيسية`, cls: 'brass' }]),
+      h('p', { class: 'note' }, 'تسجيل ظهور النافذة يبدأ مع تحديث الموقع الحالي، فما قبله يظهر صفرًا. «أغلقها بلا رد»: ظهرت ولم يُضغط فيها شيء.')));
 }
 
 function footer(d) {
@@ -382,7 +499,7 @@ function render(d) {
     card('الصفحات والأزرار', null, pagesAndClicks(d)),
     card('الاستيراد والبحث', null, imports(d)),
     card('المقررات الأكثر استيرادًا', null, courses(d)),
-    card('الشعب', `الفصل ${f.term || '—'}.`, sections(d)),
+    card('الشعب', `الفصل ${f.term || '—'}. كل الطلاب، أو مقررات الكلية والتخصص المختارين.`, sections(d)),
     card('نافذة مجتمع واتساب', null, community(d)),
     footer(d),
   ];
