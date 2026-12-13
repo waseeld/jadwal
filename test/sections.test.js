@@ -204,3 +204,54 @@ test('latest: gives back the newest sections of the asked courses only', async (
   assert.equal((await ask('term=bad&codes=x')).status, 400);
   assert.equal((await ask('term=1448-2&codes=')).status, 400);
 });
+
+test('college and major come from the page header when the bookmark sends them', async () => {
+  const { parseHTML } = await import('linkedom');
+  const { grabContext } = await import('../public/import/pagegrab.js');
+  const { document } = parseHTML(`<html><body><form id="StudentForm">
+    <span id="StudentForm:studNameText">اسم الطالب</span><span id="StudentForm:studNoText">رقم الطالب</span><span id="StudentForm:studNo">441234567</span>
+    <span id="StudentForm:facName">الكلية</span><span id="StudentForm:facNameText"> الحاسب الآلي ونظم المعلومات </span>
+    <span id="StudentForm:majorNameText">التخصص</span><span id="StudentForm:majorName">علم البيانات</span>
+    <span id="StudentForm:mobile">رقم الجوال</span><span id="StudentForm:mobileText">966500000000</span></form>
+    <form id="myForm"><span class="fontText">مقر التسجيل</span><span class="fontTextMain">الرئيسي</span></form></body></html>`);
+  const ctx = grabContext(document);
+  assert.deepEqual(ctx, { college: 'الحاسب الآلي ونظم المعلومات', major: 'علم البيانات', campus: 'الرئيسي' });
+  assert.ok(!JSON.stringify(ctx).includes('441234567') && !JSON.stringify(ctx).includes('اسم الطالب'));
+  // A label that is not where it should be: that value is not trusted.
+  document.getElementById('StudentForm:majorNameText').textContent = 'رقم';
+  assert.equal(grabContext(document).major, undefined);
+
+  const DB = fakeDB();
+  const anon = '1b4e28ba-2fa1-11d2-883f-0016d3cca427';
+  await post({ ...body, count: true, anon, who: ctx }, { DB });
+  const d = DB.db.prepare('SELECT * FROM devices').get();
+  assert.deepEqual([d.college, d.major, d.campus, d.source], ['الحاسب الآلي ونظم المعلومات', 'علم البيانات', 'الرئيسي', 'page']);
+  assert.equal(DB.db.prepare('SELECT major FROM usage').get().major, 'علم البيانات');
+  // Junk in place of a major (a number, markup): told from the courses instead.
+  await post({ ...body, anon, who: { college: '<b>x</b>', major: '441234567' } }, { DB });
+  const g = DB.db.prepare('SELECT * FROM devices').get();
+  assert.deepEqual([g.college, g.major, g.source], ['الشريعة', 'الشريعة', 'guess']);
+});
+
+test('an old devices table gets the new columns', async () => {
+  const DB = fakeDB();
+  DB.db.exec("CREATE TABLE devices (anon TEXT PRIMARY KEY, college TEXT NOT NULL, major TEXT NOT NULL, first_seen TEXT NOT NULL, last_seen TEXT NOT NULL, imports INTEGER NOT NULL DEFAULT 1)");
+  await post({ ...body, anon: '1b4e28ba-2fa1-11d2-883f-0016d3cca427', who: { college: 'الشريعة', major: 'الشريعة' } }, { DB });
+  assert.equal(DB.db.prepare('SELECT source FROM devices').get().source, 'page');
+});
+
+test('everything is tied to the browser id: one devices row, one row per visit, its courses', async () => {
+  const { onRequestPost: postEvents } = await import('../functions/api/events.js');
+  const DB = fakeDB();
+  const anon = '1b4e28ba-2fa1-11d2-883f-0016d3cca427';
+  const send = (visit, type) => postEvents({ env: { DB }, request: new Request('https://x.dev/api/events', { method: 'POST', body: JSON.stringify({ anon, mode: 'real', now: Date.now(), events: [{ at: Date.now(), visit, type, page: '/' }] }) }) });
+  await send('v1', 'view'); await send('v1', 'click'); await send('v1', 'time'); await send('v2', 'view');
+  const visits = DB.db.prepare('SELECT visit, events FROM visits ORDER BY visit').all();
+  assert.deepEqual(visits.map((v) => [v.visit, JSON.parse(v.events).map((e) => e.type)]), [['v1', ['view', 'click', 'time']], ['v2', ['view']]]);
+  await post({ ...body, anon, who: { college: 'الشريعة', major: 'الشريعة', campus: 'الرئيسي' } }, { DB });
+  await post({ ...body, anon, courses: body.courses.slice(0, 3) }, { DB });
+  assert.equal(DB.db.prepare('SELECT COUNT(*) AS n FROM devices').get().n, 1, 'one row per browser');
+  assert.equal(DB.db.prepare('SELECT COUNT(*) AS n FROM device_courses').get().n, 3, 'the newest import only');
+  const s = DB.db.prepare('SELECT * FROM students').get();
+  assert.deepEqual([s.anon, s.visits, s.events, s.courses, s.imports], [anon, 2, 4, 3, 2]);
+});

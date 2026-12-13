@@ -67,7 +67,7 @@ ${grab}
 var html = grabTable(document);
 if (!html) { alert('جدول: افتح صفحة "المقررات المطروحة وفق الخطة" أولاً.\\nJadwal: open the offered courses page first.'); return; }
 var O = "__JADWAL_ORIGIN__";
-var payload = { type: 'jadwal-page', version: 2, html: html };
+var payload = { type: 'jadwal-page', version: 3, html: html, ctx: grabContext(document) };
 var w = window.open(O + '/#/import?from=bookmark', '_blank');
 if (!w) { alert('جدول: اسمح بالنوافذ المنبثقة ثم حاول مرة أخرى.\\nJadwal: allow pop-ups and try again.'); return; }
 var sent = false;

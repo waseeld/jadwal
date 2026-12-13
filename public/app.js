@@ -657,7 +657,7 @@ function acceptImport(result) {
   const t = T();
   if (!result.ok) return { error: t.errNoTable };
   if (result.empty) return { error: t.errEmpty };
-  state.imported = { courses: result.courses, counts: result.counts, warnings: result.warnings, at: Date.now() };
+  state.imported = { courses: result.courses, counts: result.counts, warnings: result.warnings, at: Date.now(), ...(result.ctx ? { ctx: result.ctx } : {}) };
   // Keep modes only for courses that still exist.
   const codes = new Set(result.courses.map((c) => c.code));
   for (const k of Object.keys(state.prefs.modes)) if (!codes.has(k)) delete state.prefs.modes[k];
@@ -669,7 +669,7 @@ function acceptImport(result) {
 // The page (the table the bookmark copied) is read here on this device. Only the course table is
 // kept, in this browser; the offered sections alone (never the student) also go to shareSections.
 let bookmarkListening = false;
-async function uploadPage(body, status) {
+async function uploadPage(body, status, ctx = null) {
   const t = T();
   const where = () => document.getElementById('import-status') || status;
   const fail = (text) => where().replaceChildren(h('div', { class: 'card bad t-shake' }, text));
@@ -680,7 +680,7 @@ async function uploadPage(body, status) {
     await new Promise((r) => setTimeout(r, 30));
     const r = readPage(new Uint8Array(await body.arrayBuffer()));
     if (!r.ok) return fail(t.impErr[r.reason] || t.errFile);
-    acceptImport({ ok: true, ...r.imported });
+    acceptImport({ ok: true, ...r.imported, ctx: cleanCtx(ctx) });
     shareSections(r.imported.courses);
     track('import', '', r.imported.courses.length);
     // Stay on the import page: it now shows what came in, with the next step (wishes) and the
@@ -690,6 +690,14 @@ async function uploadPage(body, status) {
     window.scrollTo({ top: 0, behavior: reduceMotion() ? 'auto' : 'smooth' });
   } catch (e) { fail(e.message); }
 }
+
+// College, major and campus from the bookmark (pagegrab.js grabContext): plain short words only.
+const cleanCtx = (c) => {
+  if (!c || typeof c !== 'object') return null;
+  const out = {};
+  for (const k of ['college', 'major', 'campus']) if (typeof c[k] === 'string' && c[k].trim() && c[k].length <= 80 && !/\d{3,}/.test(c[k])) out[k] = c[k].trim();
+  return Object.keys(out).length ? out : null;
+};
 
 // The offered sections (not the student: no name, no student number) go to Jadwal's list of the
 // term's sections. Sent in the background; if it fails nothing changes for the student.
@@ -701,7 +709,7 @@ function shareSections(courses) {
   const COUNTED = 'jadwal.counted';
   const count = localStorage.getItem(COUNTED) !== siteConfig.term;
   fetch('/api/sections', { method: 'POST', headers: { 'content-type': 'application/json' }, keepalive: true,
-    body: JSON.stringify({ term: siteConfig.term, count, anon: anonId(), courses: list }) })
+    body: JSON.stringify({ term: siteConfig.term, count, anon: anonId(), who: state.imported?.ctx || null, courses: list }) })
     .then((r) => { if (count && r.ok) localStorage.setItem(COUNTED, siteConfig.term); }).catch(() => {});
 }
 
@@ -732,7 +740,7 @@ async function refreshSections() {
   });
   if (!changed || state.imported.courses !== mine) return; // nothing new, or a new import came in meanwhile
   const all = courses.flatMap((c) => c.sections);
-  acceptImport({ ok: true, empty: false, courses, warnings: state.imported.warnings || [],
+  acceptImport({ ok: true, empty: false, courses, warnings: state.imported.warnings || [], ctx: state.imported.ctx,
     counts: { courses: courses.length, sections: all.length, unknownTime: all.filter((s) => s.unknownTime).length, closed: all.filter((s) => s.status === 'closed').length } });
   route();
   toast(T().sectionsRefreshed(changed));
@@ -895,7 +903,7 @@ async function listenForBookmark(status) {
     window.removeEventListener('message', onMsg);
     bookmarkListening = false;
     history.replaceState(null, '', '#/import');
-    uploadPage(new Blob([e.data.html], { type: 'text/html' }), status);
+    uploadPage(new Blob([e.data.html], { type: 'text/html' }), status, e.data.ctx);
   };
   window.addEventListener('message', onMsg);
   if (window.opener) for (const o of origins) { try { window.opener.postMessage({ type: 'jadwal-ready' }, o); } catch { /* other origin */ } }

@@ -47,8 +47,18 @@ export async function onRequestPost({ request, env }) {
   // One row per visit in this batch (nearly always one).
   const byVisit = new Map();
   for (const e of ev) byVisit.set(e.visit, [...(byVisit.get(e.visit) || []), e]);
-  const ins = env.DB.prepare(`INSERT INTO visits (anon, visit, mode, day, first_ts, last_ts, events) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)`);
-  await withTables(env.DB, () => env.DB.batch([...byVisit].map(([visit, list]) => ins.bind(clean.anon, visit, clean.mode, dayOf(list[0].ts), list[0].ts, list[list.length - 1].ts,
-    JSON.stringify(list.map(({ visit: _v, ...e }) => e))))));
+  const rows = [...byVisit].map(([visit, list]) => [clean.anon, visit, clean.mode, dayOf(list[0].ts), list[0].ts, list[list.length - 1].ts,
+    JSON.stringify(list.map(({ visit: _v, ...e }) => e))]);
+  // A later batch of the same visit is added to that visit's row, not written as a new row.
+  const UPSERT = `INSERT INTO visits (anon, visit, mode, day, first_ts, last_ts, events) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+    ON CONFLICT (anon, visit) DO UPDATE SET last_ts = MAX(last_ts, excluded.last_ts), first_ts = MIN(first_ts, excluded.first_ts),
+      events = (SELECT json_group_array(json(value)) FROM (SELECT value FROM json_each(visits.events) UNION ALL SELECT value FROM json_each(excluded.events)))`;
+  const PLAIN = 'INSERT INTO visits (anon, visit, mode, day, first_ts, last_ts, events) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)';
+  const write = (sql) => env.DB.batch(rows.map((r) => env.DB.prepare(sql).bind(...r)));
+  await withTables(env.DB, () => write(UPSERT).catch((e) => {
+    // An older table without the one-row-per-visit index: keep the batch as its own row.
+    if (/ON CONFLICT clause does not match/i.test(String(e?.message || e))) return write(PLAIN);
+    throw e;
+  }));
   return nothing;
 }

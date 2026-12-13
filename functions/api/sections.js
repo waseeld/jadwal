@@ -32,8 +32,21 @@ const SEEN = 'UPDATE sections SET last_seen = ?3, seen = seen + 1 WHERE term = ?
 const COUNT = `INSERT INTO usage (term, college, major, day, students) VALUES (?1, ?2, ?3, ?4, 1)
 ON CONFLICT (term, college, major, day) DO UPDATE SET students = students + 1`;
 
-const DEVICE = `INSERT INTO devices (anon, college, major, first_seen, last_seen) VALUES (?1, ?2, ?3, ?4, ?4)
-ON CONFLICT (anon) DO UPDATE SET college = excluded.college, major = excluded.major, last_seen = excluded.last_seen, imports = imports + 1`;
+const DEVICE = `INSERT INTO devices (anon, college, major, first_seen, last_seen, campus, source) VALUES (?1, ?2, ?3, ?4, ?4, ?5, ?6)
+ON CONFLICT (anon) DO UPDATE SET college = excluded.college, major = excluded.major, last_seen = excluded.last_seen,
+  campus = excluded.campus, source = excluded.source, imports = imports + 1`;
+
+// The college, major and campus the bookmark read from the page header (never the name or number).
+const WHO_RE = /^[\p{L}\p{M} ().،,&/-]{2,80}$/u;
+export function whoFrom(w) {
+  const out = { campus: '', source: 'page' };
+  if (!w || typeof w !== 'object') return out;
+  for (const k of ['college', 'major', 'campus']) {
+    const v = typeof w[k] === 'string' ? w[k].replace(/\s+/g, ' ').trim() : '';
+    if (WHO_RE.test(v)) out[k] = v;
+  }
+  return out;
+}
 
 const str = (v, max) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
 const minute = (v) => Number.isInteger(v) && v >= 0 && v < 24 * 60;
@@ -132,11 +145,19 @@ export async function onRequestPost({ request, env }) {
         steps.push(ins.bind(clean.term, r.code, r.type, r.number, r.name, r.hours, r.status, r.instructor, r.linkedTo, JSON.stringify(r.meetings), day));
       }
     }
-    const g = guessMajor(codes);
+    // College and major as the portal page shows them (newer bookmark); else told from the courses.
+    const page = whoFrom(body.who);
+    const g = page.college && page.major ? page : { ...guessMajor(codes), campus: page.campus || '', source: 'guess' };
     if (body.count === true) steps.push(env.DB.prepare(COUNT).bind(clean.term, g.college, g.major, day));
     // The random browser id (track.js) gets the college and major, so its pages and clicks can be
     // read by college and major.
-    if (typeof body.anon === 'string' && ANON_RE.test(body.anon)) steps.push(env.DB.prepare(DEVICE).bind(body.anon, g.college, g.major, day));
+    if (typeof body.anon === 'string' && ANON_RE.test(body.anon)) {
+      steps.push(env.DB.prepare(DEVICE).bind(body.anon, g.college, g.major, day, g.campus || '', g.source));
+      // The courses this browser imported this term (the newest import replaces the last one).
+      steps.push(env.DB.prepare('DELETE FROM device_courses WHERE anon = ?1 AND term = ?2').bind(body.anon, clean.term));
+      const names = new Map(clean.rows.map((r) => [r.code, r.name]));
+      for (const [code, name] of names) steps.push(env.DB.prepare('INSERT INTO device_courses (anon, term, code, name) VALUES (?1, ?2, ?3, ?4)').bind(body.anon, clean.term, code, name));
+    }
     await env.DB.batch(steps); // one transaction: a course is never left half replaced
   });
   return nothing;
