@@ -1222,11 +1222,10 @@ async function findSchedules() {
   route();
   try {
     const input = { courses: state.imported.courses, prefs: state.prefs };
-    const t0 = Date.now();
     state.result = await solveOnDevice(input, IS_DEMO ? 2000 : 3000).catch(() => { throw new Error(t.busyServer); });
-    track('search', '', state.result?.results?.length ?? null, Date.now() - t0);
     shownResult = 0; state.busyDirty = false; state.dataDirty = false; save();
   } catch (e) { toast(e.message); }
+  track('search', '', state.result?.results?.length ?? null, Date.now() - started);
   const left = searchingNote ? NOTE_MS - (Date.now() - started) : 0;
   if (left > 0) await new Promise((r) => setTimeout(r, left));
   searching = false; searchingNote = false;
