@@ -1,21 +1,14 @@
-// The owner's numbers page: /api/stats?key=STATS_KEY (the key is set in Cloudflare as a secret).
-// Only counts and averages, from the tables in lib/db.js. Real site only (not the demo/sample).
-// Optional: &days=7 (default 30).
+// The owner's numbers page: /api/stats, behind Cloudflare Access (the owner signs in with their
+// email; see lib/access.js). No key in the address any more. Only counts and averages, from the
+// tables in lib/db.js. Real site only (not the demo/sample). Optional: ?days=7 (default 30).
 import { withTables, dayOf } from '../../lib/db.js';
+import { accessUser } from '../../lib/access.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const secs = (ms) => (ms == null ? '—' : ms < 60000 ? `${Math.round(ms / 1000)} ث` : `${(ms / 60000).toFixed(1)} د`);
 
 const PAGES = { '/': 'الرئيسية', '/import': 'الاستيراد', '/plan': 'الرغبات', '/results': 'النتائج', '/data': 'البيانات', '/terms': 'الشروط', '/privacy': 'الخصوصية', '/refund': 'التبرعات' };
 const pageName = (p) => PAGES[p] || p;
-
-// Constant-time compare, so the key cannot be guessed letter by letter.
-function same(a, b) {
-  const x = new TextEncoder().encode(a), y = new TextEncoder().encode(b);
-  let d = x.length ^ y.length;
-  for (let i = 0; i < Math.max(x.length, y.length); i++) d |= (x[i] || 0) ^ (y[i] || 0);
-  return d === 0;
-}
 
 function table(title, note, head, rows) {
   return `<section><h2>${esc(title)}</h2>${note ? `<p class="note">${esc(note)}</p>` : ''}
@@ -78,11 +71,14 @@ export async function stats(DB, days) {
 
 export async function onRequestGet({ request, env }) {
   const url = new URL(request.url);
-  const key = url.searchParams.get('key') || '';
-  if (!env.STATS_KEY || !env.DB || !same(key, env.STATS_KEY)) return new Response('Not found', { status: 404 });
+  if (!env.DB || !(await accessUser(request, env))) return new Response('Not found', { status: 404 });
   const days = Math.min(365, Math.max(1, Number(url.searchParams.get('days')) || 30));
-  const body = await withTables(env.DB, () => stats(env.DB, days));
-  const link = (d) => `<a href="?key=${encodeURIComponent(key)}&days=${d}"${d === days ? ' class="on"' : ''}>${d} يوم</a>`;
+  let body;
+  try { body = await withTables(env.DB, () => stats(env.DB, days)); } catch (e) {
+    console.error('GET /api/stats', e); // the details go to the logs only
+    return new Response('Unavailable', { status: 500, headers: { 'cache-control': 'no-store' } });
+  }
+  const link = (d) => `<a href="?days=${d}"${d === days ? ' class="on"' : ''}>${d} يوم</a>`;
   const html = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><title>أرقام جدول</title><style>
 body{font-family:system-ui,sans-serif;margin:0;padding:24px;background:#f6f8f6;color:#1d2a22}

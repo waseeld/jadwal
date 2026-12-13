@@ -2,9 +2,11 @@
 // or closed, or every 5 minutes). Each batch is ONE row (events as JSON), to keep D1 writes low.
 // Kept per random browser id and visit; no name, student number, IP address or device details.
 import { withTables, dayOf, ANON_RE } from '../../lib/db.js';
+import { allowed, passOk } from '../../lib/guard.js';
 
-const MAX_BODY = 128 * 1024;
-const MAX_EVENTS = 400;
+const MAX_BODY = 64 * 1024;
+const MAX_EVENTS = 200; // per batch (track.js sends at most 200)
+export const MAX_VISIT_EVENTS = 500; // per visit row: later batches of a full visit are not kept
 const TYPES = new Set(['view', 'time', 'click', 'import', 'search']);
 const MODES = new Set(['real', 'demo', 'sample']);
 const ID_RE = /^[0-9a-z|-]{1,60}$/i;
@@ -42,6 +44,9 @@ export async function onRequestPost({ request, env }) {
   try { body = JSON.parse(text); } catch { return new Response(null, { status: 400 }); }
   const clean = cleanEvents(body, Date.now());
   if (!clean) return new Response(null, { status: 400 });
+  // Limits and the Turnstile pass (lib/guard.js): a refused batch is simply not kept.
+  if (!allowed('events', request, clean.anon)) return new Response(null, { status: 429 });
+  if (!(await passOk(env, clean.anon, body.pass))) return new Response(null, { status: 401 });
   if (!clean.events.length) return nothing;
   const ev = clean.events;
   // One row per visit in this batch (nearly always one).
@@ -49,10 +54,12 @@ export async function onRequestPost({ request, env }) {
   for (const e of ev) byVisit.set(e.visit, [...(byVisit.get(e.visit) || []), e]);
   const rows = [...byVisit].map(([visit, list]) => [clean.anon, visit, clean.mode, dayOf(list[0].ts), list[0].ts, list[list.length - 1].ts,
     JSON.stringify(list.map(({ visit: _v, ...e }) => e))]);
-  // A later batch of the same visit is added to that visit's row, not written as a new row.
+  // A later batch of the same visit is added to that visit's row, not written as a new row; a visit
+  // row stops growing at MAX_VISIT_EVENTS events (the batch that would pass it is not kept).
   const UPSERT = `INSERT INTO visits (anon, visit, mode, day, first_ts, last_ts, events) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
     ON CONFLICT (anon, visit) DO UPDATE SET last_ts = MAX(last_ts, excluded.last_ts), first_ts = MIN(first_ts, excluded.first_ts),
-      events = (SELECT json_group_array(json(value)) FROM (SELECT value FROM json_each(visits.events) UNION ALL SELECT value FROM json_each(excluded.events)))`;
+      events = (SELECT json_group_array(json(value)) FROM (SELECT value FROM json_each(visits.events) UNION ALL SELECT value FROM json_each(excluded.events)))
+    WHERE json_array_length(visits.events) + json_array_length(excluded.events) <= ${MAX_VISIT_EVENTS}`;
   const PLAIN = 'INSERT INTO visits (anon, visit, mode, day, first_ts, last_ts, events) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)';
   const write = (sql) => env.DB.batch(rows.map((r) => env.DB.prepare(sql).bind(...r)));
   await withTables(env.DB, () => write(UPSERT).catch((e) => {
