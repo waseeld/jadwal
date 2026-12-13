@@ -238,7 +238,3 @@ details.tv > .tbl-wrap, details.tv > .empty { margin-top: 6px; }
   .donut-wrap { inline-size: 130px; block-size: 130px; }
 }
 .sw-act { background: var(--green); }
-.bkey { display: inline-flex; flex-wrap: wrap; gap: 4px 10px; margin-inline: 4px; }
-.bk { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
-.bk-sw { inline-size: 16px; block-size: 12px; border-radius: 3px; background: rgba(46, 106, 78, var(--a)); }
-.bk-sw.brass { background: rgba(140, 104, 32, var(--a)); }
