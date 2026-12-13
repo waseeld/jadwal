@@ -5,6 +5,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { cleanSections, onRequestPost, onRequestGet } from '../functions/api/sections.js';
+import { guessMajor } from '../lib/guess-major.js';
+import { MAJORS } from '../lib/majors.js';
 
 const sample = JSON.parse(readFileSync(new URL('../demo/sample.json', import.meta.url), 'utf8'));
 const body = { term: '1448-2', courses: sample.courses };
@@ -106,7 +108,81 @@ test('no database: does nothing; other sites and junk are refused', async () => 
 test('the check page says if the database is linked, with a count only', async () => {
   assert.deepEqual(await (await onRequestGet({ env: {} })).json(), { db: false, note: 'No D1 binding named DB on this deployment' });
   const DB = fakeDB();
-  assert.deepEqual(await (await onRequestGet({ env: { DB } })).json(), { db: true, table: 'sections', sections: 0 });
+  assert.deepEqual(await (await onRequestGet({ env: { DB } })).json(), { db: true, table: 'sections', sections: 0, students: 0 });
   await post(body, { DB });
   assert.equal((await (await onRequestGet({ env: { DB } })).json()).sections, DB.rows().length);
+});
+
+test('usage: counted only when the browser asks, by college and major, never a student row', async () => {
+  const DB = fakeDB();
+  await post(body, { DB });
+  await post({ ...body, count: true }, { DB });
+  await post({ ...body, count: true }, { DB });
+  const rows = DB.db.prepare('SELECT * FROM usage').all();
+  assert.equal(rows.length, 1);
+  assert.deepEqual(Object.keys(rows[0]).sort(), ['college', 'day', 'major', 'students', 'term']);
+  assert.equal(rows[0].college, 'الشريعة');
+  assert.equal(rows[0].major, 'الشريعة');
+  assert.equal(rows[0].students, 2);
+  assert.equal((await (await onRequestGet({ env: { DB } })).json()).students, 2);
+});
+
+test('the major is told from the courses, and left unknown when it cannot be', () => {
+  assert.deepEqual(guessMajor(sample.courses.map((c) => c.code)), { college: 'الشريعة', major: 'الشريعة' });
+  for (const m of MAJORS) {
+    const g = guessMajor(m.codes.slice(0, 10));
+    assert.ok(g.major === m.major || g.major === 'غير معروف', m.major);
+    assert.ok(g.college === m.college || g.college === 'غير معروف', m.college);
+  }
+  assert.deepEqual(guessMajor(['xyz 1', 'abc 2']), { college: 'غير معروف', major: 'غير معروف' });
+  assert.deepEqual(guessMajor([]), { college: 'غير معروف', major: 'غير معروف' });
+});
+
+test('events: only checked fields, times moved onto the server clock, junk dropped', async () => {
+  const { cleanEvents } = await import('../functions/api/events.js');
+  const now = 1_800_000_000_000;
+  const c = cleanEvents({ anon: '1b4e28ba-2fa1-11d2-883f-0016d3cca427', mode: 'real', now: now - 5000, name: 'x', events: [
+    { at: now - 6000, visit: 'abc-1|123', type: 'click', page: '/plan', target: '  حفظ   صورة ', studentId: '4401' },
+    { at: now - 6000, visit: 'abc-1', type: 'hack', page: '/plan' },
+    { at: now - 6000, visit: 'abc-1', type: 'view', page: 'javascript:x' },
+  ] }, now);
+  assert.equal(c.events.length, 1);
+  assert.deepEqual(c.events[0], { visit: 'abc-1', ts: now - 1000, type: 'click', page: '/plan', target: 'حفظ صورة', n: null, ms: null });
+  assert.equal(cleanEvents({ anon: 'Robert<script>', mode: 'real', now, events: [] }, now), null);
+  assert.equal(cleanEvents({ anon: '1b4e28ba-2fa1', mode: 'live', now, events: [] }, now), null);
+});
+
+test('stats page: needs the key; shows users by college and major, pages, clicks and time', async () => {
+  const { onRequestPost: postEvents } = await import('../functions/api/events.js');
+  const { onRequestGet: statsPage } = await import('../functions/api/stats.js');
+  const DB = fakeDB();
+  const anon = '1b4e28ba-2fa1-11d2-883f-0016d3cca427';
+  await post({ ...body, count: true, anon }, { DB });
+  const now = Date.now();
+  const ev = (type, page, extra = {}) => ({ at: now - 1000, visit: 'v1', type, page, target: '', ...extra });
+  const res = await postEvents({ env: { DB }, request: new Request('https://x.dev/api/events', { method: 'POST', body: JSON.stringify({ anon, mode: 'real', now, events: [
+    ev('view', '/'), ev('time', '/', { ms: 12000 }), ev('view', '/plan'), ev('click', '/plan', { target: 'اعرض أفضل الجداول' }), ev('search', '/plan', { n: 20, ms: 900 })] }) }) });
+  assert.equal(res.status, 204);
+  const stored = DB.db.prepare('SELECT * FROM visits').all();
+  assert.equal(stored.length, 1, 'a whole batch is one row');
+  assert.equal(stored[0].anon, anon, 'tied to the same browser id');
+  assert.equal(JSON.parse(stored[0].events).length, 5);
+  assert.equal((await statsPage({ env: { DB, STATS_KEY: 'k1' }, request: new Request('https://x.dev/api/stats?key=nope') })).status, 404);
+  assert.equal((await statsPage({ env: { DB }, request: new Request('https://x.dev/api/stats?key=') })).status, 404);
+  const html = await (await statsPage({ env: { DB, STATS_KEY: 'k1' }, request: new Request('https://x.dev/api/stats?key=k1') })).text();
+  for (const s of ['الشريعة', 'اعرض أفضل الجداول', 'الرغبات', '12 ث']) assert.ok(html.includes(s), s);
+  assert.ok(!html.includes(anon), 'no browser id on the page');
+});
+
+test('stats tables dropped by hand come back on the next request', async () => {
+  const { onRequestPost: postEvents } = await import('../functions/api/events.js');
+  const DB = fakeDB();
+  const anon = '1b4e28ba-2fa1-11d2-883f-0016d3cca427';
+  const send = () => postEvents({ env: { DB }, request: new Request('https://x.dev/api/events', { method: 'POST', body: JSON.stringify({ anon, mode: 'real', now: Date.now(), events: [{ at: Date.now(), visit: 'v1', type: 'view', page: '/' }] }) }) });
+  assert.equal((await send()).status, 204);
+  DB.db.exec('DROP TABLE visits; DROP TABLE devices; DROP TABLE usage');
+  assert.equal((await send()).status, 204);
+  assert.equal(DB.db.prepare('SELECT COUNT(*) AS n FROM visits').get().n, 1);
+  assert.equal((await post({ ...body, count: true, anon }, { DB })).status, 204);
+  assert.equal(DB.db.prepare('SELECT COUNT(*) AS n FROM devices').get().n, 1);
 });

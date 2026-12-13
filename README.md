@@ -92,3 +92,29 @@ It needs a Cloudflare D1 database bound to the Pages project:
 
 Without the binding the function does nothing. To read the list: D1 → `jadwal-sections` → Console,
 for example `SELECT code, name, type, number, instructor, meetings FROM sections WHERE term = '1448-2' ORDER BY code, number;`.
+
+## Usage numbers (how many students, by college and major)
+
+The same request counts the student once per term (the browser keeps `jadwal.counted` = the term,
+so a second import on that browser is not counted again). The college and major are told from the
+imported course codes (`lib/guess-major.js`, using `lib/majors.js`, made from `demo/data` by
+`node tools/make-majors.mjs`); when it cannot tell, it writes «غير معروف». Only counts are kept, in
+the `usage` table: term, college, major, day, students. Nothing about any one student.
+
+`/api/sections` shows the totals (sections and students). For the numbers by college and major, in
+the D1 console:
+
+```
+SELECT college, major, SUM(students) AS students FROM usage WHERE term = '1448-2' GROUP BY college, major ORDER BY students DESC;
+```
+
+## How the site is used (pages, clicks, time)
+
+`public/track.js` keeps, and sends as one batch to `/api/events` when the page is hidden or closed
+or every 5 minutes (one D1 row per batch, in the `visits` table, events as JSON): each page opened, the time it stayed on
+screen, clicks (the button's own words or the link), imports and searches. Each browser gets a random
+id (`jadwal.anon` in localStorage) and each visit its own id; no name, student number or IP address.
+The import ties that random id to the college and major (`devices` table).
+
+The owner's page: `/api/stats?key=…` with the key set in Cloudflare (Settings → Variables and
+Secrets → `STATS_KEY`, type Secret). Without the key the page answers 404.

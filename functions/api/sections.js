@@ -1,7 +1,8 @@
 // Collects the offered sections (الشعب) that students import, so Jadwal builds up a list of every
 // section of the term. Only the course table comes here: course code and name, section number,
 // type, hours, status, instructor, days, times and rooms. Never the student: no name, no student
-// number, no IP address, no device, no exact time.
+// number, no IP address. The sections table keeps no browser id and no exact time; the browser's
+// random id (track.js) only gets the college and major told from the courses (devices table).
 //
 // Kept per course (term + course code), newest import wins (Ismail, 2026-12-13):
 // - the same sections as stored: nothing changes but the last-seen day and the count;
@@ -10,32 +11,29 @@
 //
 // Needs a D1 database bound as DB on the Pages project. Without it the request does nothing.
 
+import { guessMajor } from '../../lib/guess-major.js';
+import { withTables, dayOf, ANON_RE } from '../../lib/db.js';
+
 const MAX_BODY = 256 * 1024;
 const MAX_COURSES = 80;
 const MAX_SECTIONS = 120;
 const MAX_MEETINGS = 12;
 
-const SCHEMA = `CREATE TABLE IF NOT EXISTS sections (
-  term TEXT NOT NULL,
-  code TEXT NOT NULL,
-  type TEXT NOT NULL,
-  number TEXT NOT NULL,
-  name TEXT NOT NULL,
-  hours INTEGER,
-  status TEXT NOT NULL,
-  instructor TEXT NOT NULL,
-  linked_to TEXT,
-  meetings TEXT NOT NULL,
-  first_seen TEXT NOT NULL,
-  last_seen TEXT NOT NULL,
-  seen INTEGER NOT NULL DEFAULT 1,
-  PRIMARY KEY (term, code, type, number)
-)`;
+
 
 const INSERT = `INSERT INTO sections (term, code, type, number, name, hours, status, instructor, linked_to, meetings, first_seen, last_seen)
 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?11)`;
 const DELETE = 'DELETE FROM sections WHERE term = ?1 AND code = ?2';
 const SEEN = 'UPDATE sections SET last_seen = ?3, seen = seen + 1 WHERE term = ?1 AND code = ?2';
+
+// How many students used Jadwal, per term, college, major and day. Counts only: no row is ever
+// about one student. The browser asks to be counted once per term (count: true).
+
+const COUNT = `INSERT INTO usage (term, college, major, day, students) VALUES (?1, ?2, ?3, ?4, 1)
+ON CONFLICT (term, college, major, day) DO UPDATE SET students = students + 1`;
+
+const DEVICE = `INSERT INTO devices (anon, college, major, first_seen, last_seen) VALUES (?1, ?2, ?3, ?4, ?4)
+ON CONFLICT (anon) DO UPDATE SET college = excluded.college, major = excluded.major, last_seen = excluded.last_seen, imports = imports + 1`;
 
 const str = (v, max) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
 const minute = (v) => Number.isInteger(v) && v >= 0 && v < 24 * 60;
@@ -91,12 +89,6 @@ export function changedCourses(stored, incoming) {
   return out;
 }
 
-const ready = new WeakMap(); // the table is made once per worker and database
-
-const makeTable = (DB) => {
-  if (!ready.has(DB)) ready.set(DB, DB.prepare(SCHEMA).run().catch((e) => { ready.delete(DB); throw e; }));
-  return ready.get(DB);
-};
 
 // A quick check from the browser: /api/sections says if the database is linked and how many
 // sections it holds (a count only, never the sections). Makes the table if it is not there yet.
@@ -104,9 +96,9 @@ export async function onRequestGet({ env }) {
   const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
   if (!env.DB) return json({ db: false, note: 'No D1 binding named DB on this deployment' });
   try {
-    await makeTable(env.DB);
-    const r = await env.DB.prepare('SELECT COUNT(*) AS n FROM sections').first();
-    return json({ db: true, table: 'sections', sections: r?.n ?? 0 });
+    const [r, u] = await withTables(env.DB, () => Promise.all([env.DB.prepare('SELECT COUNT(*) AS n FROM sections').first(),
+      env.DB.prepare('SELECT COALESCE(SUM(students), 0) AS n FROM usage').first()]));
+    return json({ db: true, table: 'sections', sections: r?.n ?? 0, students: u?.n ?? 0 });
   } catch (e) {
     return json({ db: true, error: String(e?.message || e) }, 500);
   }
@@ -124,22 +116,28 @@ export async function onRequestPost({ request, env }) {
   try { body = JSON.parse(text); } catch { return new Response(null, { status: 400 }); }
   const clean = cleanSections(body);
   if (!clean) return new Response(null, { status: 400 });
-  await makeTable(env.DB);
-  const codes = [...new Set(clean.rows.map((r) => r.code))];
-  const marks = codes.map((_, i) => `?${i + 2}`).join(', ');
-  const { results: stored = [] } = await env.DB.prepare(`SELECT * FROM sections WHERE term = ?1 AND code IN (${marks})`)
-    .bind(clean.term, ...codes).all();
-  const changed = changedCourses(stored, clean.rows);
-  const day = new Date().toISOString().slice(0, 10);
-  const del = env.DB.prepare(DELETE), ins = env.DB.prepare(INSERT), seen = env.DB.prepare(SEEN);
-  const steps = [];
-  for (const code of codes) {
-    if (!changed[code]) { steps.push(seen.bind(clean.term, code, day)); continue; }
-    steps.push(del.bind(clean.term, code));
-    for (const r of clean.rows.filter((x) => x.code === code)) {
-      steps.push(ins.bind(clean.term, r.code, r.type, r.number, r.name, r.hours, r.status, r.instructor, r.linkedTo, JSON.stringify(r.meetings), day));
+  await withTables(env.DB, async () => {
+    const codes = [...new Set(clean.rows.map((r) => r.code))];
+    const marks = codes.map((_, i) => `?${i + 2}`).join(', ');
+    const { results: stored = [] } = await env.DB.prepare(`SELECT * FROM sections WHERE term = ?1 AND code IN (${marks})`)
+      .bind(clean.term, ...codes).all();
+    const changed = changedCourses(stored, clean.rows);
+    const day = dayOf(Date.now());
+    const del = env.DB.prepare(DELETE), ins = env.DB.prepare(INSERT), seen = env.DB.prepare(SEEN);
+    const steps = [];
+    for (const code of codes) {
+      if (!changed[code]) { steps.push(seen.bind(clean.term, code, day)); continue; }
+      steps.push(del.bind(clean.term, code));
+      for (const r of clean.rows.filter((x) => x.code === code)) {
+        steps.push(ins.bind(clean.term, r.code, r.type, r.number, r.name, r.hours, r.status, r.instructor, r.linkedTo, JSON.stringify(r.meetings), day));
+      }
     }
-  }
-  await env.DB.batch(steps); // one transaction: a course is never left half replaced
+    const g = guessMajor(codes);
+    if (body.count === true) steps.push(env.DB.prepare(COUNT).bind(clean.term, g.college, g.major, day));
+    // The random browser id (track.js) gets the college and major, so its pages and clicks can be
+    // read by college and major.
+    if (typeof body.anon === 'string' && ANON_RE.test(body.anon)) steps.push(env.DB.prepare(DEVICE).bind(body.anon, g.college, g.major, day));
+    await env.DB.batch(steps); // one transaction: a course is never left half replaced
+  });
   return nothing;
 }
