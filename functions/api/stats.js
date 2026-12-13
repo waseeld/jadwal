@@ -26,7 +26,9 @@ function table(title, note, head, rows) {
 export async function stats(DB, days) {
   const since = dayOf(Date.now() - (days - 1) * 864e5);
   // The batches (one row each) opened back into one line per event.
-  const EV = `WITH events AS (SELECT v.anon, v.visit, v.mode, v.day,
+  // `person`: the student key when the browser has one (the same student on several devices counts
+  // once), else the browser id.
+  const EV = `WITH events AS (SELECT v.anon, COALESCE((SELECT NULLIF(d.student, '') FROM devices d WHERE d.anon = v.anon), v.anon) AS person, v.visit, v.mode, v.day,
       json_extract(j.value, '$.ts') AS ts, json_extract(j.value, '$.type') AS type, json_extract(j.value, '$.page') AS page,
       json_extract(j.value, '$.target') AS target, json_extract(j.value, '$.n') AS n, json_extract(j.value, '$.ms') AS ms
     FROM visits v, json_each(v.events) j WHERE v.day >= ?1) `;
@@ -34,23 +36,23 @@ export async function stats(DB, days) {
   const one = (sql, ...a) => DB.prepare(EV + sql).bind(...a).first();
   const R = "mode = 'real' AND day >= ?1";
 
-  const totals = await one(`SELECT COUNT(DISTINCT anon) AS users, COUNT(DISTINCT visit) AS visits, COUNT(*) AS events FROM events WHERE ${R}`, since);
-  const imported = await one(`SELECT COUNT(DISTINCT anon) AS n FROM events WHERE ${R} AND type = 'import'`, since);
-  const searched = await one(`SELECT COUNT(DISTINCT anon) AS n FROM events WHERE ${R} AND type = 'search'`, since);
+  const totals = await one(`SELECT COUNT(DISTINCT person) AS users, COUNT(DISTINCT visit) AS visits, COUNT(*) AS events FROM events WHERE ${R}`, since);
+  const imported = await one(`SELECT COUNT(DISTINCT person) AS n FROM events WHERE ${R} AND type = 'import'`, since);
+  const searched = await one(`SELECT COUNT(DISTINCT person) AS n FROM events WHERE ${R} AND type = 'search'`, since);
   const visitLen = await one(`SELECT AVG(len) AS avg FROM (SELECT MAX(ts) - MIN(ts) AS len FROM events WHERE ${R} GROUP BY visit HAVING COUNT(*) > 1)`, since);
 
-  const majors = await q(`SELECT d.college, d.major, COUNT(DISTINCT d.anon) AS users, SUM(d.imports) AS imports,
+  const majors = await q(`SELECT d.college, d.major, COUNT(DISTINCT COALESCE(NULLIF(d.student, ''), d.anon)) AS users, COUNT(*) AS devices, SUM(d.imports) AS imports,
       (SELECT COUNT(DISTINCT e.visit) FROM events e JOIN devices d2 ON d2.anon = e.anon WHERE d2.college = d.college AND d2.major = d.major AND e.mode = 'real' AND e.day >= ?1) AS visits
     FROM devices d GROUP BY d.college, d.major ORDER BY users DESC`, since);
-  const perDay = await q(`SELECT day, COUNT(DISTINCT anon) AS users, COUNT(DISTINCT visit) AS visits,
+  const perDay = await q(`SELECT day, COUNT(DISTINCT person) AS users, COUNT(DISTINCT visit) AS visits,
       SUM(type = 'import') AS imports, SUM(type = 'search') AS searches
     FROM events WHERE ${R} GROUP BY day ORDER BY day DESC`, since);
-  const pages = await q(`SELECT page, SUM(type = 'view') AS views, COUNT(DISTINCT CASE WHEN type = 'view' THEN anon END) AS users,
+  const pages = await q(`SELECT page, SUM(type = 'view') AS views, COUNT(DISTINCT CASE WHEN type = 'view' THEN person END) AS users,
       SUM(CASE WHEN type = 'time' THEN ms END) * 1.0 / NULLIF(COUNT(DISTINCT CASE WHEN type = 'time' THEN visit END), 0) AS avg_ms
     FROM events WHERE ${R} GROUP BY page ORDER BY views DESC`, since);
-  const clicks = await q(`SELECT page, target, COUNT(*) AS clicks, COUNT(DISTINCT anon) AS users
+  const clicks = await q(`SELECT page, target, COUNT(*) AS clicks, COUNT(DISTINCT person) AS users
     FROM events WHERE ${R} AND type = 'click' GROUP BY page, target ORDER BY clicks DESC LIMIT 60`, since);
-  const uses = await q(`SELECT visits, COUNT(*) AS users FROM (SELECT anon, MIN(COUNT(DISTINCT visit), 10) AS visits FROM events WHERE ${R} GROUP BY anon) GROUP BY visits ORDER BY visits`, since);
+  const uses = await q(`SELECT visits, COUNT(*) AS users FROM (SELECT person, MIN(COUNT(DISTINCT visit), 10) AS visits FROM events WHERE ${R} GROUP BY person) GROUP BY visits ORDER BY visits`, since);
   const search = await one(`SELECT AVG(ms) AS avg, AVG(n) AS found FROM events WHERE ${R} AND type = 'search'`, since);
 
   const pct = (n) => (totals.users ? ` (${Math.round((100 * n) / totals.users)}%)` : '');
@@ -63,8 +65,8 @@ export async function stats(DB, days) {
       <div><b>${secs(visitLen?.avg)}</b>متوسط مدة الزيارة</div>
       <div><b>${secs(search?.avg)}</b>متوسط وقت البحث</div>
     </div>`,
-    table('حسب الكلية والتخصص', 'من استورد: التخصص يُعرف من مقرراته. «زيارات» في الفترة المختارة.', ['الكلية', 'التخصص', 'مستخدمون', 'مرات الاستيراد', 'زيارات'],
-      majors.map((r) => [r.college, r.major, r.users, r.imports, r.visits])),
+    table('حسب الكلية والتخصص', 'من استورد. «طلاب»: الطالب الواحد على أكثر من جهاز يُحسب مرة. «زيارات» في الفترة المختارة.', ['الكلية', 'التخصص', 'طلاب', 'أجهزة', 'مرات الاستيراد', 'زيارات'],
+      majors.map((r) => [r.college, r.major, r.users, r.devices, r.imports, r.visits])),
     table('كل يوم', 'بتوقيت مكة.', ['اليوم', 'مستخدمون', 'زيارات', 'استيراد', 'بحث'], perDay.map((r) => [r.day, r.users, r.visits, r.imports, r.searches])),
     table('الصفحات', 'الوقت: متوسط ما تبقى الصفحة على الشاشة في الزيارة.', ['الصفحة', 'مرات الفتح', 'مستخدمون', 'متوسط الوقت'],
       pages.map((r) => [pageName(r.page), r.views, r.users, secs(r.avg_ms)])),

@@ -29,3 +29,17 @@ export function grabContext(doc) {
   for (const k of Object.keys(ctx)) if (!ctx[k] || ctx[k].length > 80 || /\d{3,}/.test(ctx[k])) delete ctx[k];
   return ctx;
 }
+
+// A key for the student, so the same student on several devices counts once. The student number
+// is read here, turned into a one-way hash on this device, and only the hash leaves the page; the
+// number itself is never sent or kept. The server hashes it again with a secret only it holds,
+// so the stored key cannot be turned back into a number. The label is checked first.
+export function grabStudentKey(doc) {
+  const t = (id) => { const el = doc.getElementById(id); return el ? String(el.textContent || '').replace(/\s+/g, ' ').trim() : ''; };
+  if (t('StudentForm:studNoText') !== 'رقم الطالب') return Promise.resolve(null);
+  const no = t('StudentForm:studNo').replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+  if (!/^\d{6,12}$/.test(no) || !(typeof crypto !== 'undefined' && crypto.subtle)) return Promise.resolve(null);
+  return crypto.subtle.digest('SHA-256', new TextEncoder().encode('jadwal-student-v1:' + no))
+    .then((b) => Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, '0')).join(''))
+    .catch(() => null);
+}

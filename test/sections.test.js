@@ -255,3 +255,40 @@ test('everything is tied to the browser id: one devices row, one row per visit, 
   const s = DB.db.prepare('SELECT * FROM students').get();
   assert.deepEqual([s.anon, s.visits, s.events, s.courses, s.imports], [anon, 2, 4, 3, 2]);
 });
+
+test('student key: the number never leaves the page; the same student on two devices counts once', async () => {
+  const { parseHTML } = await import('linkedom');
+  const { grabStudentKey } = await import('../public/import/pagegrab.js');
+  const { studentKey } = await import('../functions/api/sections.js');
+  const { onRequestGet: statsPage } = await import('../functions/api/stats.js');
+  const { onRequestPost: postEvents } = await import('../functions/api/events.js');
+  const page = (no, label = 'رقم الطالب') => parseHTML(`<form id="StudentForm"><span id="StudentForm:studNoText">${label}</span><span id="StudentForm:studNo">${no}</span></form>`).document;
+  const sk = await grabStudentKey(page('441234567'));
+  assert.match(sk, /^[0-9a-f]{64}$/);
+  assert.ok(!sk.includes('441234567'));
+  assert.equal(await grabStudentKey(page('٤٤١٢٣٤٥٦٧')), sk, 'Arabic digits give the same key');
+  assert.equal(await grabStudentKey(page('441234567', 'الجوال')), null, 'wrong label: nothing');
+  assert.equal(await studentKey(sk, ''), '', 'no secret: no key kept');
+  const k1 = await studentKey(sk, 's1');
+  assert.match(k1, /^[0-9a-f]{32}$/);
+  assert.notEqual(k1, await studentKey(sk, 's2'), 'depends on the secret');
+
+  const DB = fakeDB();
+  const env = { DB, STUDENT_SECRET: 's1', STATS_KEY: 'k' };
+  const phone = '1b4e28ba-2fa1-11d2-883f-0016d3cca427', laptop = '2c5f39cb-3fa1-11d2-883f-0016d3cca428', other = '3d6f39cb-3fa1-11d2-883f-0016d3cca429';
+  const imp = (anon, extra = {}) => onRequestPost({ env, request: new Request('https://x.dev/api/sections', { method: 'POST', body: JSON.stringify({ ...body, anon, who: { college: 'الشريعة', major: 'الشريعة' }, ...extra }) }) });
+  await imp(phone, { sk }); await imp(laptop, { sk }); await imp(other);
+  await imp(phone); // an old bookmark later on the same phone keeps its key
+  const rows = DB.db.prepare('SELECT anon, student FROM devices ORDER BY anon').all();
+  assert.equal(rows.find((r) => r.anon === phone).student, k1);
+  assert.equal(rows.find((r) => r.anon === laptop).student, k1);
+  assert.equal(rows.find((r) => r.anon === other).student, '');
+  assert.ok(!JSON.stringify(DB.db.prepare('SELECT * FROM devices').all()).includes(sk), 'the browser hash is not stored');
+  assert.equal(DB.db.prepare('SELECT COUNT(DISTINCT person) AS n FROM students').get().n, 2);
+  for (const anon of [phone, laptop, other]) {
+    await postEvents({ env, request: new Request('https://x.dev/api/events', { method: 'POST', body: JSON.stringify({ anon, mode: 'real', now: Date.now(), events: [{ at: Date.now(), visit: 'v-' + anon.slice(0, 4), type: 'view', page: '/' }] }) }) });
+  }
+  const html = await (await statsPage({ env, request: new Request('https://x.dev/api/stats?key=k') })).text();
+  assert.match(html, /<b>2<\/b>مستخدم/);
+  assert.match(html, /<b>3<\/b>زيارة/);
+});
