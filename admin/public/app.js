@@ -203,20 +203,32 @@ const ticks = (top) => [0, top / 4, top / 2, (3 * top) / 4, top].filter((v) => N
 const roundTop = (x, y, w, hgt) => { const r = Math.min(4, w / 2, hgt); return `M${x},${y + hgt}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + hgt}Z`; };
 
 // Week day x hour (Riyadh): visits active in that hour. One green, light to dark.
-// Heat colours by rank, not by size: the non-zero cells are cut into (up to) five equal groups, from
-// the fewest to the most, so one very busy hour does not fade every other cell. Equal values always
-// share a step. Returns the opacity of a value and the key (each step: from, to).
+// Heat colours by rank, not by size, always in five shades: the non-zero cells are cut into five
+// groups of about equal size, from the fewest to the most, so one very busy hour does not fade every
+// other cell. Equal values always share a shade. When many cells share a few small values (1, 1, 1,
+// 2 ...) the cut is made over the different values instead, so the five shades are still used.
+// With fewer than five different values, each value gets its own shade, spread from light to dark.
+const SHADES = [0.16, 0.36, 0.56, 0.78, 1];
 export function bands(values) {
   const v = values.filter((x) => x > 0).sort((a, b) => a - b);
   if (!v.length) return { alpha: () => 0, key: [] };
-  const cuts = [...new Set([1, 2, 3, 4].map((k) => v[Math.floor((k * v.length) / 5) - 1]).filter((c) => c != null && c < v.at(-1)))];
-  const step = (x) => cuts.filter((c) => x > c).length;
-  const steps = cuts.length + 1;
-  const alpha = (x) => (x > 0 ? (steps === 1 ? 1 : 0.18 + (0.82 * step(x)) / (steps - 1)) : 0);
-  const key = Array.from({ length: steps }, (_, i) => {
-    const inStep = v.filter((x) => step(x) === i);
-    return { from: inStep[0], to: inStep.at(-1), a: alpha(inStep[0]) };
-  });
+  const distinct = [...new Set(v)];
+  let groups; // arrays of distinct values, lightest first
+  if (distinct.length <= 5) groups = distinct.map((x) => [x]);
+  else {
+    // By cell count: each distinct value goes to the fifth its middle cell falls in.
+    const at = new Map();
+    v.forEach((x, i) => { if (!at.has(x)) at.set(x, [i, i]); at.get(x)[1] = i; });
+    groups = Array.from({ length: 5 }, () => []);
+    for (const x of distinct) { const [i, j] = at.get(x); groups[Math.min(4, Math.floor((5 * (i + j) / 2) / v.length))].push(x); }
+    // Ties can leave a fifth empty: then cut the different values themselves into five.
+    if (groups.some((g) => !g.length)) groups = Array.from({ length: 5 }, (_, k) => distinct.slice(Math.floor((k * distinct.length) / 5), Math.floor(((k + 1) * distinct.length) / 5)));
+  }
+  const shadeOf = (k) => SHADES[groups.length === 1 ? 4 : Math.round((k * 4) / (groups.length - 1))];
+  const step = new Map();
+  groups.forEach((g, k) => g.forEach((x) => step.set(x, k)));
+  const alpha = (x) => (x > 0 ? shadeOf(step.get(x) ?? groups.length - 1) : 0);
+  const key = groups.map((g, k) => ({ from: g[0], to: g.at(-1), a: shadeOf(k) }));
   return { alpha, key };
 }
 // The key under a heat map: one swatch per step with its range.
