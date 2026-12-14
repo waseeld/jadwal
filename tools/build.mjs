@@ -15,7 +15,7 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const SRC = join(ROOT, 'public');
 
 // The six style parts, sent as one file, in this order.
-export const CSS_PARTS = ['app.css', 'app-wide.css', 'app-landing.css', 'app-landing2.css', 'app-landing3.css', 'app-pay.css'];
+export const CSS_PARTS = ['app.css', 'app-wide.css', 'app-landing.css', 'app-landing2.css', 'app-landing3.css', 'app-pay.css', 'app-feedback.css'];
 // Source files the page never loads: the drawn bookmark guides are only used to record the guide
 // videos (tools/record-guide.mjs, with a --dev build).
 const GUIDE_ONLY = ['guide-bookmark.js', 'guide.js'];

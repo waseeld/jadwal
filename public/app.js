@@ -10,6 +10,7 @@ import { logo, drawLogo } from './logo.js';
 import { GUIDE_STEPS, GUIDE_SPEED } from './guide-steps.js';
 import { startTracking, track, anonId } from './track.js';
 import { setPassKey, getPass } from './pass.js';
+import { startFeedback, openFeedback } from './feedback.js';
 import { IS_DEMO, DEMO_STR, loadIndex, loadMajor, toImport, IS_SAMPLE, SAMPLE_PATH, REAL_IMPORT, loadSample } from './demo-mode.js';
 
 // The demo site (example data) uses its own words for a few lines.
@@ -486,7 +487,7 @@ function footer() {
   const t = T();
   // The demo has no terms: it takes no data. The «Support» link is always here
   // (when the settings have donation accounts), even after "don't show again".
-  return h('p', { class: 'foot' }, ...(IS_DEMO ? [] : [donateLink(), h('a', { href: '#/terms' }, t.terms), h('a', { href: '#/privacy' }, t.privacy), h('a', { href: '#/refund' }, t.refund)]),
+  return h('p', { class: 'foot' }, ...(IS_DEMO ? [] : [donateLink(), h('button', { class: 'link foot-fb', onclick: () => openFeedback({ mode: IS_SAMPLE ? 'sample' : 'real' }) }, t.feedbackLink), h('a', { href: '#/terms' }, t.terms), h('a', { href: '#/privacy' }, t.privacy), h('a', { href: '#/refund' }, t.refund)]),
     h('button', { class: 'link foot-del', onclick: () => { if (confirm(t.deleteConfirm)) { try { localStorage.removeItem(KEY); } catch { /* blocked */ } location.hash = '#/'; location.reload(); } } }, t.deleteData));
 }
 
@@ -2668,6 +2669,8 @@ if (IS_SAMPLE && !state.imported) startSample();
 else route();
 // How the site is used (no personal data): see track.js.
 startTracking(IS_DEMO ? 'demo' : IS_SAMPLE ? 'sample' : 'real');
+// The «ملاحظة» button on every page, and the owner's replies (see feedback.js). Not on the demo site.
+if (!IS_DEMO) startFeedback({ mode: IS_SAMPLE ? 'sample' : 'real' });
 refreshSections();
 // Donation accounts and the WhatsApp links come from /config.json: draw the app pages again
 // once they arrive (the landing page fills its own parts).

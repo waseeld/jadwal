@@ -1,6 +1,7 @@
 // Arabic first, English second.
 export const STR = {
   ar: {
+    feedbackLink: 'ملاحظة أو مساعدة',
     brand: 'جدول',
     langSwitch: 'English',
     offShort: 'عطلة', lunchShort: 'غداء', ofN: (i, n) => `الجدول ${i} من ${n}`, prev: 'السابق', next: 'التالي',
@@ -327,6 +328,7 @@ export const STR = {
 
   en: {
     brand: 'Jadwal',
+    feedbackLink: 'Feedback or help',
     langSwitch: 'العربية',
     offShort: 'Off', lunchShort: 'Lunch', ofN: (i, n) => `Schedule ${i} of ${n}`, prev: 'Previous', next: 'Next',
     termName: (y, n) => `Term ${n}, ${y}`, termStarts: (d) => `Starts ${d}`,
