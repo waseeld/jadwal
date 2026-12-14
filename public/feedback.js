@@ -1,4 +1,4 @@
-// The «ملاحظة» button on every page: a short form (which part of the site, why, and a few words if
+// The «ملاحظة» button (beside «ادعم» on every page, see app.js) opens a short form (which part of the site, why, and a few words if
 // the student wants), a check mark and a thank-you when it is sent, and the owner's reply shown to
 // this browser on a later visit. The server checks everything again (functions/api/feedback.js).
 // Everything typed is shown back with textContent only, never as HTML.
@@ -235,16 +235,4 @@ export async function checkReplies() {
     showReplies(list);
   };
   setTimeout(() => tryShow(30), 1500);
-}
-
-// ---------- the button ----------
-export function startFeedback({ mode = 'real' } = {}) {
-  const label = el('span', { class: 'fb-fab-txt' });
-  const fab = el('button', { class: 'fb-fab', type: 'button', 'data-track': 'feedback:button', onclick: () => openFeedback({ mode }) }, bubble(), label);
-  const words = () => { const w = W(); label.textContent = w.fab; fab.setAttribute('aria-label', w.fabLabel); fab.title = w.fabLabel; };
-  words();
-  new MutationObserver(words).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
-  document.body.append(fab);
-  checkReplies();
-  return fab;
 }

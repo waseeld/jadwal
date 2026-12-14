@@ -12,6 +12,10 @@ const DOT = [6, 18];
 const FILLED = new Set();
 for (const [r0, r1, c0, c1] of RUNS) for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) FILLED.add(r * 100 + c);
 
+// The filled cells as [row, col, isDot] (the handshake animation builds the logo from them).
+export const LOGO_CELLS = [...FILLED].map((k) => [Math.floor(k / 100), k % 100, false]).concat([[DOT[0], DOT[1], true]]);
+export const LOGO_SIZE = { cols: COLS, rows: ROWS };
+
 export function logo(label = 'جدول', cls = 'logo') {
   const s = document.createElementNS(NS, 'svg');
   s.setAttribute('viewBox', `0 0 ${COLS * U} ${ROWS * U}`);

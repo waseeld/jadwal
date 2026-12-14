@@ -10,7 +10,8 @@ import { logo, drawLogo } from './logo.js';
 import { GUIDE_STEPS, GUIDE_SPEED } from './guide-steps.js';
 import { startTracking, track, anonId } from './track.js';
 import { setPassKey, getPass } from './pass.js';
-import { startFeedback, openFeedback } from './feedback.js';
+import { checkReplies, openFeedback } from './feedback.js';
+import { handshakeCanvas } from './handshake.js';
 import { IS_DEMO, DEMO_STR, loadIndex, loadMajor, toImport, IS_SAMPLE, SAMPLE_PATH, REAL_IMPORT, loadSample } from './demo-mode.js';
 
 // The demo site (example data) uses its own words for a few lines.
@@ -133,6 +134,7 @@ const ICONS = {
   staff: 'M12 3 4 7l8 4 8-4zM7 9v5c0 1.7 2.2 3 5 3s5-1.3 5-3V9',
   copy: 'M9 9h10v11H9zM5 15V4h10',
   sum: 'M4 18h16M7 18V11M12 18V6M17 18v-4',
+  chat: 'M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-7l-4.5 3.5V16H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM8.5 9.5h7M8.5 12.5h4',
   globe: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3.5 9h17M3.5 15h17M12 3c-2.6 2.5-3.9 5.5-3.9 9s1.3 6.5 3.9 9M12 3c2.6 2.5 3.9 5.5 3.9 9s-1.3 6.5-3.9 9',
 };
 const SVGNS = 'http://www.w3.org/2000/svg';
@@ -186,6 +188,7 @@ function layout(active, ...content) {
         h('span', {}, h('b', {}, t.communityShort), h('small', {}, t.scanToJoinShort)),
         h('span', { class: 'qr-pop', 'aria-hidden': 'true' }, h('img', { src: siteConfig.communityQr, alt: '', width: 300, height: 300 }), h('b', {}, t.communityShort), h('small', {}, t.scanToJoinShort))) : null,
       donateButton('side-donate'),
+      feedbackButton('side-fb'),
       langButton(switchLang),
       footer())) : null;
   const next = [
@@ -193,7 +196,7 @@ function layout(active, ...content) {
     h('a', { class: 'skip', href: '#main', onclick: (e) => { e.preventDefault(); const m = document.getElementById('main'); m.setAttribute('tabindex', '-1'); m.focus(); } }, t.skip),
     h('header', { class: 'top' },
       h('a', { class: 'brand', href: HOME }, logo(t.brand)),
-      h('div', { class: 'top-actions' }, donateButton(), langButton(switchLang))),
+      h('div', { class: 'top-actions' }, donateButton(), feedbackButton(), langButton(switchLang))),
     side,
     h('main', { id: 'main', class: active ? 'with-tabs' : null }, IS_SAMPLE && active ? sampleBar() : null, ...content, active ? communityCard() : null),
     active ? h('nav', { class: 'tabs', 'aria-label': t.brand },
@@ -487,7 +490,7 @@ function footer() {
   const t = T();
   // The demo has no terms: it takes no data. The «Support» link is always here
   // (when the settings have donation accounts), even after "don't show again".
-  return h('p', { class: 'foot' }, ...(IS_DEMO ? [] : [donateLink(), h('button', { class: 'link foot-fb', onclick: () => openFeedback({ mode: IS_SAMPLE ? 'sample' : 'real' }) }, t.feedbackLink), h('a', { href: '#/terms' }, t.terms), h('a', { href: '#/privacy' }, t.privacy), h('a', { href: '#/refund' }, t.refund)]),
+  return h('p', { class: 'foot' }, ...(IS_DEMO ? [] : [h('a', { href: '#/terms' }, t.terms), h('a', { href: '#/privacy' }, t.privacy), h('a', { href: '#/refund' }, t.refund)]),
     h('button', { class: 'link foot-del', onclick: () => { if (confirm(t.deleteConfirm)) { try { localStorage.removeItem(KEY); } catch { /* blocked */ } location.hash = '#/'; location.reload(); } } }, t.deleteData));
 }
 
@@ -537,7 +540,7 @@ function home() {
           h('a', { href: '#how', onclick: jump('how') }, t.landHow),
           h('a', { href: '#features', onclick: jump('features') }, t.landFeatures)),
         h('div', { class: 'l-actions' },
-          h('div', { class: 'pair' }, donateButton('l-donate'), langButton(() => { state.lang = state.lang === 'ar' ? 'en' : 'ar'; save(); route(); })),
+          h('div', { class: 'pair' }, donateButton('l-donate'), feedbackButton('l-fb'), langButton(() => { state.lang = state.lang === 'ar' ? 'en' : 'ar'; save(); route(); })),
           h('a', { class: 'btn primary', href: go }, state.imported ? t.landOpenApp : t.navImport))),
       // Hero: the promise on one side, a live week that keeps finding better schedules on the other.
       h('header', { class: 'l-hero', onpointermove: heroParallax },
@@ -1228,7 +1231,10 @@ function whenDonate(el) {
   return el;
 }
 const donateButton = (cls = '') => IS_DEMO ? null : whenDonate(h('button', { class: 'donate-btn ' + cls, onclick: () => donateSheet() }, h('span', { class: 'lang-txt' }, T().donateShort), h('span', { class: 'lang-globe', 'aria-hidden': 'true' }, icon('heart'))));
-const donateLink = () => IS_DEMO ? null : whenDonate(h('button', { class: 'link foot-donate', onclick: () => donateSheet() }, T().donateLink));
+// «ملاحظة»: the feedback form (feedback.js), styled like «ادعم» and the language button, beside them.
+const feedbackButton = (cls = '') => IS_DEMO ? null : h('button', { class: 'donate-btn fb-btn ' + cls, 'data-track': 'feedback:button', 'aria-label': T().feedbackLink,
+  onclick: () => openFeedback({ mode: IS_SAMPLE ? 'sample' : 'real' }) },
+  h('span', { class: 'lang-txt' }, T().feedbackShort), h('span', { class: 'lang-globe', 'aria-hidden': 'true' }, icon('chat')));
 
 function donateCard() {
   const t = T();
@@ -1310,6 +1316,41 @@ function donateSheet() {
   }, 'sheet-donate');
 }
 
+// ---------- agreeing to the terms (before the first search) ----------
+// Shown like the community invitation: the handshake (handshake.js), a few plain words, and a
+// checkbox that must be ticked before the search starts. Kept on this device; asked again only
+// when TERMS_VERSION changes (when the terms or the privacy page change in a way that matters).
+const TERMS_VERSION = '2026-12-14';
+function termsSheet(then) {
+  const t = T();
+  let art = null;
+  const box = h('input', { type: 'checkbox', id: 'terms-ok', class: 'terms-check', 'data-track': 'terms:tick' });
+  const err = h('p', { class: 'terms-err', role: 'alert', hidden: true }, t.termsNeeded);
+  const close = openSheet(t.termsTitle, ({ show, close: shut }) => {
+    art = handshakeCanvas(t.termsArt);
+    const go = () => {
+      if (!box.checked) { err.hidden = false; box.focus(); return; }
+      state.termsOk = TERMS_VERSION; save();
+      track('click', 'terms:agree');
+      art.stop(); shut(); then();
+    };
+    show(
+      h('figure', { class: 'terms-art' }, art.el),
+      h('div', { class: 'd-head' }, h('h2', {}, t.termsTitle), h('p', {}, t.termsText)),
+      h('label', { class: 'terms-agree', for: 'terms-ok' }, box, h('span', { class: 'terms-tick', 'aria-hidden': 'true' }, icon('check')),
+        h('span', {}, t.termsAgree, ' ', h('a', { href: '#/terms', target: '_blank', rel: 'noopener' }, t.termsTerms), t.termsAnd,
+          h('a', { href: '#/privacy', target: '_blank', rel: 'noopener' }, t.termsPrivacy))),
+      err,
+      h('button', { class: 'btn primary big terms-go', 'data-track': 'terms:go', onclick: go }, t.termsGo),
+      h('div', { class: 'invite-actions' }, h('button', { class: 'link', 'data-track': 'terms:later', onclick: () => { art.stop(); shut(); } }, t.termsLater)));
+  }, 'sheet-invite sheet-terms');
+  box.addEventListener('change', () => { err.hidden = true; });
+  // Closed by a tap outside or Escape: the animation stops with it.
+  const bg = document.querySelector('.sheet-terms')?.parentElement;
+  if (bg) new MutationObserver((_, o) => { if (!bg.isConnected) { art?.stop(); o.disconnect(); } }).observe(document.body, { childList: true });
+  return close;
+}
+
 // ---------- results ----------
 // The course list lives on this device, and the search runs here too, in its own thread.
 // While it runs, a kind note may show (see donations); then it stays at least a few seconds so it
@@ -1319,6 +1360,8 @@ const NOTE_MS = 5000;
 async function findSchedules() {
   const t = T();
   if (!state.imported) { location.hash = '#/import'; return route(); }
+  // The first search asks once for agreement to the terms and privacy (again when they change).
+  if (!IS_DEMO && state.termsOk !== TERMS_VERSION) return termsSheet(findSchedules);
   searching = true;
   // The kind note while searching: once a visit, so later searches are not slowed down.
   searchingNote = donateShown() && !donateNoted;
@@ -2669,8 +2712,8 @@ if (IS_SAMPLE && !state.imported) startSample();
 else route();
 // How the site is used (no personal data): see track.js.
 startTracking(IS_DEMO ? 'demo' : IS_SAMPLE ? 'sample' : 'real');
-// The «ملاحظة» button on every page, and the owner's replies (see feedback.js). Not on the demo site.
-if (!IS_DEMO) startFeedback({ mode: IS_SAMPLE ? 'sample' : 'real' });
+// The owner's replies to this browser's feedback (see feedback.js). Not on the demo site.
+if (!IS_DEMO) checkReplies();
 refreshSections();
 // Donation accounts and the WhatsApp links come from /config.json: draw the app pages again
 // once they arrive (the landing page fills its own parts).

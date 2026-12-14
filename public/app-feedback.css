@@ -1,26 +1,37 @@
 /* ================= Feedback («ملاحظة»): the button, the form, the thank-you, the replies ================= */
-.fb-fab {
-  position: fixed; z-index: 16; inset-inline-end: 14px; bottom: calc(16px + env(safe-area-inset-bottom));
-  display: inline-flex; align-items: center; gap: 7px; min-height: 46px; padding: 0 16px 0 14px;
-  background: var(--green-deep); color: #fff; border: 0; border-radius: 999px; cursor: pointer;
-  font-size: 14.5px; font-weight: 600; box-shadow: 0 2px 4px rgba(23, 38, 31, .12), 0 10px 26px -10px rgba(23, 38, 31, .45);
-  transition: transform var(--duration-fast) var(--ease-smooth-out), background-color var(--duration-fast), opacity var(--duration-fast);
-  touch-action: manipulation; -webkit-tap-highlight-color: transparent;
-}
-.fb-fab .ic { width: 20px; height: 20px; }
-.fb-fab:hover { background: var(--green); transform: translateY(-2px); }
-.fb-fab:active { transform: scale(.95); transition-duration: 80ms; }
-.fb-fab:focus-visible { outline-color: var(--brass); outline-offset: 3px; border-radius: 999px; }
-/* Above the bottom tabs on phones; the side rail takes their place on computers. */
-body.has-tabs .fb-fab { bottom: calc(var(--tabs-h) + 14px + env(safe-area-inset-bottom)); }
-@media (min-width: 1024px) { body.has-tabs .fb-fab { bottom: 22px; } .fb-fab { inset-inline-end: 22px; } }
-/* Out of the way while a window or the donation bar is open. */
-body:has(.sheet-bg, .donate-nudge, dialog[open]) .fb-fab { opacity: 0; pointer-events: none; transform: translateY(8px); }
-@media (max-width: 380px) { .fb-fab { padding: 0 13px; } .fb-fab-txt { font-size: 13.5px; } }
+/* «ملاحظة» sits beside «ادعم» and the language button and moves like them: on hover the word
+   slides away and a speech bubble rolls in, then nods (app-pay.css has the shared motion). */
+.donate-btn.fb-btn { background: var(--tint); border-color: var(--green); color: var(--green-deep); }
+.donate-btn.fb-btn:hover { background: #CDE2D4; }
+.fb-btn .ic { color: var(--green-deep); fill: rgba(46, 106, 78, .14); }
+.side-foot .donate-btn.fb-btn { background: rgba(255, 255, 255, .12); border-color: rgba(255, 255, 255, .45); color: #fff; }
+.side-foot .donate-btn.fb-btn:hover { background: rgba(255, 255, 255, .2); }
+.side-foot .fb-btn .ic, .l-nav .fb-btn .ic { color: #fff; fill: rgba(255, 255, 255, .2); }
+.l-nav .donate-btn.fb-btn { background: rgba(255, 255, 255, .12); border-color: rgba(255, 255, 255, .45); color: #fff; }
+@media (hover: hover) { .fb-btn:hover .lang-globe .ic { animation: fb-nod .6s .3s ease-out; } }
+@keyframes fb-nod { 30% { transform: rotate(-12deg) scale(1.1); } 60% { transform: rotate(8deg); } 100% { transform: none; } }
 
-.foot-fb { font-size: 13.5px; color: var(--ink-2); padding: 0; min-height: 0; text-decoration: none; }
-.foot-fb:hover { color: var(--green-deep); text-decoration: underline; }
-.side-foot .foot-fb { color: #CFE1D6; }
+/* ---------- agreeing to the terms (before the first search) ---------- */
+.sheet.sheet-terms { max-width: 540px; }
+.terms-art { margin: 0 0 14px; }
+.terms-art canvas { display: block; width: 100%; height: auto; aspect-ratio: 40 / 16; border-radius: 18px; background: #1F4D38; }
+.sheet-terms .d-head p { font-size: 14.5px; color: var(--ink-2); margin: 6px 0 0; }
+.terms-agree { position: relative; display: flex; align-items: center; gap: 12px; margin: 16px 0 6px; padding: 12px 14px; border-radius: var(--r);
+  border: 1.5px solid var(--line); background: var(--surface); cursor: pointer; font-size: 15px; transition: border-color var(--duration-quick), background-color var(--duration-quick); }
+.terms-agree:hover { border-color: var(--green); }
+.sheet .terms-agree .terms-check { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.terms-agree a { position: relative; z-index: 1; font-weight: 600; }
+.terms-tick { width: 26px; height: 26px; flex: none; border-radius: 8px; border: 2px solid var(--line); display: grid; place-items: center; color: #fff; background: var(--surface);
+  transition: background-color var(--duration-quick), border-color var(--duration-quick), transform var(--duration-micro); }
+.terms-tick .ic { width: 18px; height: 18px; stroke-width: 2.6; opacity: 0; transform: scale(.4); transition: opacity var(--duration-quick), transform var(--duration-fast) var(--ease-smooth-out); }
+.terms-agree:has(.terms-check:checked) { border-color: var(--green); background: var(--ok-soft); }
+.terms-check:checked ~ .terms-tick { background: var(--green); border-color: var(--green); }
+.terms-check:checked ~ .terms-tick .ic { opacity: 1; transform: none; }
+.terms-check:focus-visible ~ .terms-tick { outline: 2.5px solid var(--green); outline-offset: 2px; }
+.terms-err { margin: 0 0 6px; font-size: 13.5px; color: var(--warn); }
+.terms-err[hidden] { display: none; }
+.terms-go { margin-top: 8px; }
+.sheet-terms:not(:has(.terms-check:checked)) .terms-go { opacity: .55; }
 
 /* ---------- the form ---------- */
 .sheet.fb-sheet { max-width: 560px; padding: 22px 20px calc(20px + env(safe-area-inset-bottom)); }
@@ -86,4 +97,4 @@ body:has(.sheet-bg, .donate-nudge, dialog[open]) .fb-fab { opacity: 0; pointer-e
 .fb-theirs { background: var(--surface); border-radius: var(--r-sm); padding: 10px 12px; border-inline-start: 3px solid var(--green); font-size: 15px; }
 .fb-mine small, .fb-theirs small { font-size: 12px; color: var(--ink-2); font-weight: 600; }
 .fb-theirs small { color: var(--green-deep); }
-@media (prefers-reduced-motion: reduce) { .fb-fab, .fb-chip span { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .fb-chip span, .terms-tick, .terms-tick .ic { transition: none; } .fb-btn .lang-globe .ic { animation: none !important; } }
