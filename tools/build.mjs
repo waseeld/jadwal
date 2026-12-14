@@ -1,12 +1,13 @@
 // Builds the static site from public/ into dist/ (what Cloudflare Pages serves).
 //   node tools/build.mjs          the real site: code bundled and minified, the search engine obfuscated
 //   node tools/build.mjs --dev    plain source files, for working on the site and recording the guides
-// The owner's dashboard (admin/public) goes to dist/api/stats/, behind Cloudflare Access (not in the demo).
+// Also writes lib/admin-files.js: the owner's dashboard page, served by functions/api/stats/[[path]].js.
 // Also makes: config.json (from site.config.json), bookmarklet.txt (the import bookmark),
 // app.bundle.css (the six style files as one) and sw.js (keeps the site on the device).
 import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { qrSvg } from './qr.mjs';
+import { writeAdminFiles } from './admin-files.mjs';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -119,6 +120,7 @@ export async function build({ dev = false, demo = false, out = join(ROOT, 'dist'
   const webPath = (file) => ('/' + relative(out, file).split(sep).join('/')).replace(/^\/index\.html$/, '/');
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
+  writeAdminFiles(); // before Pages bundles the functions
 
   // Plain files: fonts, icons, donation QR images, guide videos, Cloudflare headers and routes.
   for (const f of readdirSync(SRC, { withFileTypes: true })) {
@@ -137,11 +139,6 @@ export async function build({ dev = false, demo = false, out = join(ROOT, 'dist'
     // The community's QR code, drawn from its link in the Jadwal style (shown next to the button on computers).
     if (site.community) { writeFileSync(join(out, 'community-qr.svg'), qrSvg(site.community)); site.communityQr = '/community-qr.svg'; }
     writeFileSync(join(out, 'config.json'), JSON.stringify(site));
-    // The owner's dashboard (admin/public): served only through functions/api/stats/[[path]].js,
-    // which checks Cloudflare Access first, so these files are never handed out on their own.
-    cpSync(join(ROOT, 'admin', 'public'), join(out, 'api', 'stats'), { recursive: true });
-    const adminPage = readFileSync(join(out, 'api', 'stats', 'index.html'), 'utf8');
-    for (const m of adminPage.matchAll(/(?:href|src)="\/([^"]+)"/g)) if (!existsSync(join(out, m[1]))) throw new Error('the dashboard loads a missing file: ' + m[1]);
     writeFileSync(join(out, 'bookmarklet.txt'), bookmarklet());
     // The sample data of the /demo page (a real student's course list, no name or student number).
     mkdirSync(join(out, 'demo'), { recursive: true });

@@ -228,6 +228,12 @@ test('filters from the address are checked', () => {
   assert.equal(new Date(dayEnd('2026-12-13')).toISOString(), '2026-12-13T20:59:59.999Z');
 });
 
+test('the page kept in lib/admin-files.js is the one in admin/public (npm run build writes it)', async () => {
+  const { adminFilesSource, ADMIN_MODULE } = await import('../tools/admin-files.mjs');
+  const { readFileSync } = await import('node:fs');
+  assert.equal(readFileSync(ADMIN_MODULE, 'utf8'), adminFilesSource());
+});
+
 test('the numbers say when the tables are missing', async () => {
   const empty = fakeDB(new DatabaseSync(':memory:'));
   await assert.rejects(loadStats(empty, readFilters(new URLSearchParams())), /no such table/);

@@ -5,8 +5,9 @@
 للصفحة أو ملفاتها أو الأرقام يمر على `functions/api/stats/[[path]].js` اللي يفحص توقيع Access من جديد
 (`lib/access.js`)، فلو انحذف تطبيق Access بالغلط تبقى اللوحة مقفلة (404).
 
-- `/api/stats` الصفحة، و`/api/stats/app.js` و`/api/stats/app.css` ملفاتها (البناء ينسخ `admin/public`
-  إلى `dist/api/stats/`، ولا تُعطى إلا بعد فحص Access، ولا تدخل في ذاكرة الموقع على أجهزة الطلاب).
+- `/api/stats` الصفحة، و`/api/stats/app.js` و`/api/stats/app.css` ملفاتها. ملفات `admin/public` تنحط
+  داخل الدالة نفسها (`lib/admin-files.js`، يكتبه `npm run build`)، مو كملفات عامة في الموقع، فما
+  تُعطى إلا بعد فحص Access.
 - `/api/stats/data` الأرقام (JSON)، بنفس فلاتر الصفحة.
 
 ## ما فيها
