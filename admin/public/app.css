@@ -268,3 +268,4 @@ details.tv > .tbl-wrap, details.tv > .empty { margin-top: 6px; }
 .x-chip:hover { background: var(--surface); }
 h3 .x-chip { margin-inline-start: 8px; font-size: 12px; min-height: 26px; padding: 1px 10px; vertical-align: middle; }
 .btn.sm { min-height: 32px; padding: 3px 12px; font-size: 12.5px; }
+.sq.off { opacity: .22; }
