@@ -203,7 +203,7 @@ details.tv > .tbl-wrap, details.tv > .empty { margin-top: 6px; }
 /* the sections' week: the same grid as the peak hours, closed ones in brass */
 .seg { display: inline-flex; margin-bottom: 10px; }
 .heat.sec .heat-cell { block-size: 30px; display: flex; align-items: center; justify-content: center; }
-.heat.sec .heat-cell i { font-style: normal; font-size: 11px; color: var(--ink); }
+.heat.sec .heat-cell i { font-style: normal; font-size: 11px; color: inherit; }
 .heat.sec.closed .heat-cell, .heat.sec.rate .heat-cell { background: rgba(140, 104, 32, var(--a, 0)); }
 .heat.sec .heat-cell[data-zero] { background: var(--marble); }
 .ramp.closed, .ramp.rate { background: linear-gradient(to left, rgba(140, 104, 32, .12), rgba(140, 104, 32, 1)); }
@@ -238,3 +238,5 @@ details.tv > .tbl-wrap, details.tv > .empty { margin-top: 6px; }
   .donut-wrap { inline-size: 130px; block-size: 130px; }
 }
 .sw-act { background: var(--green); }
+.tkey { display: inline-flex; gap: 2px; margin-inline: 6px; vertical-align: middle; }
+.tk { inline-size: 16px; block-size: 12px; border-radius: 2px; outline: none; }

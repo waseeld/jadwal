@@ -203,6 +203,19 @@ const ticks = (top) => [0, top / 4, top / 2, (3 * top) / 4, top].filter((v) => N
 const roundTop = (x, y, w, hgt) => { const r = Math.min(4, w / 2, hgt); return `M${x},${y + hgt}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + hgt}Z`; };
 
 // Week day x hour (Riyadh): visits active in that hour. One green, light to dark.
+// Ten shades of one colour, light to dark: a cell's shade is its share of the busiest cell
+// (1 to 10 tenths, rounded up), so the colour still follows the size, in clear steps.
+const GREENS = ['#E6F2EA', '#C8E0D2', '#AACFBA', '#8CBDA2', '#6EAC8A', '#569774', '#457F61', '#33684D', '#22503A', '#103826'];
+const BRASS = ['#F7EEDA', '#EBDBB9', '#E0C998', '#D4B677', '#C9A356', '#B7903F', '#A07C33', '#896826', '#71541A', '#5A400E'];
+const tenth = (v, max) => Math.min(10, Math.max(1, Math.ceil((10 * v) / max)));
+const shade = (v, max, ramp = GREENS) => `background:${ramp[tenth(v, max) - 1]};color:${tenth(v, max) > 5 ? '#fff' : 'var(--ink)'}`;
+// The key: the ten shades, with the numbers they start from.
+const tenKey = (max, ramp, fmt) => h('span', { class: 'tkey' }, ramp.map((c, i) => {
+  const el = h('span', { class: 'tk', style: `background:${c}` });
+  hoverTip(el, [`الدرجة ${i + 1} من 10`, `${fmt((i * max) / 10)} – ${fmt(((i + 1) * max) / 10)}`]);
+  return el;
+}));
+
 function heatmap(d) {
   if (!d.heat.length) return empty();
   const cell = new Map(d.heat.map((x) => [`${x.wd}-${x.h}`, x]));
@@ -215,14 +228,14 @@ function heatmap(d) {
     WEEK.map((name, wd) => [h('span', { class: 'heat-day' }, name), Array.from({ length: 24 }, (_, hr) => {
       const x = cell.get(`${wd}-${hr}`);
       const v = x?.visits || 0;
-      const el = h('span', { class: 'heat-cell' + (x === peak ? ' peak' : ''), style: v ? `--a:${(0.12 + 0.88 * (v / max)).toFixed(3)}` : null, 'data-zero': v ? null : '' });
+      const el = h('span', { class: 'heat-cell' + (x === peak ? ' peak' : ''), style: v ? shade(v, max) : null, 'data-zero': v ? null : '' });
       hoverTip(el, [`${name} ${hourName(hr)} – ${hourName((hr + 1) % 24)}`, `${n(v)} زيارة`, `${n(x?.people || 0)} طالب`]);
       return el;
     })]));
   return h('div', {},
     h('p', { class: 'callout' }, 'أكثر ساعة: ', h('b', {}, `${WEEK[peak.wd]} ${hourName(peak.h)}`), ` (${n(peak.visits)} زيارة). وأكثر ساعة في اليوم عمومًا: `, h('b', {}, hourName(peakHour.h)), ` (${n(peakHour.visits)} زيارة في الفترة).`),
     h('div', { class: 'heat-scroll' }, grid),
-    h('div', { class: 'legend' }, 'أقل', h('span', { class: 'ramp' }), 'أكثر', h('span', { class: 'muted' }, ' · الزيارة تُحسب في كل ساعة كان فيها نشاط')),
+    h('div', { class: 'legend' }, '1', tenKey(max, GREENS, n), n(max), h('span', { class: 'muted' }, ' زيارة · كل درجة عُشر أعلى خانة · الزيارة تُحسب في كل ساعة كان فيها نشاط')),
     tableView(null, table(['الساعة', 'زيارات', 'طلاب'], d.hours.map((x) => [`${hourName(x.h)} – ${hourName((x.h + 1) % 24)}`, n(x.visits), n(x.people)]), { num: [1, 2] })));
 }
 
@@ -409,7 +422,7 @@ function sectionWeek(d) {
       Array.from({ length: hours }, (_, i) => h('span', { class: 'heat-hour' }, hourName(lo + i))),
       days.map((dd) => [h('span', { class: 'heat-day' }, SEC_DAYS[dd] || dd), Array.from({ length: hours }, (_, i) => {
         const c = at.get(`${dd}-${lo + i}`), v = val(c);
-        const el = h('span', { class: 'heat-cell' + (c && c === peak && v ? ' peak' : ''), style: v ? `--a:${(0.12 + 0.88 * (v / max)).toFixed(3)}` : null, 'data-zero': v ? null : '' },
+        const el = h('span', { class: 'heat-cell' + (c && c === peak && v ? ' peak' : ''), style: v ? shade(v, max, secMode === 'all' ? GREENS : BRASS) : null, 'data-zero': v ? null : '' },
           secMode === 'rate' && c?.all ? h('i', {}, `${Math.round(100 * v)}`) : c && secMode !== 'rate' && v ? h('i', {}, v) : null);
         hoverTip(el, [`${SEC_DAYS[dd]} ${hourName(lo + i)} – ${hourName(lo + i + 1)}`, `${n(c?.all || 0)} شعبة تُدرَّس`, `منها ${n(c?.closed || 0)} مغلقة (${pct(c?.closed || 0, c?.all || 0)})`]);
         return el;
@@ -417,7 +430,7 @@ function sectionWeek(d) {
     const pk = peak && val(peak) ? `${SEC_DAYS[peak.day]} ${hourName(peak.h)}` : '—';
     const say = { all: `أزحم ساعة: ${pk} (${n(peak.all)} شعبة).`, closed: `أكثر ساعة فيها شعب مغلقة: ${pk} (${n(peak.closed)} مغلقة).`, rate: `أعلى نسبة إغلاق: ${pk} (${pct(peak.closed, peak.all)} من ${n(peak.all)} شعبة).` }[secMode];
     box.replaceChildren(h('p', { class: 'callout' }, say), h('div', { class: 'heat-scroll' }, grid),
-      h('div', { class: 'legend' }, 'أقل', h('span', { class: 'ramp ' + secMode }), 'أكثر', h('span', { class: 'muted' }, ' · الشعبة تُحسب في كل ساعة تُدرَّس فيها')));
+      h('div', { class: 'legend' }, secMode === 'rate' ? '0%' : '1', tenKey(max, secMode === 'all' ? GREENS : BRASS, secMode === 'rate' ? (x) => `${Math.round(100 * x)}%` : n), secMode === 'rate' ? `${Math.round(100 * max)}%` : n(max), h('span', { class: 'muted' }, ' · كل درجة عُشر أعلى خانة · الشعبة تُحسب في كل ساعة تُدرَّس فيها')));
   };
   const modes = [['all', 'كل الشعب'], ['closed', 'المغلقة'], ['rate', 'نسبة الإغلاق %']];
   const seg = h('div', { class: 'presets seg', role: 'group', 'aria-label': 'ماذا تعرض' }, modes.map(([k, label]) => h('button', { type: 'button', 'aria-pressed': String(secMode === k),
