@@ -59,7 +59,16 @@ test('build: static files only, bookmark without a fixed address, service worker
     assert.ok(filled.includes('var O = "https://jadwal.pages.dev";'));
     new vm.Script(filled);
     const sw = readFileSync(join(out, 'sw.js'), 'utf8');
-    assert.ok(sw.includes('"/engine/worker.js"') && sw.includes('"/config.json"') && sw.includes('"/"') && !sw.includes('"/index.html"') && !sw.includes('"/api/') && sw.includes("startsWith('/api/')"));
+    assert.ok(sw.includes('"/engine/worker.js"') && sw.includes('"/config.json"') && sw.includes('"/"') && !sw.includes('"/index.html"') && !sw.includes('"/api/') && sw.includes('(api|cdn-cgi)'));
+    // The worker as it runs: only / and /demo page loads get the kept page; /api/ and /cdn-cgi/ (the
+    // Access sign-in coming back) and any other address go to the network.
+    const handlers = {};
+    const swSelf = { addEventListener: (t, f) => { handlers[t] = f; } };
+    vm.runInNewContext(sw, { self: swSelf, location: new URL('https://jadwal.dev/'), caches: { open: async () => ({ match: async () => null }) }, fetch: async () => null, URL });
+    const answered = (path, mode = 'navigate') => { let used = false; handlers.fetch({ request: { method: 'GET', url: 'https://jadwal.dev' + path, mode }, respondWith: () => { used = true; } }); return used; };
+    for (const p of ['/', '/?x=1', '/demo', '/demo/']) assert.ok(answered(p), p);
+    for (const p of ['/api/stats', '/api/stats/', '/cdn-cgi/access/authorized?token=x', '/other', '/sw.js']) assert.ok(!answered(p), p);
+    assert.ok(answered('/app.js', 'no-cors') && !answered('/api/stats/app.js', 'no-cors'));
 
     // The obfuscated engine: same answers as the plain one.
     const engine = readFileSync(join(out, 'engine', 'worker.js'), 'utf8');
