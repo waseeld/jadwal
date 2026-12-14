@@ -1,0 +1,7 @@
+{
+  "name": "jadwal-admin",
+  "private": true,
+  "type": "module",
+  "description": "Jadwal's private numbers dashboard (Cloudflare Pages project jadwal-admin, behind Cloudflare Access).",
+  "scripts": { "build": "node build.mjs" }
+}

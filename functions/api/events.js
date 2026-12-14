@@ -7,7 +7,7 @@ import { allowed, passOk } from '../../lib/guard.js';
 const MAX_BODY = 64 * 1024;
 const MAX_EVENTS = 200; // per batch (track.js sends at most 200)
 export const MAX_VISIT_EVENTS = 500; // per visit row: later batches of a full visit are not kept
-const TYPES = new Set(['view', 'time', 'click', 'import', 'search']);
+const TYPES = new Set(['view', 'time', 'click', 'import', 'search', 'popup']);
 const MODES = new Set(['real', 'demo', 'sample']);
 const ID_RE = /^[0-9a-z|-]{1,60}$/i;
 const PAGE_RE = /^\/[a-z/-]{0,30}$/;

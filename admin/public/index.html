@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>أرقام جدول</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/app.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="brand-row">
+    <span class="brand">جدول</span><span class="badge">أرقام خاصة</span>
+  </div>
+  <div class="top-meta"><span id="updated" class="muted"></span><button id="refresh" class="btn ghost" type="button">تحديث</button></div>
+</header>
+<form id="filters" class="filters" autocomplete="off">
+  <div class="presets" role="group" aria-label="الفترة">
+    <button type="button" data-days="1">اليوم</button>
+    <button type="button" data-days="7">7 أيام</button>
+    <button type="button" data-days="30">30 يوم</button>
+    <button type="button" data-days="90">90 يوم</button>
+  </div>
+  <label>من <input type="date" name="from"></label>
+  <label>إلى <input type="date" name="to"></label>
+  <label>الكلية <select name="college"></select></label>
+  <label>التخصص <select name="major"></select></label>
+  <label>المقر <select name="campus"></select></label>
+  <label>الفصل <select name="term"></select></label>
+  <button type="button" id="clear" class="btn ghost">مسح الفلاتر</button>
+</form>
+<main id="main" aria-live="polite"><p class="state">جارٍ التحميل…</p></main>
+<div id="tip" class="tip" role="tooltip" hidden></div>
+</body>
+</html>
