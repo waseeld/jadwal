@@ -524,7 +524,11 @@ function sectionWeek(d) {
 function sectionGrid(d) {
   if (!d.sectionGrid.length) return empty('لا شعب لهذا الفصل');
   const sp = secPick;
-  const list = sp ? d.sectionGrid.filter((c) => c.sections.some((x) => secMeets(x, sp))) : d.sectionGrid;
+  // A picked hour: every course meeting then (all of them, not only the 40 most imported), with
+  // how many students imported it when it is one of those 40.
+  const people = new Map(d.sectionGrid.map((c) => [c.code, c.people]));
+  const list = sp ? d.sectionMeets.filter((c) => c.sections.some((x) => secMeets(x, sp))).map((c) => ({ ...c, people: people.get(c.code) ?? null }))
+    .sort((a, b) => (b.people ?? -1) - (a.people ?? -1) || (a.code < b.code ? -1 : 1)) : d.sectionGrid;
   const inSlot = sp ? list.flatMap((c) => c.sections.filter((x) => secMeets(x, sp))) : [];
   const changed = new Set(d.changes.map((c) => c.code)), waiting = new Set(d.pending.map((c) => c.code));
   return h('div', {},
@@ -545,10 +549,10 @@ function sectionGrid(d) {
           hoverTip(sq, [`${c.code} شعبة ${s.number}`, `${s.type === 'practical' ? 'عملي' : 'نظري'} · ${s.status === 'closed' ? 'مغلقة' : 'مفتوحة'}`, when || 'بلا موعد']);
           return sq;
         })),
-        h('span', { class: 'sg-n' }, `${n(closed)}/${n(c.sections.length)}`, h('small', {}, `${n(c.people)} طالب`)));
+        h('span', { class: 'sg-n' }, `${n(closed)}/${n(c.sections.length)}`, c.people == null ? null : h('small', {}, `${n(c.people)} طالب`)));
       return row;
     })),
-    h('p', { class: 'note' }, (sp ? 'الشعب الباهتة لا تُدرَّس في الوقت المختار. ' : '') + 'المقررات الأكثر استيرادًا (حتى 40). الرقم: الشعب المغلقة من كل الشعب، وتحته كم طالب استورد المقرر.'));
+    h('p', { class: 'note' }, (sp ? 'كل المقررات التي تُدرَّس في الوقت المختار، والشعب الباهتة لا تُدرَّس فيه.' : 'المقررات الأكثر استيرادًا (حتى 40).') + ' الرقم: الشعب المغلقة من كل الشعب، وتحته كم طالب استورد المقرر.'));
 }
 
 const clock = (m) => { const hh = Math.floor(m / 60), mm = m % 60; return `${hh % 12 || 12}:${String(mm).padStart(2, '0')} ${hh < 12 ? 'ص' : 'م'}`; };

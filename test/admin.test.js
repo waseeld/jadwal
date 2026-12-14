@@ -215,15 +215,30 @@ test('sections as a week: every meeting hour counted, closed ones apart', async 
   for (const x of got.sectionWeek) assert.deepEqual({ all: x.all, closed: x.closed }, want.get(`${x.day}-${x.h}`), `${x.day}-${x.h}`);
   assert.equal(got.sectionGrid.reduce((n, c) => n + c.sections.length, 0), data.sections.length, 'fewer than 40 courses: all of them');
   assert.equal(got.sectionGrid[0].people, Math.max(...got.sectionGrid.map((c) => c.people)), 'most imported first');
-  // Each section's meetings come with it, so a picked hour on the week finds exactly that cell's sections.
-  for (const x of got.sectionWeek) {
-    const hits = got.sectionGrid.flatMap((c) => c.sections).filter((sec) => sec.meets.some(([day, a, b]) => day === x.day && a < (x.h + 1) * 60 && b > x.h * 60));
+  // Each section's meetings come with it, so a picked hour on the week finds exactly that cell's
+  // sections: all of them (sectionMeets), not only the 40 most imported courses (sectionGrid).
+  const picked = (g) => { for (const x of g.sectionWeek) {
+    const hits = g.sectionMeets.flatMap((c) => c.sections).filter((sec) => sec.meets.some(([day, a, b]) => day === x.day && a < (x.h + 1) * 60 && b > x.h * 60));
     assert.deepEqual([hits.length, hits.filter((sec) => sec.status === 'closed').length], [x.all, x.closed], `picked ${x.day}-${x.h}`);
-  }
+  } };
+  picked(got);
   // A major chosen: only the courses its students imported.
   const one = await loadStats(DB, readFilters(params({ from: '2026-12-01', to: '2026-12-31', term: '1448-2', college: 'الدعوة' }), dayStart('2027-06-01')));
   const codes = new Set(data.courses.filter((c) => c.term === '1448-2' && data.devices.find((d) => d.anon === c.anon)?.college === 'الدعوة').map((c) => c.code));
   assert.deepEqual(new Set(one.sectionGrid.map((c) => c.code)), codes);
+  picked(one);
+  assert.deepEqual(new Set(one.sectionMeets.map((c) => c.code)), codes, 'the picked-hour list follows the same courses');
+});
+
+test('a picked hour on the sections\' week lists every course meeting then, past the 40 most imported', async () => {
+  const more = makeData();
+  for (let i = 0; i < 45; i++) more.sections.push({ term: '1448-2', code: `زيد ${200 + i}`, type: 'theory', number: '1', name: 'مقرر', status: i % 3 ? 'open' : 'closed', meetings: [{ day: 1, start: 720 + (i % 2) * 10, end: 770 }] });
+  const got = await loadStats(fakeDB(load(more)), readFilters(params({ from: '2026-12-01', to: '2026-12-31', term: '1448-2' }), dayStart('2027-06-01')));
+  assert.equal(got.sectionGrid.length, 40, 'the grid stops at 40 courses');
+  const cell = got.sectionWeek.find((x) => x.day === 1 && x.h === 12);
+  const hits = got.sectionMeets.flatMap((c) => c.sections).filter((sec) => sec.meets.some(([day, a, b]) => day === 1 && a < 780 && b > 720));
+  assert.ok(cell.all >= 45);
+  assert.deepEqual([hits.length, hits.filter((x) => x.status === 'closed').length], [cell.all, cell.closed]);
 });
 
 test('every statement only reads', () => {
