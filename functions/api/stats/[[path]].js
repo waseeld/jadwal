@@ -1,5 +1,5 @@
 // The owner's numbers dashboard, inside the main site and behind Cloudflare Access:
-//   /api/stats            the page (admin/public/index.html, copied to dist/api/stats/ by the build)
+//   /api/stats            the page (admin/public/index.html, inside lib/admin-files.js, made by the build)
 //   /api/stats/app.js     its code       /api/stats/app.css   its styles
 //   /api/stats/data       the numbers as JSON (?from=YYYY-MM-DD&to=&college=&major=&campus=&term=)
 // Every request, the page and its files included, must carry a good Access token for the owner
@@ -8,10 +8,11 @@
 // browser id, student key or anything about one student ever leaves here.
 import { accessUser } from '../../../lib/access.js';
 import { readFilters, loadStats } from '../../../admin/lib/stats.js';
+import { FILES } from '../../../lib/admin-files.js';
 
 const CSP = "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
-// The page's three files, as the static assets keep them (dist/api/stats/). Nothing else is served.
-const FILES = { '': '/api/stats/', 'app.js': '/api/stats/app.js', 'app.css': '/api/stats/app.css' };
+// The page's three files. Nothing else is served.
+const NAMES = { '': 'index.html', 'app.js': 'app.js', 'app.css': 'app.css' };
 
 function secure(res) {
   const out = new Response(res.body, res);
@@ -39,7 +40,7 @@ export async function onRequest({ request, env, params }) {
       return json({ error: missing ? 'no-tables' : 'unavailable' }, missing ? 503 : 500);
     }
   }
-  if (!(path in FILES) || !env.ASSETS) return notFound();
-  const res = await env.ASSETS.fetch(new Request(new URL(FILES[path], request.url), { method: request.method }));
-  return res.ok ? secure(res) : notFound();
+  if (!Object.hasOwn(NAMES, path)) return notFound();
+  const f = FILES[NAMES[path]];
+  return secure(new Response(request.method === 'HEAD' ? null : f.body, { headers: { 'content-type': f.type } }));
 }

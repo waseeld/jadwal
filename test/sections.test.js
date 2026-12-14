@@ -289,23 +289,18 @@ test('dashboard: needs Cloudflare Access for the page, its files and the numbers
   for (const s of ['الشريعة', 'اعرض أفضل الجداول', '/plan']) assert.ok(text.includes(s), s);
   assert.ok(!text.includes(anon), 'no browser id in the numbers');
 
-  // The page and its two files come from the static files (dist/api/stats/), only after Access.
-  const asked = [];
-  const ASSETS = { fetch: async (req) => { asked.push(new URL(req.url).pathname); return new Response('file ' + new URL(req.url).pathname, { headers: { 'content-type': 'text/html' } }); } };
+  // The page and its two files travel inside the function (lib/admin-files.js), only after Access.
   const tok = await accessToken();
-  for (const [path, file] of [['', '/api/stats/'], ['app.js', '/api/stats/app.js'], ['app.css', '/api/stats/app.css']]) {
-    const r = await statsAs(statsPage, { DB, ASSETS }, tok, path);
+  for (const [path, type, has] of [['', 'text/html', 'src="/api/stats/app.js"'], ['app.js', 'text/javascript', "fetch('/api/stats/data'"], ['app.css', 'text/css', 'Readex Pro']]) {
+    const r = await statsAs(statsPage, { DB }, tok, path);
     assert.equal(r.status, 200, path);
-    assert.equal(await r.text(), 'file ' + file);
+    assert.ok(r.headers.get('content-type').startsWith(type), path);
+    assert.ok((await r.text()).includes(has), path);
     assert.equal(r.headers.get('x-robots-tag'), 'noindex, nofollow');
   }
-  for (const path of ['index.html', 'app.js.map', '../config.json', 'data/x']) assert.equal((await statsAs(statsPage, { DB, ASSETS }, tok, path)).status, 404, path);
-  assert.equal((await statsAs(statsPage, { DB, ASSETS }, tok, 'data', '', 'POST')).status, 404, 'read only');
-  asked.length = 0;
-  for (const path of ['', 'app.js', 'app.css']) assert.equal((await statsAs(statsPage, { DB, ASSETS }, '', path)).status, 404, 'no token: ' + path);
-  assert.deepEqual(asked, [], 'no file is read without a good token');
-  const missing = { fetch: async () => new Response('no', { status: 404 }) };
-  assert.equal((await statsAs(statsPage, { DB, ASSETS: missing }, tok, '')).status, 404);
+  for (const path of ['index.html', 'app.js.map', '../config.json', 'data/x', 'constructor', 'toString']) assert.equal((await statsAs(statsPage, { DB }, tok, path)).status, 404, path);
+  assert.equal((await statsAs(statsPage, { DB }, tok, 'data', '', 'POST')).status, 404, 'read only');
+  for (const path of ['', 'app.js', 'app.css']) assert.equal((await statsAs(statsPage, { DB }, '', path)).status, 404, 'no token: ' + path);
   assert.equal((await statsAs(statsPage, {}, tok, 'data')).status, 503, 'no database');
 });
 
