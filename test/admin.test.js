@@ -99,12 +99,17 @@ function oracle(data, f) {
     if (!fpSet.has(p)) continue;
     const s = courseCount.get(c.code) || new Set(); s.add(p); courseCount.set(c.code, s);
   }
+  // The community window's buttons count only in visits where it was shown.
+  const shownVisits = new Set(ev.filter((e) => e.type === 'popup').map((e) => e.visit));
+  const inShown = (pred) => (e) => shownVisits.has(e.visit) && pred(e);
+  const isJoin = (e) => e.type === 'click' && e.target === 'invite:join', isJoined = (e) => e.type === 'click' && ['invite:joined', 'انضممت', 'I joined'].includes(e.target);
   const community = {
-    shown: count((e) => e.type === 'popup'),
-    join_clicks: count((e) => e.type === 'click' && e.target === 'invite:join'),
-    joined_clicks: count((e) => e.type === 'click' && ['invite:joined', 'انضممت', 'I joined'].includes(e.target)),
+    shown: count((e) => e.type === 'popup'), shown_people: people((e) => e.type === 'popup'),
+    join_clicks: count(inShown(isJoin)),
+    joined_clicks: count(inShown(isJoined)),
     // «Later» alone is not counted: the donation bar has a «Later» too.
-    later_clicks: count((e) => e.type === 'click' && ['invite:later', 'لاحقًا'].includes(e.target)),
+    later_clicks: count(inShown((e) => e.type === 'click' && ['invite:later', 'لاحقًا'].includes(e.target))),
+    joined_people: people(inShown((e) => isJoin(e) || isJoined(e))),
     whatsapp_people: people((e) => e.type === 'click' && e.target === 'out chat.whatsapp.com'),
   };
   const pages = new Map();
@@ -184,6 +189,10 @@ test('one student on two devices counts once, under the newest device\'s major',
   assert.equal(got.majorsAll.reduce((s, x) => s + x.devices, 0), data.devices.length);
   assert.equal(got.majorsAll.reduce((s, x) => s + x.people, 0), data.devices.length - 1);
   assert.ok(got.totals.people > 10 && got.funnel.saved > 0 && got.community.shown > 0, 'the made-up data reaches every number');
+  // The window's buttons outside a visit that showed it are left out (the made-up data has both).
+  const raw = data.visits.filter((v) => v.mode === 'real').flatMap((v) => v.events).filter((e) => e.type === 'click' && e.target.startsWith('invite:') && e.ts >= dayStart(f.from) && e.ts <= dayEnd(f.to)).length;
+  const counted = got.community.join_clicks + got.community.joined_clicks + got.community.later_clicks;
+  assert.ok(counted > 0 && counted < raw, `${counted} of ${raw}`);
 });
 
 test('sections: closed counts, changes in the range and versions still waiting', async () => {

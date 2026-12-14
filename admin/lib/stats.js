@@ -281,6 +281,7 @@ export function shape(r, filters, rowsRead = 0) {
   const s = { timed: 0, ms: 0, counted: 0, found: 0, none: 0 };
   const c = { shown: 0, join: 0, joined: 0, later: 0, whatsapp: 0 };
   const shownBy = new Set(), joinedBy = new Set(), whatsappBy = new Set();
+  const invite = new Map(); // visit -> the community window's showings and buttons
   const active = new Map(); // college|major|campus -> { active:Set, imported:Set }
 
   const day = filters.day || '', wd = filters.wd ?? -1, hr = filters.hour ?? -1;
@@ -311,9 +312,12 @@ export function shape(r, filters, rowsRead = 0) {
     if (x.saves) savers.add(x.person);
     t.events += x.events; t.imports += x.imports; t.searches += x.searches; t.saves += x.saves;
     s.timed += x.search_timed; s.ms += x.search_ms; s.counted += x.search_counted; s.found += x.search_found; s.none += x.search_none;
-    c.shown += x.popups; c.join += x.invite_join; c.joined += x.invite_joined; c.later += x.invite_later; c.whatsapp += x.whatsapp;
-    if (x.popups) shownBy.add(x.person);
-    if (x.invite_join || x.invite_joined) joinedBy.add(x.person);
+    c.whatsapp += x.whatsapp;
+    // The community window, per visit: its buttons count only in a visit where it was shown (words
+    // like «انضممت» were tracked before the window's showing was, and could come from elsewhere).
+    const iv = invite.get(x.visit) || { person: x.person, popups: 0, join: 0, joined: 0, later: 0 };
+    iv.popups += x.popups; iv.join += x.invite_join; iv.joined += x.invite_joined; iv.later += x.invite_later;
+    invite.set(x.visit, iv);
     if (x.whatsapp) whatsappBy.add(x.person);
     const pr = prof.get(x.person);
     const key = pr ? JSON.stringify([pr.college, pr.major, pr.campus]) : 'null';
@@ -323,6 +327,12 @@ export function shape(r, filters, rowsRead = 0) {
     if (x.imports) a.imported.add(x.person);
   }
 
+  for (const iv of invite.values()) {
+    if (!iv.popups) continue;
+    c.shown += iv.popups; c.join += iv.join; c.joined += iv.joined; c.later += iv.later;
+    shownBy.add(iv.person);
+    if (iv.join || iv.joined) joinedBy.add(iv.person);
+  }
   const daily = new Map([...days].map(([k, d]) => [k, { day: k, people: d.people.size, visits: d.visits.size, new_people: d.new.size, imports: d.imports, searches: d.searches, importers: d.importers.size }]));
   const flat = (m) => [...m.values()].map((g) => ({ wd: g.wd, h: g.h, visits: g.visits.size, people: g.people.size }));
   const scr = [...visitMs.values()];
