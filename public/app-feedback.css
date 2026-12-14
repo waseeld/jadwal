@@ -14,7 +14,7 @@
 /* ---------- agreeing to the terms (before the first search) ---------- */
 .sheet.sheet-terms { max-width: 540px; }
 .terms-art { margin: 0 0 14px; }
-.terms-art canvas { display: block; width: 100%; height: auto; aspect-ratio: 40 / 16; border-radius: 18px; background: #1F4D38; }
+.terms-art canvas { display: block; width: 100%; height: auto; aspect-ratio: 96 / 44; border-radius: 18px; background: #1F4D38; }
 .sheet-terms .d-head p { font-size: 14.5px; color: var(--ink-2); margin: 6px 0 0; }
 .terms-agree { position: relative; display: flex; align-items: center; gap: 12px; margin: 16px 0 6px; padding: 12px 14px; border-radius: var(--r);
   border: 1.5px solid var(--line); background: var(--surface); cursor: pointer; font-size: 15px; transition: border-color var(--duration-quick), background-color var(--duration-quick); }
