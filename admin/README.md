@@ -1,9 +1,13 @@
-# أرقام جدول (jadwal-admin)
+# أرقام جدول
 
-لوحة الأرقام الخاصة بصاحب جدول: موقع منفصل على Cloudflare Pages، يقرأ من قاعدة D1 نفسها
-(`jadwal-sections`) ولا يكتب فيها شيئًا، ومحمي بـ Cloudflare Access (بريدك فقط). كل طلب للصفحة أو
-للأرقام يُفحص فيه توقيع Access من جديد (`functions/_middleware.js` و`lib/access.js`)، فلو انحذف
-تطبيق Access بالغلط تبقى اللوحة مقفلة (404).
+لوحة الأرقام الخاصة بصاحب جدول: صفحة داخل الموقع نفسه على `jadwal-iu.pages.dev/api/stats`، تقرأ من
+قاعدة D1 (`jadwal-sections`) ولا تكتب فيها شيئًا، ومحمية بـ Cloudflare Access (بريدك فقط). كل طلب
+للصفحة أو ملفاتها أو الأرقام يمر على `functions/api/stats/[[path]].js` اللي يفحص توقيع Access من جديد
+(`lib/access.js`)، فلو انحذف تطبيق Access بالغلط تبقى اللوحة مقفلة (404).
+
+- `/api/stats` الصفحة، و`/api/stats/app.js` و`/api/stats/app.css` ملفاتها (البناء ينسخ `admin/public`
+  إلى `dist/api/stats/`، ولا تُعطى إلا بعد فحص Access، ولا تدخل في ذاكرة الموقع على أجهزة الطلاب).
+- `/api/stats/data` الأرقام (JSON)، بنفس فلاتر الصفحة.
 
 ## ما فيها
 
@@ -38,35 +42,13 @@ SQL، والباقي يُحسب في الدالة. أسفل اللوحة يظه�
 ## تجربتها محليًا (بيانات مُختلَقة)
 
 ```
-cd admin
-node build.mjs && node dev.mjs     # http://localhost:8788
+node admin/dev.mjs     # http://localhost:8788/api/stats
 ```
 
-## الإعداد على Cloudflare (مرة واحدة)
+## الإعداد على Cloudflare
 
-1. **المشروع**: Workers & Pages ← Create ← Pages ← Connect to Git ← `ji2v111/jadwal`.
-   - Project name: `jadwal-admin`
-   - Production branch: `main`
-   - Framework preset: None
-   - Root directory: `admin`
-   - Build command: `node build.mjs`
-   - Build output directory: `dist`
-   - Environment variable: `NODE_VERSION` = `22`
-   - (اختياري) Settings ← Builds ← Build watch paths ← Include: `admin/*`, `lib/*`, `public/i18n.js`،
-     عشان ما يُبنى مع كل تغيير في الموقع الرئيسي.
-2. **قاعدة البيانات**: jadwal-admin ← Settings ← Bindings ← Add ← D1 database: الاسم `DB`،
-   القاعدة `jadwal-sections`. للإنتاج والمعاينة كليهما.
-3. **Access**: Zero Trust ← Access ← Applications ← Add ← Self-hosted:
-   - Application name: `Jadwal admin`
-   - Domains: `jadwal-admin.pages.dev` و `*.jadwal-admin.pages.dev` (الثاني لروابط المعاينة)
-   - Policy: سياسة `admin` الموجودة (Allow ← بريدك).
-   - بعد الحفظ انسخ **Application Audience (AUD) Tag**.
-   - إن رفض Access نطاق `pages.dev`: jadwal-admin ← Settings ← General ← Enable access policy
-     (يصنع تطبيقًا لـ `*.jadwal-admin.pages.dev`)، ثم افتحه في Zero Trust وأضف له النطاق
-     `jadwal-admin.pages.dev` وسياسة `admin`.
-4. **المتغيرات**: jadwal-admin ← Settings ← Variables and Secrets (للإنتاج والمعاينة):
-   - `ACCESS_TEAM_DOMAIN` = `<فريقك>.cloudflareaccess.com`
-   - `ACCESS_AUD` = الـ AUD Tag (لو صار عندك أكثر من تطبيق: افصل بينها بفاصلة `,`)
-5. Deployments ← Retry deployment.
+لا يحتاج مشروعًا منفصلًا: تطبيق Access الموجود للموقع على المسار `api/stats` يغطي الصفحة وكل ما تحتها
+(`/api/stats/...`)، والمتغيرات `ACCESS_TEAM_DOMAIN` و`ACCESS_AUD` وربط `DB` موجودة في مشروع الموقع.
+للتأكد: افتح `jadwal-iu.pages.dev/api/stats/data` في نافذة خاصة، لازم يطلب منك Access تسجيل الدخول.
 
 بدون المتغيرات أو بدون توقيع Access صحيح، كل الصفحات ترد 404.

@@ -32,7 +32,7 @@ npm start          # builds dist/ and serves it on http://localhost:3000
 | `tools/build.mjs` | Builds `dist/`: bundles and minifies the code, obfuscates the engine, makes `config.json`, the import bookmark and the service worker |
 | `tools/serve.mjs` | Small local server for `dist/` |
 | `functions/` | Cloudflare functions: sends the guide videos in parts (iPhone Safari needs it), and `api/sections.js` keeps the imported sections |
-| `admin/` | The owner's private numbers dashboard: its own Cloudflare Pages project (`jadwal-admin`), read only on the same D1, behind Cloudflare Access. See `admin/README.md` |
+| `admin/` | The owner's private numbers dashboard, served at `/api/stats` by `functions/api/stats/[[path]].js` (read only on the same D1, behind Cloudflare Access). See `admin/README.md` |
 | `test/` | Tests (`npm test`) |
 
 ## The sample-data demo (`/demo`)
@@ -125,8 +125,8 @@ screen, clicks (the button's own words or the link), imports and searches. Each 
 id (`jadwal.anon` in localStorage) and each visit its own id; no name, student number or IP address.
 The import ties that random id to the college and major (`devices` table).
 
-The owner's page: `/api/stats`, behind Cloudflare Access (sign in with the owner's email). The
-function checks the Access token again (`lib/access.js`) and needs `ACCESS_TEAM_DOMAIN` and
+The owner's dashboard: `/api/stats` (page, files and `/api/stats/data`), behind Cloudflare Access
+(sign in with the owner's email). The function checks the Access token again (`lib/access.js`) and needs `ACCESS_TEAM_DOMAIN` and
 `ACCESS_AUD` set on the Pages project; without them, or without a good token, it answers 404.
 
 ## Cloudflare settings for the protections

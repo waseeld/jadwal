@@ -1,4 +1,4 @@
-// The owner's dashboard: reads /api/stats (counts only) and draws it. Arabic, right to left, in
+// The owner's dashboard: reads /api/stats/data (counts only) and draws it. Arabic, right to left, in
 // Jadwal's own colours. Every chart has its numbers in a table too (افتح الجدول).
 const NONE = '__none__', EMPTY = '__empty__';
 const $ = (s, el = document) => el.querySelector(s);
@@ -99,7 +99,7 @@ async function load() {
   writeUrl(filters);
   document.body.classList.add('busy');
   try {
-    const res = await fetch('/api/stats' + location.search, { headers: { accept: 'application/json' }, credentials: 'same-origin' });
+    const res = await fetch('/api/stats/data' + location.search, { headers: { accept: 'application/json' }, credentials: 'same-origin' });
     if (mine !== loading) return;
     if (res.status === 404 || res.redirected) return show(stateBox('انتهت جلسة الدخول', 'أعد تحميل الصفحة لتسجّل الدخول من جديد عبر Cloudflare Access.'));
     const d = await res.json().catch(() => ({ error: 'unavailable' }));
