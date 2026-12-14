@@ -328,3 +328,4 @@ body { display: grid; grid-template-columns: 292px minmax(0, 1fr); }
 .side .filters input[type="date"] { padding-inline: 6px; font-size: 13px; }
 .side .presets button { font-size: 12.5px; padding: 5px 4px; white-space: nowrap; }
 @media (max-width: 600px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .kpi { padding: 12px; } .kpi-n { font-size: 24px; } }
+.group[hidden], [hidden] { display: none !important; }

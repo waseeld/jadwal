@@ -56,7 +56,7 @@ function readUrl() {
 function writeUrl(f) {
   const q = new URLSearchParams();
   for (const [k, v] of Object.entries(f)) if (v) q.set(k, v);
-  history.replaceState(null, '', '?' + q);
+  history.replaceState(null, '', '?' + q + '#' + current);
 }
 let filters = readUrl();
 let last = null;
@@ -129,23 +129,31 @@ $('#side-close').addEventListener('click', () => sideOpen(false));
 $('#scrim').addEventListener('click', () => sideOpen(false));
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.classList.contains('side-open')) sideOpen(false); });
 $('#side-nav').addEventListener('click', (e) => { if (e.target.closest('a') && document.body.classList.contains('side-open')) sideOpen(false); });
-// The link of the group nearest the top of the screen is marked.
-let spy = null;
-function watchGroups() {
-  spy?.disconnect();
-  const links = [...document.querySelectorAll('#side-nav a')];
-  const seen = new Map();
-  spy = new IntersectionObserver((entries) => {
-    for (const e of entries) seen.set(e.target.id, e.isIntersecting ? e.boundingClientRect.top : null);
-    const visible = [...seen].filter(([, top]) => top != null).sort((a, b) => Math.abs(a[1]) - Math.abs(b[1]));
-    const id = visible[0]?.[0];
-    if (id) for (const a of links) a.setAttribute('aria-current', String(a.getAttribute('href') === '#' + id));
-  }, { rootMargin: '-10% 0px -55% 0px' });
-  for (const a of links) { const g = document.getElementById(a.getAttribute('href').slice(1)); if (g) spy.observe(g); }
+// One section at a time: the one picked in the side bar (kept in the address after #, so a reload
+// opens the same one). Its place on the page is kept too, through a reload or a filter change.
+const GROUPS = [...document.querySelectorAll('#side-nav a')].map((a) => a.getAttribute('href').slice(1));
+let current = GROUPS.includes(location.hash.slice(1)) ? location.hash.slice(1) : GROUPS[0];
+const placeKey = () => 'jadwal.admin.y.' + current;
+function showGroup() {
+  for (const id of GROUPS) { const g = document.getElementById(id); if (g) g.hidden = id !== current; }
+  for (const a of document.querySelectorAll('#side-nav a')) a.setAttribute('aria-current', String(a.getAttribute('href') === '#' + current));
 }
+$('#side-nav').addEventListener('click', (e) => {
+  const a = e.target.closest('a');
+  if (!a) return;
+  e.preventDefault();
+  current = a.getAttribute('href').slice(1);
+  history.replaceState(null, '', location.search + '#' + current);
+  showGroup();
+  window.scrollTo(0, Number(sessionStorage.getItem(placeKey())) || 0);
+});
+let placeTimer = 0;
+window.addEventListener('scroll', () => { clearTimeout(placeTimer); placeTimer = setTimeout(() => sessionStorage.setItem(placeKey(), String(Math.round(scrollY))), 150); }, { passive: true });
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+showGroup();
 
 // ---------- loading ----------
-let loading = 0;
+let loading = 0, first = true;
 async function load() {
   const mine = ++loading;
   writeUrl(filters);
@@ -163,8 +171,15 @@ async function load() {
     filters = { ...filters, from: f.from, to: f.to, term: filters.term, day: f.day || '', wd: f.wd >= 0 ? String(f.wd) : '', hour: f.hour >= 0 ? String(f.hour) : '' };
     writeUrl(filters);
     fillFilters(d);
+    // The same place on the page after the numbers are drawn again (a filter, a pick, «تحديث» or a reload).
+    const y = first ? Number(sessionStorage.getItem(placeKey())) || 0 : scrollY;
+    const keep = document.documentElement.style.minHeight;
+    document.documentElement.style.minHeight = document.documentElement.scrollHeight + 'px';
     show(...render(d));
-    watchGroups();
+    showGroup();
+    window.scrollTo(0, y);
+    document.documentElement.style.minHeight = keep;
+    first = false;
     $('#updated').textContent = `حُدّث ${new Intl.DateTimeFormat('ar-SA-u-nu-latn', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Riyadh' }).format(new Date())} بتوقيت الرياض`;
   } catch {
     if (mine === loading) show(stateBox('لا اتصال', 'تحقق من الإنترنت ثم اضغط «تحديث».'));
@@ -657,8 +672,8 @@ function render(d) {
     d.sample ? h('p', { class: 'sample' }, 'بيانات مُختلَقة للمعاينة فقط، ليست أرقام جدول الحقيقية.') : null,
     h('div', { class: 'range' }, h('h1', {}, f.day ? dayName(f.day, true) : `${dayName(f.from, true)} – ${dayName(f.to, true)}`)),
     picks(f),
-    kpis(d),
-    group('g-overview', 1, 'نظرة عامة', 'الطلاب كل يوم، ومتى يزورون الموقع.',
+    group('g-overview', 1, 'نظرة عامة', 'الأرقام الكبرى، والطلاب كل يوم، ومتى يزورون الموقع.',
+      full(kpis(d)),
       full(card('كل يوم', 'بتوقيت الرياض. الطالب «جديد» في يوم أول زيارة له على الإطلاق.', dailyChart(d))),
       full(card('أوقات الذروة', 'الزيارات حسب يوم الأسبوع والساعة (الرياض).', heatmap(d)))),
     group('g-journey', 2, 'رحلة الطالب والزيارات', 'من فتح الموقع حتى حفظ الجدول، وكم تطول الزيارة.',
