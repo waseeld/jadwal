@@ -7,7 +7,8 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-export const ADMIN_FILES = { 'index.html': 'text/html; charset=utf-8', 'app.js': 'text/javascript; charset=utf-8', 'app.css': 'text/css; charset=utf-8' };
+export const ADMIN_FILES = { 'index.html': 'text/html; charset=utf-8', 'app.js': 'text/javascript; charset=utf-8', 'app.css': 'text/css; charset=utf-8',
+  'feedback.js': 'text/javascript; charset=utf-8', 'feedback.css': 'text/css; charset=utf-8' };
 export const ADMIN_MODULE = ROOT + 'lib/admin-files.js';
 
 export function adminFilesSource() {

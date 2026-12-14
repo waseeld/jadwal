@@ -1,6 +1,13 @@
 // Arabic first, English second.
 export const STR = {
   ar: {
+    feedbackLink: 'ملاحظة أو مساعدة',
+    feedbackShort: 'ملاحظة',
+    termsTitle: 'قبل ما نبحث لك',
+    termsText: 'جدول أداة مستقلة ترتّب جدولك من الشعب اللي في البوابة، وما تسجّل عنك. نتائجها مبنية على وقت الاستيراد، فتأكد من جدولك في البوابة قبل التسجيل. ونحفظ أرقامًا بسيطة بدون اسمك ولا رقمك الجامعي عشان نحسّن الموقع.',
+    termsAgree: 'أوافق على', termsAnd: ' و', termsTerms: 'الشروط', termsPrivacy: 'الخصوصية',
+    termsGo: 'ابدأ البحث', termsLater: 'لاحقاً', termsArt: 'طالب وشعار جدول يتصافحان',
+    termsNeeded: 'علّم على الموافقة أولاً.',
     brand: 'جدول',
     langSwitch: 'English',
     offShort: 'عطلة', lunchShort: 'غداء', ofN: (i, n) => `الجدول ${i} من ${n}`, prev: 'السابق', next: 'التالي',
@@ -218,7 +225,7 @@ export const STR = {
     donateNote: 'الدعم تطوعي تماماً: لا نتحقق من التحويل، ولا يغيّر شيئاً في الخدمة. جزاك الله خيراً.',
     donateMissing: 'بيانات الدعم غير متاحة الآن.',
     donateClose: 'إغلاق',
-    donateHidden: 'لن نعرض هذا مرة أخرى. رابط «ادعم جدول» يبقى أسفل الصفحة.',
+    donateHidden: 'لن نعرض هذا مرة أخرى. زر «ادعم» يبقى أعلى الصفحة.',
     deleteData: 'حذف بياناتي من هذا الجهاز',
     deleteConfirm: 'سيُحذف من هذا المتصفح فقط: المقررات، والرغبات، والنتائج. متابعة؟',
     regSoon: 'التسجيل يفتح قريباً', regOpen: 'التسجيل مفتوح الآن',
@@ -327,6 +334,13 @@ export const STR = {
 
   en: {
     brand: 'Jadwal',
+    feedbackLink: 'Feedback or help',
+    feedbackShort: 'Feedback',
+    termsTitle: 'Before we search',
+    termsText: 'Jadwal is an independent tool that arranges your schedule from the sections in the portal; it does not register you. Results reflect the moment you imported, so check your schedule in the portal before registering. We keep simple numbers, never your name or student number, to improve the site.',
+    termsAgree: 'I agree to the', termsAnd: ' and ', termsTerms: 'Terms', termsPrivacy: 'Privacy',
+    termsGo: 'Start the search', termsLater: 'Later', termsArt: 'A student and the Jadwal logo shaking hands',
+    termsNeeded: 'Tick the box to agree first.',
     langSwitch: 'العربية',
     offShort: 'Off', lunchShort: 'Lunch', ofN: (i, n) => `Schedule ${i} of ${n}`, prev: 'Previous', next: 'Next',
     termName: (y, n) => `Term ${n}, ${y}`, termStarts: (d) => `Starts ${d}`,
@@ -542,7 +556,7 @@ export const STR = {
     donateNote: 'Support is fully voluntary: we do not check transfers, and it changes nothing in the service. Thank you!',
     donateMissing: 'Support details are not available right now.',
     donateClose: 'Close',
-    donateHidden: 'We will not show this again. The "Support Jadwal" link stays at the bottom of the page.',
+    donateHidden: 'We will not show this again. The "Support" button stays at the top of the page.',
     deleteData: 'Delete my data from this device',
     deleteConfirm: 'This clears this browser only: courses, wishes and results. Continue?',
     regSoon: 'Registration opens soon', regOpen: 'Registration is open',

@@ -1,0 +1,100 @@
+/* ================= Feedback («ملاحظة»): the button, the form, the thank-you, the replies ================= */
+/* «ملاحظة» sits beside «ادعم» and the language button and moves like them: on hover the word
+   slides away and a speech bubble rolls in, then nods (app-pay.css has the shared motion). */
+.donate-btn.fb-btn { background: var(--tint); border-color: var(--green); color: var(--green-deep); }
+.donate-btn.fb-btn:hover { background: #CDE2D4; }
+.fb-btn .ic { color: var(--green-deep); fill: rgba(46, 106, 78, .14); }
+.side-foot .donate-btn.fb-btn { background: rgba(255, 255, 255, .12); border-color: rgba(255, 255, 255, .45); color: #fff; }
+.side-foot .donate-btn.fb-btn:hover { background: rgba(255, 255, 255, .2); }
+.side-foot .fb-btn .ic, .l-nav .fb-btn .ic { color: #fff; fill: rgba(255, 255, 255, .2); }
+.l-nav .donate-btn.fb-btn { background: rgba(255, 255, 255, .12); border-color: rgba(255, 255, 255, .45); color: #fff; }
+@media (hover: hover) { .fb-btn:hover .lang-globe .ic { animation: fb-nod .6s .3s ease-out; } }
+@keyframes fb-nod { 30% { transform: rotate(-12deg) scale(1.1); } 60% { transform: rotate(8deg); } 100% { transform: none; } }
+
+/* ---------- agreeing to the terms (before the first search) ---------- */
+.sheet.sheet-terms { max-width: 540px; }
+.terms-art { margin: 0 0 14px; }
+.terms-art canvas { display: block; width: 100%; height: auto; aspect-ratio: 52 / 17; border-radius: 18px; background: #1F4D38; }
+.sheet-terms .d-head p { font-size: 14.5px; color: var(--ink-2); margin: 6px 0 0; }
+.terms-agree { position: relative; display: flex; align-items: center; gap: 12px; margin: 16px 0 6px; padding: 12px 14px; border-radius: var(--r);
+  border: 1.5px solid var(--line); background: var(--surface); cursor: pointer; font-size: 15px; transition: border-color var(--duration-quick), background-color var(--duration-quick); }
+.terms-agree:hover { border-color: var(--green); }
+.sheet .terms-agree .terms-check { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.terms-agree a { position: relative; z-index: 1; font-weight: 600; }
+.terms-tick { width: 26px; height: 26px; flex: none; border-radius: 8px; border: 2px solid var(--line); display: grid; place-items: center; color: #fff; background: var(--surface);
+  transition: background-color var(--duration-quick), border-color var(--duration-quick), transform var(--duration-micro); }
+.terms-tick .ic { width: 18px; height: 18px; stroke-width: 2.6; opacity: 0; transform: scale(.4); transition: opacity var(--duration-quick), transform var(--duration-fast) var(--ease-smooth-out); }
+.terms-agree:has(.terms-check:checked) { border-color: var(--green); background: var(--ok-soft); }
+.terms-check:checked ~ .terms-tick { background: var(--green); border-color: var(--green); }
+.terms-check:checked ~ .terms-tick .ic { opacity: 1; transform: none; }
+.terms-check:focus-visible ~ .terms-tick { outline: 2.5px solid var(--green); outline-offset: 2px; }
+.terms-err { margin: 0 0 6px; font-size: 13.5px; color: var(--warn); }
+.terms-err[hidden] { display: none; }
+.terms-go { margin-top: 8px; }
+.sheet-terms:not(:has(.terms-check:checked)) .terms-go { opacity: .55; }
+
+/* ---------- the form ---------- */
+.sheet.fb-sheet { max-width: 560px; padding: 22px 20px calc(20px + env(safe-area-inset-bottom)); }
+.fb-head { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 14px; }
+.fb-head h2 { font-size: 20px; margin: 2px 0 2px; }
+.fb-head p { margin: 0; font-size: 14px; }
+.fb-head-ic { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 14px; background: var(--tint); color: var(--green-deep); }
+.fb-form { display: grid; gap: 14px; }
+.fb-set { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 8px; }
+.fb-set legend, .fb-label { font-size: 14.5px; font-weight: 600; padding: 0; margin-bottom: 8px; color: var(--ink); }
+.fb-set legend { float: inline-start; width: 100%; }
+.fb-opt { font-weight: 400; color: var(--ink-2); font-size: 13px; }
+.fb-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.fb-chip { position: relative; cursor: pointer; }
+.sheet .fb-chip input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: pointer; }
+.fb-chip span {
+  display: inline-flex; align-items: center; min-height: 38px; padding: 6px 14px; border-radius: 999px;
+  border: 1.5px solid var(--line); background: var(--surface); font-size: 14px; color: var(--ink);
+  transition: background-color var(--duration-quick), border-color var(--duration-quick), color var(--duration-quick), transform var(--duration-micro);
+}
+.fb-chip:hover span { border-color: var(--green); }
+.fb-chip input:checked + span { background: var(--green); border-color: var(--green); color: #fff; font-weight: 600; }
+.fb-chip input:focus-visible + span { outline: 2.5px solid var(--green); outline-offset: 2px; }
+.fb-chip:active span { transform: scale(.96); }
+.fb-set textarea {
+  width: 100%; min-height: 104px; resize: vertical; padding: 10px 12px; border-radius: var(--r);
+  border: 1.5px solid var(--line); background: var(--surface); font-size: 15.5px; line-height: 1.6; text-align: start;
+}
+.fb-set textarea:focus { border-color: var(--green); outline: none; box-shadow: 0 0 0 3px var(--tint); }
+.fb-count { justify-self: end; font-size: 12px; color: var(--ink-2); margin-top: -4px; }
+.fb-count.is-near { color: var(--warn); }
+.fb-err { margin: 0; padding: 8px 12px; border-radius: var(--r-sm); background: var(--warn-soft); color: var(--warn); font-size: 14px; }
+.fb-err[hidden] { display: none; }
+.fb-actions { display: grid; justify-items: center; gap: 4px; }
+.fb-send[disabled] { opacity: .7; cursor: progress; }
+.fb-privacy { margin: 0; font-size: 12.5px; color: var(--ink-2); text-align: center; }
+
+/* ---------- sent: a check mark that draws itself ---------- */
+.fb-done { display: grid; justify-items: center; text-align: center; gap: 6px; padding: 14px 6px 4px; }
+.fb-done h2 { font-size: 22px; margin: 6px 0 0; color: var(--green-deep); }
+.fb-done p { max-width: 380px; margin: 0 0 12px; }
+.fb-check { width: 86px; height: 86px; }
+.fb-ring { fill: var(--tint); stroke: var(--green); stroke-width: 2.5; }
+.fb-tick { fill: none; stroke: var(--green-deep); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+@media (prefers-reduced-motion: no-preference) {
+  .fb-check { animation: fb-pop 520ms var(--ease-smooth-out) both; }
+  .fb-ring { stroke-dasharray: 145; stroke-dashoffset: 145; animation: fb-draw 560ms var(--ease-smooth-out) forwards; }
+  .fb-tick { stroke-dasharray: 40; stroke-dashoffset: 40; animation: fb-draw 360ms 420ms var(--ease-smooth-out) forwards; }
+  .fb-done h2, .fb-done p, .fb-done .btn { animation: fb-rise 420ms var(--ease-smooth-out) both; }
+  .fb-done h2 { animation-delay: 520ms; } .fb-done p { animation-delay: 600ms; } .fb-done .btn { animation-delay: 680ms; }
+}
+@keyframes fb-draw { to { stroke-dashoffset: 0; } }
+@keyframes fb-pop { 0% { transform: scale(.6); opacity: 0; } 60% { transform: scale(1.06); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes fb-rise { from { opacity: 0; transform: translateY(8px); } }
+
+/* ---------- the owner's reply ---------- */
+.fb-replies { display: grid; gap: 12px; margin-bottom: 16px; max-height: 56dvh; overflow-y: auto; }
+.fb-reply { border: 1px solid var(--line-soft); border-radius: var(--r); padding: 12px 14px; background: var(--marble); display: grid; gap: 8px; }
+.fb-reply-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+.fb-reply-tags span { font-size: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 1px 10px; color: var(--ink-2); }
+.fb-mine, .fb-theirs { margin: 0; display: grid; gap: 2px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.fb-mine { color: var(--ink-2); font-size: 14px; border-inline-start: 3px solid var(--line); padding-inline-start: 10px; }
+.fb-theirs { background: var(--surface); border-radius: var(--r-sm); padding: 10px 12px; border-inline-start: 3px solid var(--green); font-size: 15px; }
+.fb-mine small, .fb-theirs small { font-size: 12px; color: var(--ink-2); font-weight: 600; }
+.fb-theirs small { color: var(--green-deep); }
+@media (prefers-reduced-motion: reduce) { .fb-chip span, .terms-tick, .terms-tick .ic { transition: none; } .fb-btn .lang-globe .ic { animation: none !important; } }

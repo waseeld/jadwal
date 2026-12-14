@@ -67,6 +67,10 @@ export const LEGAL = {
           'ونحفظ لكل متصفح رقماً عشوائياً لا يدل عليك، ومعه كليتك وتخصصك ومقرراتك، والصفحات التي فتحتها والأزرار التي ضغطتها ومدة بقائك، لنفهم كيف يُستخدم جدول ونحسّنه.',
           'البحث عن أفضل الجداول يجري في متصفحك، ورغباتك ونتائجك لا تُرسل إلى أي مكان.',
         ] },
+        { h: 'الملاحظات', p: [
+          'إذا أرسلت ملاحظة من زر «ملاحظة»، نحفظ القسم والسبب اللذين اخترتهما، والوصف إن كتبته، والصفحة واللغة ونوع الجهاز (جوال أو كمبيوتر)، مع الرقم العشوائي لمتصفحك حتى يظهر لك ردّنا على هذا الجهاز.',
+          'لا تكتب في الملاحظة اسمك أو رقمك الجامعي أو أي بيانات خاصة.',
+        ] },
         { h: 'ما يبقى على جهازك', p: [
           'يحفظ متصفحك مقرراتك ورغباتك ونتائجك لتكمل لاحقاً، واختيارك إن طلبت ألا نعرض لك طلب الدعم مرة أخرى.',
           'زر «حذف بياناتي من هذا الجهاز» أسفل الصفحة يحذفها كلها من هذا المتصفح.',
@@ -162,6 +166,10 @@ export const LEGAL = {
           'We keep the offered sections, to build the term\'s list of sections and keep students\' schedules up to date.',
           'For each browser we keep a random number that does not point to you, with your college, major and courses, and the pages you opened, the buttons you pressed and how long you stayed, to understand how Jadwal is used and improve it.',
           'The search for the best schedules runs in your browser; your wishes and results are never sent anywhere.',
+        ] },
+        { h: 'Feedback', p: [
+          'If you send a note with the "Feedback" button, we keep the part and reason you picked, the details if you wrote any, the page, the language and the kind of device (phone or computer), with your browser\'s random number so our reply shows on this device.',
+          'Please do not put your name, student number or anything private in a note.',
         ] },
         { h: 'What stays on your device', p: [
           'Your browser keeps your courses, wishes and results so you can continue later, and your choice if you asked us not to show the support request again.',

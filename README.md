@@ -144,3 +144,15 @@ The owner's dashboard: `/api/stats` (page, files and `/api/stats/data`), behind 
    the path `api/stats`, save (rename it if asked). Re-enable the preview policy afterwards if
    previews should stay private (Cloudflare docs: Pages known issues, "Enable Access on your
    pages.dev domain").
+
+## Feedback (`/api/feedback`)
+
+The «ملاحظة» button on every page (not on the demo site) opens a short form: the part of the site,
+a reason, and an optional description (1000 characters at most). `functions/api/feedback.js` checks
+every field again (`lib/feedback.js`): same-site JSON only, fixed lists for the part and reason,
+text cleaned of control and direction-override characters, a fresh Cloudflare Turnstile token for
+each note (while `TURNSTILE_SECRET` is set), 3 a minute per browser in memory, and 5 an hour, 15 a
+day per browser and 2000 a day in all, kept in D1 (`feedback` table, made on first use). The note is
+kept with the browser's random id, so the owner's reply from the dashboard (`/api/stats`, section
+«الملاحظات», behind Cloudflare Access) shows on that browser's next visit. Text is shown with
+`textContent` only, on both sides.
