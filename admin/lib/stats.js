@@ -155,7 +155,7 @@ export const QUERIES = {
       json_each(s.meetings) m
     WHERE s.term = p.term AND ((p.college = '' AND p.major = '' AND p.campus = '') OR k.code IS NOT NULL)
     GROUP BY 1, 2, 3, 4`,
-  sectionGrid: `SELECT s.code, s.name, s.type, s.number, s.status, top.people FROM sections s JOIN (
+  sectionGrid: `SELECT s.code, s.name, s.type, s.number, s.status, s.meetings, top.people FROM sections s JOIN (
       SELECT k.code, COALESCE(pop.people, 0) AS people FROM (SELECT DISTINCT code FROM sections, p WHERE sections.term = p.term) k
       LEFT JOIN (SELECT c.code, COUNT(DISTINCT f.person) AS people FROM device_courses c JOIN dev d ON d.anon = c.anon JOIN fprof f ON f.person = d.person, p
         WHERE c.term = p.term GROUP BY c.code) pop ON pop.code = k.code, p
@@ -248,7 +248,11 @@ function gridOf(rows) {
   for (const x of rows) {
     let c = by.get(x.code);
     if (!c) by.set(x.code, (c = { code: x.code, name: x.name, people: x.people, sections: [] }));
-    c.sections.push({ type: x.type, number: x.number, status: x.status });
+    // When it meets (day 1 Sunday, minutes from midnight), for picking an hour on the sections' week.
+    let m = [];
+    try { m = JSON.parse(x.meetings || '[]'); } catch { m = []; }
+    const meets = (Array.isArray(m) ? m : []).filter((t) => Number.isInteger(t?.day) && t.end > t.start).map((t) => [t.day, t.start, t.end]);
+    c.sections.push({ type: x.type, number: x.number, status: x.status, meets });
   }
   return [...by.values()];
 }

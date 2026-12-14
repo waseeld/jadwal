@@ -474,6 +474,16 @@ function courses(d) {
 // The sections as the week, like the peak hours: day x hour, how many sections meet then.
 const SEC_DAYS = ['', 'الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 let secMode = 'all';
+// The hour picked on the sections' week: { day (1 Sunday, 0 every day), h (-1 the whole day) }.
+// It stays on this card: it shows which courses meet then (a section's hours have nothing to do
+// with when students visit, so the rest of the dashboard is not cut by it).
+let secPick = null, secRedraw = null;
+const secMeets = (sec, p) => sec.meets.some(([day, start, end]) => (!p.day || day === p.day) && (p.h < 0 || (start < (p.h + 1) * 60 && end > p.h * 60)));
+const secPickName = (p) => (p.day && p.h >= 0 ? `${SEC_DAYS[p.day]} ${hourName(p.h)} – ${hourName(p.h + 1)}` : p.day ? `يوم ${SEC_DAYS[p.day]}` : `الساعة ${hourName(p.h)} – ${hourName(p.h + 1)}`);
+function secChoose(p) {
+  secPick = secPick && secPick.day === p.day && secPick.h === p.h ? null : p;
+  secRedraw?.();
+}
 function sectionWeek(d) {
   const cells = d.sectionWeek;
   if (!cells.length) return empty('لا شعب لهذا الفصل');
@@ -486,15 +496,18 @@ function sectionWeek(d) {
     const max = Math.max(...cells.map(val)) || 1;
     const peak = cells.reduce((a, b) => (val(b) > val(a) ? b : a));
     const hours = hi - lo + 1;
-    const grid = h('div', { class: 'heat sec ' + secMode, style: `grid-template-columns:64px repeat(${hours}, minmax(26px, 1fr))`, role: 'grid', 'aria-label': 'الشعب حسب اليوم والساعة' },
+    const sp = secPick, inP = (dd, hr) => !sp || ((!sp.day || sp.day === dd) && (sp.h < 0 || sp.h === hr));
+    const head = (cls, label, p, tip) => { const el = h('span', { class: cls }, label); hoverTip(el, [tip, secPick && secPick.day === p.day && secPick.h === p.h ? 'اضغط للإلغاء' : 'اضغط لعرض مقرراتها تحت']); return pickable(el, () => secChoose(p), secPick && secPick.day === p.day && secPick.h === p.h); };
+    const grid = h('div', { class: 'heat sec ' + secMode + (sp ? ' picking' : ''), style: `grid-template-columns:64px repeat(${hours}, minmax(26px, 1fr))`, role: 'grid', 'aria-label': 'الشعب حسب اليوم والساعة' },
       h('span', { class: 'heat-corner' }),
-      Array.from({ length: hours }, (_, i) => h('span', { class: 'heat-hour' }, hourName(lo + i))),
-      days.map((dd) => [h('span', { class: 'heat-day' }, SEC_DAYS[dd] || dd), Array.from({ length: hours }, (_, i) => {
+      Array.from({ length: hours }, (_, i) => head('heat-hour', hourName(lo + i), { day: 0, h: lo + i }, `${hourName(lo + i)} – ${hourName(lo + i + 1)} في كل الأيام`)),
+      days.map((dd) => [head('heat-day', SEC_DAYS[dd] || dd, { day: dd, h: -1 }, `يوم ${SEC_DAYS[dd]} كله`), Array.from({ length: hours }, (_, i) => {
         const c = at.get(`${dd}-${lo + i}`), v = val(c);
-        const el = h('span', { class: 'heat-cell' + (c && c === peak && v ? ' peak' : ''), style: v ? shade(v, max, secMode === 'all' ? GREENS : BRASS) : null, 'data-zero': v ? null : '' },
+        const mine = sp && sp.day === dd && sp.h === lo + i;
+        const el = h('span', { class: 'heat-cell' + (c && c === peak && v ? ' peak' : '') + (inP(dd, lo + i) ? '' : ' off'), style: v ? shade(v, max, secMode === 'all' ? GREENS : BRASS) : null, 'data-zero': v ? null : '' },
           secMode === 'rate' && c?.all ? h('i', {}, `${Math.round(100 * v)}`) : c && secMode !== 'rate' && v ? h('i', {}, v) : null);
-        hoverTip(el, [`${SEC_DAYS[dd]} ${hourName(lo + i)} – ${hourName(lo + i + 1)}`, `${n(c?.all || 0)} شعبة تُدرَّس`, `منها ${n(c?.closed || 0)} مغلقة (${pct(c?.closed || 0, c?.all || 0)})`]);
-        return el;
+        hoverTip(el, [`${SEC_DAYS[dd]} ${hourName(lo + i)} – ${hourName(lo + i + 1)}`, `${n(c?.all || 0)} شعبة تُدرَّس`, `منها ${n(c?.closed || 0)} مغلقة (${pct(c?.closed || 0, c?.all || 0)})`, mine ? 'اضغط للإلغاء' : 'اضغط لعرض مقررات هذه الساعة تحت']);
+        return c ? pickable(el, () => secChoose({ day: dd, h: lo + i }), mine) : el;
       })]));
     const pk = peak && val(peak) ? `${SEC_DAYS[peak.day]} ${hourName(peak.h)}` : '—';
     const say = { all: `أزحم ساعة: ${pk} (${n(peak.all)} شعبة).`, closed: `أكثر ساعة فيها شعب مغلقة: ${pk} (${n(peak.closed)} مغلقة).`, rate: `أعلى نسبة إغلاق: ${pk} (${pct(peak.closed, peak.all)} من ${n(peak.all)} شعبة).` }[secMode];
@@ -505,32 +518,47 @@ function sectionWeek(d) {
   const seg = h('div', { class: 'presets seg', role: 'group', 'aria-label': 'ماذا تعرض' }, modes.map(([k, label]) => h('button', { type: 'button', 'aria-pressed': String(secMode === k),
     onclick: (e) => { secMode = k; for (const b of seg.children) b.setAttribute('aria-pressed', String(b === e.currentTarget)); draw(); } }, label)));
   draw();
-  return h('div', {}, seg, box);
+  return h('div', {}, seg, box, h('p', { class: 'note' }, 'اضغط خانة (أو اسم يوم أو ساعة) لترى تحت أي المقررات وأي شعبها تُدرَّس في ذلك الوقت.'));
 }
 // Every section of the most imported courses, one square each: open or closed.
 function sectionGrid(d) {
   if (!d.sectionGrid.length) return empty('لا شعب لهذا الفصل');
+  const sp = secPick;
+  const list = sp ? d.sectionGrid.filter((c) => c.sections.some((x) => secMeets(x, sp))) : d.sectionGrid;
+  const inSlot = sp ? list.flatMap((c) => c.sections.filter((x) => secMeets(x, sp))) : [];
   const changed = new Set(d.changes.map((c) => c.code)), waiting = new Set(d.pending.map((c) => c.code));
   return h('div', {},
     h('div', { class: 'legend' }, h('span', { class: 'sw sq-open' }), 'مفتوحة', h('span', { class: 'sw sq-closed' }), 'مغلقة', h('span', { class: 'sw sq-prac' }), 'عملي (إطار)',
       h('span', { class: 'tag t-changed' }, 'تغيّر في الفترة'), h('span', { class: 'tag t-wait' }, 'نسخة تنتظر طالبًا ثانيًا')),
-    h('ol', { class: 'sgrid' }, d.sectionGrid.map((c) => {
+    sp ? h('div', { class: 'picks' }, h('span', { class: 'muted' }, 'معروض:'),
+      h('button', { type: 'button', class: 'x-chip', onclick: () => secChoose(sp), 'aria-label': `إزالة الوقت: ${secPickName(sp)}` }, h('small', {}, 'الوقت'), ` ${secPickName(sp)} `, h('span', { 'aria-hidden': 'true' }, '×')),
+      h('span', {}, `${n(list.length)} مقرر · ${n(inSlot.length)} شعبة تُدرَّس فيه، منها ${n(inSlot.filter((x) => x.status === 'closed').length)} مغلقة`)) : null,
+    sp && !list.length ? empty('لا مقرر من هذه المقررات يُدرَّس في هذا الوقت') : null,
+    h('ol', { class: 'sgrid' }, list.map((c) => {
       const closed = c.sections.filter((s) => s.status === 'closed').length;
       const row = h('li', {},
         h('span', { class: 'sg-name' }, h('b', {}, c.code), h('small', {}, c.name),
           changed.has(c.code) ? h('span', { class: 'tag t-changed' }, 'تغيّر') : null, waiting.has(c.code) ? h('span', { class: 'tag t-wait' }, 'ينتظر') : null),
         h('span', { class: 'sg-cells' }, c.sections.map((s) => {
-          const sq = h('span', { class: `sq ${s.status === 'closed' ? 'sq-closed' : 'sq-open'}${s.type === 'practical' ? ' sq-prac' : ''}` });
-          hoverTip(sq, [`${c.code} شعبة ${s.number}`, `${s.type === 'practical' ? 'عملي' : 'نظري'} · ${s.status === 'closed' ? 'مغلقة' : 'مفتوحة'}`]);
+          const sq = h('span', { class: `sq ${s.status === 'closed' ? 'sq-closed' : 'sq-open'}${s.type === 'practical' ? ' sq-prac' : ''}${sp && !secMeets(s, sp) ? ' off' : ''}` });
+          const when = s.meets.map(([day, a, b]) => `${SEC_DAYS[day] || day} ${clock(a)}–${clock(b)}`).join('، ');
+          hoverTip(sq, [`${c.code} شعبة ${s.number}`, `${s.type === 'practical' ? 'عملي' : 'نظري'} · ${s.status === 'closed' ? 'مغلقة' : 'مفتوحة'}`, when || 'بلا موعد']);
           return sq;
         })),
         h('span', { class: 'sg-n' }, `${n(closed)}/${n(c.sections.length)}`, h('small', {}, `${n(c.people)} طالب`)));
       return row;
     })),
-    h('p', { class: 'note' }, 'المقررات الأكثر استيرادًا (حتى 40). الرقم: الشعب المغلقة من كل الشعب، وتحته كم طالب استورد المقرر.'));
+    h('p', { class: 'note' }, (sp ? 'الشعب الباهتة لا تُدرَّس في الوقت المختار. ' : '') + 'المقررات الأكثر استيرادًا (حتى 40). الرقم: الشعب المغلقة من كل الشعب، وتحته كم طالب استورد المقرر.'));
 }
 
+const clock = (m) => { const hh = Math.floor(m / 60), mm = m % 60; return `${hh % 12 || 12}:${String(mm).padStart(2, '0')} ${hh < 12 ? 'ص' : 'م'}`; };
 function sections(d) {
+  const box = h('div', {});
+  secRedraw = () => box.replaceChildren(sectionsBody(d));
+  secRedraw();
+  return box;
+}
+function sectionsBody(d) {
   const s = d.sections;
   const tile = (v, label) => h('div', {}, h('b', {}, v), label);
   return h('div', {},

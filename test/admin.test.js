@@ -215,6 +215,11 @@ test('sections as a week: every meeting hour counted, closed ones apart', async 
   for (const x of got.sectionWeek) assert.deepEqual({ all: x.all, closed: x.closed }, want.get(`${x.day}-${x.h}`), `${x.day}-${x.h}`);
   assert.equal(got.sectionGrid.reduce((n, c) => n + c.sections.length, 0), data.sections.length, 'fewer than 40 courses: all of them');
   assert.equal(got.sectionGrid[0].people, Math.max(...got.sectionGrid.map((c) => c.people)), 'most imported first');
+  // Each section's meetings come with it, so a picked hour on the week finds exactly that cell's sections.
+  for (const x of got.sectionWeek) {
+    const hits = got.sectionGrid.flatMap((c) => c.sections).filter((sec) => sec.meets.some(([day, a, b]) => day === x.day && a < (x.h + 1) * 60 && b > x.h * 60));
+    assert.deepEqual([hits.length, hits.filter((sec) => sec.status === 'closed').length], [x.all, x.closed], `picked ${x.day}-${x.h}`);
+  }
   // A major chosen: only the courses its students imported.
   const one = await loadStats(DB, readFilters(params({ from: '2026-12-01', to: '2026-12-31', term: '1448-2', college: 'الدعوة' }), dayStart('2027-06-01')));
   const codes = new Set(data.courses.filter((c) => c.term === '1448-2' && data.devices.find((d) => d.anon === c.anon)?.college === 'الدعوة').map((c) => c.code));
