@@ -2647,7 +2647,15 @@ function startSpace() {
 // Keep the interface on this device (the build makes /sw.js). Later visits load it from the device,
 // and the site works without internet. When a new version is ready, the page
 // reloads once to show it (saved choices are kept in local storage).
-if (!IS_DEMO && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+// This page answering an /api/ or /cdn-cgi/ address (the owner's /api/stats, or Cloudflare Access
+// coming back from sign-in) means an offline copy took the visit: older workers answered every
+// address with this page. Drop them and load the address again from the network, once per tab.
+const STRAY = /^\/(api|cdn-cgi)\//.test(location.pathname);
+if (STRAY && 'serviceWorker' in navigator && !sessionStorage.getItem('jadwal.worker-reset')) {
+  sessionStorage.setItem('jadwal.worker-reset', '1');
+  navigator.serviceWorker.getRegistrations().then((list) => Promise.all(list.map((r) => r.unregister()))).catch(() => {}).finally(() => location.reload());
+}
+if (!IS_DEMO && !STRAY && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   const hadWorker = !!navigator.serviceWorker.controller;
   let reloaded = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadWorker && !reloaded) { reloaded = true; location.reload(); } });

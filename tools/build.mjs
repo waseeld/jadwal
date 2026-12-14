@@ -95,16 +95,20 @@ export function serviceWorkerSource({ version, files }) {
   return `// Made by the build. Keeps the Jadwal site on this device (version ${version}).
 const NAME = 'jadwal-ui-${version}';
 const FILES = ${JSON.stringify(files)};
+const PAGES = /^\\/(demo\\/?)?$/;
 self.addEventListener('install', (e) => e.waitUntil(caches.open(NAME).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys()
   .then((keys) => Promise.all(keys.filter((k) => k.startsWith('jadwal-ui-') && k !== NAME).map((k) => caches.delete(k))))
   .then(() => self.clients.claim())));
 self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url);
-  // Videos, the worker itself, the functions (/api/) and other sites always go to the network.
-  if (e.request.method !== 'GET' || u.origin !== location.origin || u.pathname === '/sw.js' || u.pathname.startsWith('/api/') || /\\.(mp4|webm)$/.test(u.pathname)) return;
-  // The page is kept as "/" (Cloudflare redirects /index.html to /). A kept answer that came
-  // through a redirect is never given to a page load: the browser refuses it.
+  // Videos, the worker itself, the functions (/api/), Cloudflare's own pages (/cdn-cgi/, e.g. the
+  // Access sign-in coming back) and other sites always go to the network.
+  if (e.request.method !== 'GET' || u.origin !== location.origin || u.pathname === '/sw.js' || /^\\/(api|cdn-cgi)\\//.test(u.pathname) || /\\.(mp4|webm)$/.test(u.pathname)) return;
+  // Page loads: only the site's own pages (/ and the /demo sample) get the kept page; any other
+  // address goes to the network. The page is kept as "/" (Cloudflare redirects /index.html to /).
+  // A kept answer that came through a redirect is never given to a page load: the browser refuses it.
+  if (e.request.mode === 'navigate' && !PAGES.test(u.pathname)) return;
   const key = e.request.mode === 'navigate' ? '/' : u.pathname;
   e.respondWith(caches.open(NAME).then((c) => c.match(key)).then((hit) => (hit && !hit.redirected ? hit : fetch(e.request))));
 });
