@@ -53,7 +53,7 @@ function loadScript() {
 }
 
 // Turnstile's token: invisible; a small box shows only in the rare case Cloudflare wants a click.
-async function token() {
+async function token(action = 'write') {
   const ts = await loadScript();
   const box = document.createElement('div');
   box.className = 'ts-box';
@@ -64,13 +64,21 @@ async function token() {
     return await new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error('turnstile timeout')), 60 * 1000);
       const done = (fn) => (v) => { clearTimeout(timer); fn(v); };
-      id = ts.render(box, { sitekey: siteKey, action: 'write', appearance: 'interaction-only', callback: done(resolve),
+      id = ts.render(box, { sitekey: siteKey, action, appearance: 'interaction-only', callback: done(resolve),
         'error-callback': done(() => reject(new Error('turnstile error'))), 'expired-callback': done(() => reject(new Error('turnstile expired'))) });
     });
   } finally {
     try { if (id !== undefined) ts.remove(id); } catch { /* gone */ }
     box.remove();
   }
+}
+
+// A fresh Turnstile token for one action (the feedback form sends one with every note):
+// '' while Turnstile is off. Throws when the check could not be done.
+export async function freshToken(action) {
+  await keyKnown;
+  if (!siteKey) return '';
+  return token(action);
 }
 
 async function makePass(anon) {

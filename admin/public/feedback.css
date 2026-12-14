@@ -1,0 +1,48 @@
+/* The students' feedback in the dashboard (admin/public/feedback.js). Uses the page's colours (app.css). */
+.fb-group { max-width: 1180px; margin: 0 auto; padding: 0 20px 48px; display: grid; gap: 12px; }
+.fb-group > .group-head h2 { font-size: 19px; color: var(--green-deep); }
+.fb-admin { display: grid; gap: 14px; transition: opacity .2s; }
+.fb-admin.is-busy { opacity: .55; }
+.fb-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.fb-bar .presets { width: max-content; }
+.fb-n { display: inline-block; min-width: 20px; font-size: 11.5px; background: var(--marble); border-radius: 999px; padding: 0 6px; margin-inline-start: 2px; }
+.fb-bar .presets button[aria-pressed="true"] .fb-n { background: var(--surface); }
+
+.fb-bds { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.fb-bd-card { padding: 14px 16px; }
+.fb-bd-card h3 { margin: 0 0 8px; }
+.fb-bd { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.fb-bd li { display: grid; grid-template-columns: 9.5em 1fr 2.5em; align-items: center; gap: 8px; font-size: 13.5px; }
+.fb-bd b { font-weight: 600; text-align: end; }
+.fb-bd-bar { height: 8px; background: var(--marble); border-radius: 999px; overflow: hidden; }
+.fb-bd-bar i { display: block; height: 100%; background: var(--green); border-radius: 999px; }
+.fb-bd-bar .w1 { width: 10%; } .fb-bd-bar .w2 { width: 20%; } .fb-bd-bar .w3 { width: 30%; } .fb-bd-bar .w4 { width: 40%; } .fb-bd-bar .w5 { width: 50%; }
+.fb-bd-bar .w6 { width: 60%; } .fb-bd-bar .w7 { width: 70%; } .fb-bd-bar .w8 { width: 80%; } .fb-bd-bar .w9 { width: 90%; } .fb-bd-bar .w10 { width: 100%; }
+
+.fb-list { display: grid; gap: 12px; }
+.fb-item { display: grid; gap: 8px; padding: 16px 18px; border-inline-start: 4px solid var(--line); }
+.fb-item.is-new { border-inline-start-color: var(--green); }
+.fb-item-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+.fb-tags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.fb-reason { background: var(--canvas); color: var(--canvas-ink); }
+.fb-new { font-size: 11.5px; font-weight: 600; color: #fff; background: var(--green); border-radius: 999px; padding: 1px 9px; }
+.fb-when { font-size: 12.5px; }
+.fb-text { margin: 0; font-size: 15px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.fb-meta { margin: 0; font-size: 12.5px; display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.fb-meta span + span::before { content: "·"; margin-inline-end: 12px; color: var(--line); }
+.fb-reply-shown { display: grid; gap: 2px; background: var(--tint); border-radius: var(--r-sm); padding: 10px 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.fb-reply-shown small { font-size: 12px; color: var(--green-deep); font-weight: 600; }
+.fb-item-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.btn.primary { background: var(--green); border-color: var(--green); color: #fff; }
+.btn.primary:hover { background: var(--green-deep); border-color: var(--green-deep); }
+.btn.danger { color: #8A3B1E; }
+.btn:disabled { opacity: .6; cursor: progress; }
+.fb-editor { display: grid; gap: 6px; }
+.fb-editor textarea { font: inherit; font-size: 15px; width: 100%; min-height: 90px; resize: vertical; border: 1.5px solid var(--line); border-radius: var(--r-sm); padding: 8px 10px; background: var(--surface); color: var(--ink); }
+.fb-editor textarea:focus { outline: none; border-color: var(--green); box-shadow: 0 0 0 3px var(--tint); }
+.fb-editor-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+.fb-editor-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.fb-count { font-size: 12px; color: var(--ink-2); }
+.fb-err { margin: 0; font-size: 13px; color: #8A3B1E; background: #F5E4DA; border-radius: var(--r-sm); padding: 6px 10px; }
+.fb-err[hidden] { display: none; }
+@media (max-width: 560px) { .fb-bd li { grid-template-columns: 7.5em 1fr 2em; } .fb-item { padding: 14px; } }
