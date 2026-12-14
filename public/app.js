@@ -1706,13 +1706,13 @@ const copyBtnLabeled = (text, label) => h('button', { class: 'btn small', onclic
 
 function resultCard(res, i) {
   const t = T();
-  const lastEnd = Math.max(...res.courses.flatMap((c) => c.meetings.map((m) => m.end)));
+  const lastEnd = Math.max(0, ...res.courses.flatMap((c) => c.meetings.map((m) => m.end)));
   const off = offDaysOf(res);
   const stat = ([big, small]) => h('div', { class: 'stat' }, h('b', { 'data-swap': '' }, big), h('span', { 'data-swap': '' }, small));
   const stats = [
     [t.offDaysN(res.metrics.daysOff), off.map((d) => t.days[d]).join(t.andJoin) || '—'],
     [t.hoursN(res.metrics.hours), t.hoursRange(state.prefs.minHours, state.prefs.maxHours)],
-    [fmt(lastEnd), t.lastClass],
+    [lastEnd ? fmt(lastEnd) : '—', t.lastClass],
     [res.metrics.gapMinutes ? t.minShort(res.metrics.gapMinutes) : t.noGaps, t.gapsLabel]];
   const term = /^(\d{4})-(\d)$/.exec(siteConfig.term || '');
   const exportOpts = () => ({ lang: state.lang, t, fmtRange, tints: TINTS, busy: state.prefs.busy, lunches: lunchBlocks(res.courses),
@@ -1734,12 +1734,40 @@ function resultCard(res, i) {
         saveMenu(savePng, savePdf),
         h('button', { class: 'icon-btn tool-btn', 'aria-label': t.addCalendar, 'data-label': t.addCalendar, 'data-track': 'save:ics',
           onclick: () => { exportIcs(res, { term: siteConfig, t }); donateNudge(); } }, calIcon()))),
-    weekGrid(res)),
+    linkUnsureNote(res),
+    weekGrid(res),
+    timelessNote(res)),
   h('div', { class: 'res-below' },
     res.needsStaff ? h('div', { class: 'note' }, h('strong', {}, t.staffAsk),
       h('ul', { class: 'reasons' }, res.staffRequests.map((q) => h('li', {}, q.kind === 'closed' ? t.askClosed(q.code, q.number) : t.askUnlinked(q.code, q.numbers))))) : null,
     // The sections of this schedule, always shown, as the slip the student registers from.
     regSlip(res))];
+}
+
+// Beside the week: a course whose theory/practical links were guessed from a mixed row order.
+// It names the course, says why the link can't be known, and opens that very course on the Data
+// page with its sections marked, to pin the right ones.
+function linkUnsureNote(res) {
+  const t = T();
+  const unsure = res.courses.filter((c) => c.linkUnsure);
+  if (!unsure.length) return null;
+  return h('div', { class: 'note link-unsure', role: 'note' },
+    h('strong', {}, '⚠ ', t.linkUnsureTitle),
+    h('p', {}, t.linkUnsureBody(unsure.map((c) => cname(c)).join(t.andJoin))),
+    h('div', { class: 'lu-acts' }, unsure.map((c) => h('button', { class: 'btn small', onclick: () => {
+      state.dataOpen = c.code; state.dataFlag = c.code; save(); location.hash = '#/data';
+    } }, icon('pin', 'ic sm'), ' ', t.linkUnsureBtn(cname(c))))));
+}
+// Beside the week: courses with no time at all (e.g. the graduation project). Their hours count.
+function timelessNote(res) {
+  const t = T();
+  const list = res.courses.filter((c) => c.timeless);
+  if (!list.length) return null;
+  return h('div', { class: 'note timeless' },
+    h('strong', {}, t.timelessTitle),
+    h('ul', {}, list.map((c) => h('li', {}, h('b', {}, cname(c)), ` · ${c.code} · ${t.hoursUnit(c.hours)} · `,
+      c.choices[0].sections.map((s) => s.number).join(' + ')))),
+    h('p', { class: 'hint', style: 'margin:4px 0 0' }, t.timelessBody));
 }
 
 // ---------- saving: one button, a small menu with two tiles ----------
@@ -1956,10 +1984,11 @@ function data() {
       onclick: () => { mark(c.code, s.number, on ? null : how); state.dataDirty = true; save(); route(); } }, icon(on ? 'check' : ic), h('span', {}, label));
     const teach = (on, label, hint, change, tone = '') => h('button', { class: 'ta ' + tone, 'aria-pressed': String(on), title: hint,
       onclick: () => { change(); state.dataDirty = true; save(); route(); } }, label);
-    return h('li', { class: 'sr' + (child ? ' child' : '') + (isOut || blocked ? ' out' : '') + (isPinned ? ' pinned' : ''), 'data-sec': s.number },
+    return h('li', { class: 'sr' + (child ? ' child' : '') + (isOut || blocked ? ' out' : '') + (isPinned ? ' pinned' : '') + (s.linkUnsure && state.dataFlag === c.code ? ' unsure' : ''), 'data-sec': s.number },
       h('div', { class: 'sr-id' },
         h('b', {}, s.number),
         h('span', { class: 'tag' }, t[s.type]),
+        s.linkUnsure ? h('span', { class: 'tag unsure' }, t.linkUnsureTag) : null,
         s.status === 'closed' ? h('span', { class: 'tag closed' }, t.closed) : null),
       h('div', { class: 'sr-times' }, s.unknownTime ? h('span', {}, t.byArrangement)
         : s.meetings.map((m) => h('span', {}, h('i', {}, t.daysShort[m.day]), ' ', fmtRange(m.start, m.end)))),
@@ -2001,6 +2030,7 @@ function data() {
           h('span', {}, h('i', { class: 'k-pin' }), t.legendLocked), h('span', {}, h('i', { class: 'k-out' }), t.legendOut),
           h('span', { class: 'dc-legend-tip' }, t.mapHoverHint)) : null),
       isOpen ? h('div', { class: 'dc-body t-reveal', id: 'secs-' + c.code },
+        c.sections.some((s) => s.linkUnsure) ? h('div', { class: 'note link-unsure' }, h('strong', {}, '⚠ ', t.linkUnsureTitle), h('p', {}, t.linkUnsureHere)) : null,
         closed ? h('div', { class: 'seg dc-filter', role: 'group', 'aria-label': t.sectionsWord },
           h('button', { 'aria-pressed': String(!state.dataOpenOnly), onclick: () => { state.dataOpenOnly = false; save(); route(); } }, t.allSections),
           h('button', { 'aria-pressed': String(!!state.dataOpenOnly), onclick: () => { state.dataOpenOnly = true; save(); route(); } }, t.openOnly)) : null,
@@ -2011,7 +2041,7 @@ function data() {
   const choose = (code) => {
     if (state.dataOpen === code) return;
     shelfFrom = { code: state.dataOpen, scroll: document.querySelector('.shelf')?.scrollLeft || 0 };
-    state.dataOpen = code; save(); route();
+    state.dataOpen = code; state.dataFlag = null; save(); route();
   };
   const arch = (c, i) => {
     const closed = c.sections.filter((s) => s.status === 'closed').length, n = c.sections.length;
@@ -2030,7 +2060,9 @@ function data() {
   };
   const shelf = h('div', { class: 'shelf', role: 'group', 'aria-label': t.coursesTitle }, courses.map(arch));
   const chosen = courses.find((c) => c.code === state.dataOpen);
-  state.dataSeen = true; save();
+  state.dataSeen = true;
+  const flagged = state.dataFlag && state.dataFlag === state.dataOpen;
+  save();
   layout('data', h('div', { class: 'h1-row' }, h('h1', {}, t.dataTitle), tip('data', t.dataTitle, t.dataTip)),
     shelf,
     chosen ? h('div', { class: 'dc-grid shelf-card' }, courseCard(chosen)) : null,
@@ -2041,6 +2073,8 @@ function data() {
   // After another arch was chosen: the row glides from where it was to the new arch, the new arch
   // grows (with a small spring) while the old one shrinks back, and the course card rises in.
   const from = shelfFrom; shelfFrom = null;
+  // Came from the «link not certain» note: go straight to that course's sections.
+  if (flagged) requestAnimationFrame(() => document.getElementById('secs-' + state.dataOpen)?.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' }));
   requestAnimationFrame(() => {
     const row = document.querySelector('.shelf'), sel = row && row.querySelector('.arch-c.on');
     if (!sel) return;

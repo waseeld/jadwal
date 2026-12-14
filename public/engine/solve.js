@@ -40,8 +40,13 @@ export function defaultPrefs() {
 
 // ---------- building options ----------
 
-function sectionUsable(sec, prefs, why) {
-  if (sec.unknownTime || !sec.meetings || sec.meetings.length === 0) { why.unknownTime++; return false; }
+// A course whose sections ALL have no time (e.g. the graduation project) is still taken: it has no
+// place in the week, but its hours count. A section without a time in a course that has timed
+// sections is left out, since its real time could clash with anything.
+export const isTimeless = (course) => course.sections.length > 0 && course.sections.every((s) => s.unknownTime || !s.meetings || !s.meetings.length);
+
+function sectionUsable(sec, prefs, why, timeless = false) {
+  if (!timeless && (sec.unknownTime || !sec.meetings || sec.meetings.length === 0)) { why.unknownTime++; return false; }
   if (sec.status === 'closed' && !prefs.includeClosed) { why.closed++; return false; }
   if (sec.instructor && prefs.blockedTeachers.includes(sec.instructor)) { why.blockedTeacher++; return false; }
   if (anyOverlap(sec.meetings, prefs.busy)) { why.busy++; return false; }
@@ -57,12 +62,13 @@ function signature(meetings) {
 
 // Returns { classes, why } for one course.
 export function buildCourseOptions(course, prefs) {
-  const why = { unknownTime: 0, closed: 0, blockedTeacher: 0, busy: 0, locked: 0, innerClash: 0, excluded: 0 };
+  const why = { unknownTime: 0, closed: 0, blockedTeacher: 0, busy: 0, locked: 0, innerClash: 0, excluded: 0, noLab: 0 };
+  const timeless = isTimeless(course);
   // Sections the student left out on the Data page are never used (a theory left out takes its practicals with it).
   const excluded = (prefs.excludedSections || {})[course.code] || [];
   const usable = course.sections.filter((s) => {
     if (excluded.includes(s.number)) { why.excluded++; return false; }
-    return sectionUsable(s, prefs, why);
+    return sectionUsable(s, prefs, why, timeless);
   });
   const theories = usable.filter((s) => s.type !== 'practical');
   const practicals = usable.filter((s) => s.type === 'practical');
@@ -78,7 +84,10 @@ export function buildCourseOptions(course, prefs) {
     options.push({ sections, meetings, staff, unlinked });
   };
 
-  if (!hasPracticals || !hasTheories) {
+  if (timeless) {
+    // No times to pair by: each theory alone stands for the course (or each section, if all are practical).
+    for (const s of hasTheories ? theories : usable) add([s], false);
+  } else if (!hasPracticals || !hasTheories) {
     for (const s of usable) add([s], false);
   } else {
     for (const t of theories) {
@@ -87,7 +96,9 @@ export function buildCourseOptions(course, prefs) {
       if (prefs.unlink) {
         for (const p of practicals) add([t, p], p.linkedTo !== t.number);
       } else if (allLinked.length === 0) {
-        add([t], false);
+        // The course has labs but none is linked to this theory: taking it alone would leave the
+        // student without a lab, so it is not offered (the student can pin the right pair instead).
+        why.noLab++;
       } else {
         for (const p of linked) add([t, p], false);
       }
@@ -388,6 +399,10 @@ function describe(res) {
     code: item.course.code,
     name: item.course.name,
     hours: item.course.hours,
+    // No time: shown beside the week, not in it.
+    timeless: isTimeless(item.course),
+    // The lab/theory link of this course was guessed from a mixed row order (see linkPracticals).
+    linkUnsure: item.course.sections.some((s) => s.linkUnsure),
     meetings: cls.meetings,
     // Each choice = one way to register these exact times.
     choices: cls.members.map((m) => ({
@@ -424,7 +439,7 @@ export function solve(input, { timeMs = 2000, topK = 10, diagnose: explain = tru
     return { status: 'invalid', reasons: [{ kind: 'targetRange', max: MAX_HOURS }] };
   }
   const unknownTime = [];
-  for (const c of input.courses) for (const s of c.sections) if (s.unknownTime) unknownTime.push({ code: c.code, number: s.number });
+  for (const c of input.courses) if (!isTimeless(c)) for (const s of c.sections) if (s.unknownTime) unknownTime.push({ code: c.code, number: s.number });
 
   const r = search(prefs, items, { range: prefs.range, topK, deadline: started + timeMs, firstOnly: false });
   const out = {

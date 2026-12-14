@@ -142,3 +142,95 @@ test('practical listed before its theory is still linked (lab-first order)', () 
   const nums = out.results[0].courses[0].choices[0].sections.map((s) => s.number).sort();
   assert.deepEqual(nums, ['5923', '5925']);
 });
+
+// Two real portal orders, seen by students (Dec 2026).
+function portalTable(rows) {
+  let i = 0;
+  const row = ([code, num, type, hours, section]) => `<tr class="ROW1">
+    <td>${code}</td><td>مادة</td><td>${num}</td><td>${type}</td><td>${hours}</td><td><span>مفتوحة</span></td>
+    <td><a><input id="myForm:offeredCoursesTable:${i}:instructor" type="hidden" value="---"/>
+    <input id="myForm:offeredCoursesTable:${i++}:section" type="hidden" value="${section}"/></a></td></tr>`;
+  return docOf(`<form id="myForm"><table id="myForm:offeredCoursesTable"><tbody>${rows.map(row).join('')}</tbody></table></form>`);
+}
+const at = (d, hh) => ` ${d} @t ${hh}:00 ص - ${hh}:50 ص @r R`;
+
+test('one theory with four practicals under it: all four linked, link is certain', () => {
+  const r = parsePortal(portalTable([
+    ['همك 3522', '5857', 'نظري', '3', at(1, '08')],
+    ['همك 3522', '5858', 'عملي', '', at(2, '08')],
+    ['همك 3522', '5859', 'عملي', '', at(2, '09')],
+    ['همك 3522', '5861', 'عملي', '', at(3, '08')],
+    ['همك 3522', '5862', 'عملي', '', at(3, '09')],
+  ]));
+  const c = r.courses[0];
+  for (const s of c.sections.filter((x) => x.type === 'practical')) assert.equal(s.linkedTo, '5857');
+  assert.equal(c.linkUnsure, undefined);
+  assert.ok(!c.sections.some((s) => s.linkUnsure));
+  assert.ok(!r.warnings.some((w) => w.kind === 'linkUnsure'));
+});
+
+test('mixed order (ن ع ع ن ن ع ع): nearest theory, marked not certain, shown on the result', () => {
+  const r = parsePortal(portalTable([
+    ['شبك 1', '1', 'نظري', '3', at(1, '08')],
+    ['شبك 1', '2', 'عملي', '', at(2, '08')],
+    ['شبك 1', '3', 'عملي', '', at(2, '09')],
+    ['شبك 1', '4', 'نظري', '3', at(1, '09')],
+    ['شبك 1', '5', 'نظري', '3', at(1, '10')],
+    ['شبك 1', '6', 'عملي', '', at(3, '08')],
+    ['شبك 1', '7', 'عملي', '', at(3, '09')],
+  ]));
+  const c = r.courses[0];
+  const link = (n) => c.sections.find((s) => s.number === n).linkedTo;
+  // The student's reading: 1 with 2, 4 with 3, 5 with 6 (and 7, the nearest).
+  assert.equal(link('2'), '1');
+  assert.equal(link('3'), '4');
+  assert.equal(link('6'), '5');
+  assert.equal(link('7'), '5');
+  assert.equal(c.linkUnsure, true);
+  assert.ok(c.sections.every((s) => s.linkUnsure));
+  assert.ok(r.warnings.some((w) => w.kind === 'linkUnsure' && w.code === 'شبك 1'));
+
+  const out = solve({ courses: r.courses, prefs: { ...defaultPrefs(), modes: { 'شبك 1': 'required' }, targetHours: 3 } });
+  assert.equal(out.status, 'ok');
+  for (const res of out.results) {
+    assert.equal(res.courses[0].linkUnsure, true);
+    // Never a theory alone: every option carries a lab.
+    for (const ch of res.courses[0].choices) assert.equal(ch.sections.length, 2);
+  }
+});
+
+test('a course with no time at all (graduation project) is taken, its hours count, it sits beside the week', () => {
+  const r = parsePortal(portalTable([
+    ['مشر 4999', '9001', 'نظري', '4', '---'],
+    ['علم 1101', '100', 'نظري', '3', at(1, '08')],
+    ['علم 1101', '101', 'نظري', '3', '---'],
+  ]));
+  assert.equal(r.counts.unknownTime, 1); // only the lone timeless section of علم 1101
+  const out = solve({ courses: r.courses, prefs: { ...defaultPrefs(), modes: { 'مشر 4999': 'required', 'علم 1101': 'required' }, targetHours: 7 } });
+  assert.equal(out.status, 'ok');
+  const best = out.results[0];
+  assert.equal(best.metrics.hours, 7);
+  const grad = best.courses.find((c) => c.code === 'مشر 4999');
+  assert.equal(grad.timeless, true);
+  assert.deepEqual(grad.meetings, []);
+  // The lone timeless section of a timed course is still never used.
+  const prog = best.courses.find((c) => c.code === 'علم 1101');
+  assert.deepEqual(prog.choices.map((ch) => ch.sections[0].number), ['100']);
+  assert.deepEqual(out.unknownTime, [{ code: 'علم 1101', number: '101' }]);
+});
+
+test('theory, 3 practicals, theory, 2 practicals: each practical stays with the theory above it, certain', () => {
+  const r = parsePortal(portalTable([
+    ['شبك 2', '1', 'نظري', '3', at(1, '08')],
+    ['شبك 2', '2', 'عملي', '', at(2, '08')],
+    ['شبك 2', '3', 'عملي', '', at(2, '09')],
+    ['شبك 2', '4', 'عملي', '', at(2, '10')],
+    ['شبك 2', '5', 'نظري', '3', at(1, '09')],
+    ['شبك 2', '6', 'عملي', '', at(3, '08')],
+    ['شبك 2', '7', 'عملي', '', at(3, '09')],
+  ]));
+  const c = r.courses[0];
+  const link = (n) => c.sections.find((s) => s.number === n).linkedTo;
+  assert.deepEqual(['2', '3', '4', '6', '7'].map(link), ['1', '1', '1', '5', '5']);
+  assert.equal(c.linkUnsure, undefined);
+});

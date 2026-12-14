@@ -25,9 +25,11 @@ export function cleanInput(input) {
         number: str(s.number, 20), type: s.type === 'practical' ? 'practical' : 'theory',
         status: s.status === 'open' ? 'open' : 'closed', instructor: str(s.instructor, 80),
         meetings, unknownTime: meetings.length === 0, linkedTo: s.linkedTo ? str(s.linkedTo, 20) : null,
+        linkUnsure: s.linkUnsure === true,
       });
     }
-    courses.push({ code: str(c.code, 40), name: str(c.name, 120), hours: int(c.hours, 0, 12) ?? 0, sections });
+    courses.push({ code: str(c.code, 40), name: str(c.name, 120), hours: int(c.hours, 0, 12) ?? 0, sections,
+      linkUnsure: sections.some((s) => s.linkUnsure) });
   }
   const p = input.prefs || {};
   const modes = {};

@@ -54,6 +54,46 @@ function hiddenValue(row, suffix) {
   return el ? el.getAttribute('value') ?? el.value ?? '' : null;
 }
 
+// Links each practical (عملي) row to its theory (نظري) row. The portal gives no link, only the row
+// order, and that order is not always the same:
+//   theory-first  ن ع ع ن ع ع   every theory row is followed by its practicals (the usual case)
+//   lab-first     ع ع ن ع ع ن   every theory row comes after its practicals
+//   mixed         ن ع ع ن ن ع ع  neither: some theories come before their labs, some after
+// The first two (and a course with one theory row) are read with certainty. A mixed course is
+// linked by distance: each practical goes to the nearest theory row of its course (the one above
+// when both are as near). That is the best guess, not a fact: the course and its sections are
+// marked linkUnsure, so the student is told and can pin the right sections.
+export function linkPracticals(sections, warnings) {
+  const byCode = new Map();
+  sections.forEach((s, i) => { if (!byCode.has(s.code)) byCode.set(s.code, []); byCode.get(s.code).push({ s, i }); });
+  for (const [code, rows] of byCode) {
+    const list = rows.filter((r) => !r.s.noLink);
+    const theories = list.filter((r) => r.s.type !== 'practical');
+    const labs = list.filter((r) => r.s.type === 'practical');
+    if (!labs.length) continue;
+    if (!theories.length) { for (const r of labs) warnings.push({ kind: 'practicalNotLinked', code, number: r.s.number }); continue; }
+    const kinds = list.map((r) => (r.s.type === 'practical' ? 'P' : 'T')).join('');
+    let mode;
+    if (theories.length === 1) mode = 'one';
+    else if (/^(TP+)+$/.test(kinds)) mode = 'theoryFirst';
+    else if (/^(P+T)+$/.test(kinds)) mode = 'labFirst';
+    else mode = 'nearest';
+    for (const r of labs) {
+      let t;
+      if (mode === 'one') t = theories[0];
+      else if (mode === 'theoryFirst') t = theories.filter((x) => x.i < r.i).pop();
+      else if (mode === 'labFirst') t = theories.find((x) => x.i > r.i);
+      else t = theories.reduce((best, x) => (!best || Math.abs(x.i - r.i) < Math.abs(best.i - r.i) ? x : best), null);
+      r.s.linkedTo = t.s.number;
+    }
+    if (mode === 'nearest') {
+      for (const r of list) r.s.linkUnsure = true;
+      warnings.push({ kind: 'linkUnsure', code });
+    }
+  }
+  for (const s of sections) delete s.noLink;
+}
+
 // Returns { ok, courses, warnings, counts, error? }
 export function parsePortal(doc) {
   const table = doc.getElementById(TABLE_ID);
@@ -62,12 +102,6 @@ export function parsePortal(doc) {
   const rows = [...body.children].filter((r) => r.tagName === 'TR');
   const warnings = [];
   const sections = [];
-  let lastTheory = null;
-  let pending = []; // practicals seen before any theory row of their course
-  const flushPending = () => {
-    for (const p of pending) warnings.push({ kind: 'practicalNotLinked', code: p.code, number: p.number });
-    pending = [];
-  };
 
   for (const row of rows) {
     const cells = [...row.children].filter((c) => c.tagName === 'TD');
@@ -101,23 +135,10 @@ export function parsePortal(doc) {
       hours: h,
       linkedTo: null,
     };
-    // A practical row has no hours and belongs to the theory row next to it.
-    // Usually the theory comes first and its practicals follow it. But the portal
-    // sometimes lists a practical BEFORE its theory (e.g. the first row of a course
-    // is عملي). Such a practical waits for the next theory row of the same course.
-    if (pending.length && pending[0].code !== code) flushPending();
-    if (kind === 'practical') {
-      if (h !== null) warnings.push({ kind: 'practicalNotLinked', code, number });
-      else if (lastTheory && lastTheory.code === code) sec.linkedTo = lastTheory.number;
-      else pending.push(sec);
-    } else {
-      lastTheory = sec;
-      for (const p of pending) p.linkedTo = sec.number;
-      pending = [];
-    }
+    if (kind === 'practical' && h !== null) { warnings.push({ kind: 'practicalNotLinked', code, number }); sec.noLink = true; }
     sections.push(sec);
   }
-  flushPending();
+  linkPracticals(sections, warnings);
 
   const byCode = new Map();
   for (const s of sections) {
@@ -133,6 +154,7 @@ export function parsePortal(doc) {
   }
   const courses = [...byCode.values()];
   for (const c of courses) {
+    if (c.sections.some((s) => s.linkUnsure)) c.linkUnsure = true;
     if (c.hours === null) {
       const any = sections.find((s) => s.code === c.code && s.hours !== null);
       c.hours = any ? any.hours : null;
@@ -147,7 +169,9 @@ export function parsePortal(doc) {
     counts: {
       courses: courses.length,
       sections: sections.length,
-      unknownTime: sections.filter((s) => s.unknownTime).length,
+      // Sections with no time in a course that has timed ones (left out of schedules). A course
+      // with no time at all (e.g. the graduation project) is taken as is, so it is not counted.
+      unknownTime: courses.filter((c) => !c.sections.every((s) => s.unknownTime)).reduce((n, c) => n + c.sections.filter((s) => s.unknownTime).length, 0),
       closed: sections.filter((s) => s.status === 'closed').length,
     },
   };

@@ -648,3 +648,14 @@ details[open]::details-content { block-size: auto; opacity: 1; }
 /* Cloudflare Turnstile (pass.js): invisible; shows a small box only in the rare case it needs a click. */
 .ts-box { position: fixed; inset-block-end: 12px; inset-inline-start: 12px; z-index: 1000; }
 .ts-box:empty { display: none; }
+
+/* Theory/practical link guessed from a mixed portal order: a clear warning beside the week, and the
+   course's sections marked on the Data page. */
+.note.link-unsure { background: var(--warn-soft); color: var(--ink); border: 1px solid var(--warn); margin: 10px 0; }
+.note.link-unsure strong { color: var(--warn); display: block; margin-bottom: 4px; }
+.note.link-unsure p { margin: 0 0 8px; line-height: 1.7; }
+.note.link-unsure .lu-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.tag.unsure { background: var(--warn-soft); color: var(--warn); }
+.sr.unsure { box-shadow: inset 3px 0 0 var(--warn); }
+.note.timeless { margin: 10px 0 0; }
+.note.timeless ul { margin: 6px 0 0; padding-inline-start: 18px; }
