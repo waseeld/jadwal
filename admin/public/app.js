@@ -50,7 +50,8 @@ const addDays = (d, k) => new Date(Date.parse(d + 'T00:00:00Z') + k * 864e5).toI
 function readUrl() {
   const q = new URLSearchParams(location.search);
   const to = q.get('to') || riyadhToday();
-  return { from: q.get('from') || addDays(to, -29), to, college: q.get('college') || '', major: q.get('major') || '', campus: q.get('campus') || '', term: q.get('term') || '' };
+  return { from: q.get('from') || addDays(to, -29), to, college: q.get('college') || '', major: q.get('major') || '', campus: q.get('campus') || '', term: q.get('term') || '',
+    day: q.get('day') || '', wd: q.get('wd') || '', hour: q.get('hour') || '' };
 }
 function writeUrl(f) {
   const q = new URLSearchParams();
@@ -89,7 +90,30 @@ form.addEventListener('click', (e) => {
   load();
 });
 $('#clear').addEventListener('click', () => { filters = { ...readUrlDefaults() }; load(); });
-const readUrlDefaults = () => { const to = riyadhToday(); return { from: addDays(to, -29), to, college: '', major: '', campus: '', term: '' }; };
+const readUrlDefaults = () => { const to = riyadhToday(); return { from: addDays(to, -29), to, college: '', major: '', campus: '', term: '', day: '', wd: '', hour: '' }; };
+
+// ---------- picking on the charts ----------
+// A click on a chart (a heat map cell, a day, a college or major) filters the whole dashboard to
+// it; the same click again, or its × above, takes it off. The chart it came from keeps showing the
+// rest, with the picked part marked.
+function pick(patch) {
+  const same = Object.entries(patch).every(([k, v]) => String(filters[k] ?? '') === String(v));
+  for (const [k, v] of Object.entries(patch)) filters[k] = same ? '' : String(v);
+  if ('college' in patch && !('major' in patch)) filters.major = '';
+  load();
+}
+// Makes a chart part clickable (mouse, touch, Enter or Space) and marks it when picked.
+function pickable(el, on, picked) {
+  el.classList.add('pick');
+  if (picked) el.classList.add('sel');
+  el.setAttribute('role', 'button');
+  el.setAttribute('aria-pressed', String(Boolean(picked)));
+  el.setAttribute('tabindex', '0');
+  el.addEventListener('click', on);
+  el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); on(); } });
+  return el;
+}
+const isSet = (v) => v !== '' && v != null;
 $('#refresh').addEventListener('click', () => load(true));
 
 // ---------- loading ----------
@@ -107,7 +131,9 @@ async function load() {
     if (d.error === 'no-tables') return show(stateBox('لا جداول بعد', 'الجداول تُنشأ مع أول استيراد في الموقع. لا شيء لعرضه الآن.'));
     if (d.error) return show(stateBox('تعذّر تحميل الأرقام', 'حاول مرة ثانية بعد قليل. التفاصيل في سجلات Cloudflare.'));
     last = d;
-    filters = { ...filters, from: d.filters.from, to: d.filters.to, term: filters.term };
+    const f = d.filters;
+    filters = { ...filters, from: f.from, to: f.to, term: filters.term, day: f.day || '', wd: f.wd >= 0 ? String(f.wd) : '', hour: f.hour >= 0 ? String(f.hour) : '' };
+    writeUrl(filters);
     fillFilters(d);
     show(...render(d));
     $('#updated').textContent = `حُدّث ${new Intl.DateTimeFormat('ar-SA-u-nu-latn', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Riyadh' }).format(new Date())} بتوقيت الرياض`;
@@ -178,17 +204,19 @@ function dailyChart(d) {
   }
   // Right to left: the first day sits on the right.
   const peak = days.reduce((a, b) => (b.people > a.people ? b : a));
+  const sel = d.filters.day;
   const every = Math.ceil(days.length / 10);
   days.forEach((x, i) => {
     const cx = W - P.r - (i + 0.5) * bw, w = Math.max(1, Math.min(28, bw - 2));
-    const g = h('svg:g', { class: 'bar-hit' });
+    const g = h('svg:g', { class: 'bar-hit' + (sel && x.day !== sel ? ' off' : '') });
     g.append(h('svg:rect', { x: cx - bw / 2, y: P.t, width: bw, height: H - P.t - P.b, class: 'hit' }));
     if (x.people) {
       g.append(h('svg:path', { d: roundTop(cx - w / 2, y(x.people), w, y(0) - y(x.people)), class: 'bar' + (x === peak ? ' peak' : '') }));
       if (x.new_people) g.append(h('svg:rect', { x: cx - w / 2, y: y(x.new_people), width: w, height: Math.max(0, y(0) - y(x.new_people) - 0), class: 'bar-new' }));
     }
     if (i % every === 0) g.append(h('svg:text', { x: cx, y: H - 8, class: 'axis', 'text-anchor': 'middle' }, dayName(x.day)));
-    hoverTip(g, [dayName(x.day, true), `${n(x.people)} طالب (${n(x.new_people)} جديد)`, `${n(x.visits)} زيارة`, `${n(x.importers)} استوردوا · ${n(x.imports)} استيراد`, `${n(x.searches)} بحث`]);
+    hoverTip(g, [dayName(x.day, true), `${n(x.people)} طالب (${n(x.new_people)} جديد)`, `${n(x.visits)} زيارة`, `${n(x.importers)} استوردوا · ${n(x.imports)} استيراد`, `${n(x.searches)} بحث`, x.day === sel ? 'اضغط لإلغاء اختيار اليوم' : 'اضغط لعرض هذا اليوم فقط']);
+    pickable(g, () => pick({ day: x.day }), x.day === sel);
     svg.append(g);
   });
   svg.append(h('svg:line', { x1: P.l, x2: W - P.r, y1: y(0), y2: y(0), class: 'base' }));
@@ -222,20 +250,35 @@ function heatmap(d) {
   const max = Math.max(...d.heat.map((x) => x.visits));
   const peak = d.heat.reduce((a, b) => (b.visits > a.visits ? b : a));
   const peakHour = d.hours.reduce((a, b) => (b.visits > a.visits ? b : a), { visits: -1 });
-  const grid = h('div', { class: 'heat', role: 'grid', 'aria-label': 'الزيارات حسب اليوم والساعة' },
+  // Picked: a week day (its row), an hour (its column) or one cell (both).
+  const sw = d.filters.wd, sh = d.filters.hour, any = sw >= 0 || sh >= 0;
+  const inPick = (wd, hr) => (sw < 0 || sw === wd) && (sh < 0 || sh === hr);
+  const hourHead = (hr) => {
+    const el = h('span', { class: 'heat-hour' }, hr % 3 === 0 ? hourName(hr) : '');
+    hoverTip(el, [`${hourName(hr)} – ${hourName((hr + 1) % 24)}`, sh === hr && sw < 0 ? 'اضغط للإلغاء' : 'اضغط لعرض هذه الساعة في كل الأيام']);
+    return pickable(el, () => pick({ hour: hr, wd: '' }), sh === hr && sw < 0);
+  };
+  const dayHead = (name, wd) => {
+    const el = h('span', { class: 'heat-day' }, name);
+    hoverTip(el, [name, sw === wd && sh < 0 ? 'اضغط للإلغاء' : `اضغط لعرض أيام ${name} فقط`]);
+    return pickable(el, () => pick({ wd, hour: '' }), sw === wd && sh < 0);
+  };
+  const grid = h('div', { class: 'heat' + (any ? ' picking' : ''), role: 'grid', 'aria-label': 'الزيارات حسب اليوم والساعة' },
     h('span', { class: 'heat-corner' }),
-    Array.from({ length: 24 }, (_, hr) => h('span', { class: 'heat-hour' }, hr % 3 === 0 ? hourName(hr) : '')),
-    WEEK.map((name, wd) => [h('span', { class: 'heat-day' }, name), Array.from({ length: 24 }, (_, hr) => {
+    Array.from({ length: 24 }, (_, hr) => hourHead(hr)),
+    WEEK.map((name, wd) => [dayHead(name, wd), Array.from({ length: 24 }, (_, hr) => {
       const x = cell.get(`${wd}-${hr}`);
       const v = x?.visits || 0;
-      const el = h('span', { class: 'heat-cell' + (x === peak ? ' peak' : ''), style: v ? shade(v, max) : null, 'data-zero': v ? null : '' });
-      hoverTip(el, [`${name} ${hourName(hr)} – ${hourName((hr + 1) % 24)}`, `${n(v)} زيارة`, `${n(x?.people || 0)} طالب`]);
-      return el;
+      const el = h('span', { class: 'heat-cell' + (x === peak ? ' peak' : '') + (any && !inPick(wd, hr) ? ' off' : ''), style: v ? shade(v, max) : null, 'data-zero': v ? null : '' });
+      const mine = sw === wd && sh === hr;
+      hoverTip(el, [`${name} ${hourName(hr)} – ${hourName((hr + 1) % 24)}`, `${n(v)} زيارة`, `${n(x?.people || 0)} طالب`, mine ? 'اضغط للإلغاء' : 'اضغط لتصفية اللوحة على هذه الساعة']);
+      return pickable(el, () => pick({ wd, hour: hr }), mine);
     })]));
   return h('div', {},
     h('p', { class: 'callout' }, 'أكثر ساعة: ', h('b', {}, `${WEEK[peak.wd]} ${hourName(peak.h)}`), ` (${n(peak.visits)} زيارة). وأكثر ساعة في اليوم عمومًا: `, h('b', {}, hourName(peakHour.h)), ` (${n(peakHour.visits)} زيارة في الفترة).`),
     h('div', { class: 'heat-scroll' }, grid),
     h('div', { class: 'legend' }, '1', tenKey(max, GREENS, n), n(max), h('span', { class: 'muted' }, ' زيارة · كل درجة عُشر أعلى خانة · الزيارة تُحسب في كل ساعة كان فيها نشاط')),
+    h('p', { class: 'note' }, 'اضغط خانة لتصفية اللوحة كلها على تلك الساعة، أو اسم يوم أو ساعة لصفّها كاملًا.'),
     tableView(null, table(['الساعة', 'زيارات', 'طلاب'], d.hours.map((x) => [`${hourName(x.h)} – ${hourName((x.h + 1) % 24)}`, n(x.visits), n(x.people)]), { num: [1, 2] })));
 }
 
@@ -269,10 +312,14 @@ function hbars(items, opts = {}) {
         x.track ? h('span', { class: 'hb-bg', style: `inline-size:${(100 * x.track) / max}%` }) : null,
         h('span', { class: 'hb-bar' + (x.cls ? ' ' + x.cls : ''), style: `inline-size:${x.value ? Math.max(1.5, (100 * x.value) / max) : 0}%` })),
       h('b', { class: 'hb-n' }, x.text ?? n(x.value)));
-    hoverTip(li, x.tip || [x.label, n(x.value)]);
+    hoverTip(li, x.pick || x.onPick ? [...(x.tip || [x.label, n(x.value)]), (x.picked ?? isPicked(x.pick)) ? 'اضغط للإلغاء' : x.hint || 'اضغط لتصفية اللوحة عليه'] : x.tip || [x.label, n(x.value)]);
+    if (x.pick) pickable(li, () => pick(x.pick), isPicked(x.pick));
+    else if (x.onPick) pickable(li, x.onPick, x.picked);
+    if (x.off) li.classList.add('off');
     return li;
   }));
 }
+const isPicked = (p) => Boolean(p) && Object.entries(p).every(([k, v]) => String(filters[k] ?? '') === String(v));
 // A ring cut into parts (2 to 4), named beside it with their numbers.
 const RING = ['c-1', 'c-2', 'c-3', 'c-4'];
 function donut(parts, center, label) {
@@ -342,13 +389,15 @@ function majors(d) {
   const cl = [...colleges].filter(([, v]) => v).sort((a, b) => b[1] - a[1]);
   const strip = h('div', { class: 'strip' }, cl.map(([c, v], i) => {
     const seg = h('span', { class: 'strip-seg ' + (c == null ? 'c-none' : `c-${(i % 4) + 1}`), style: `flex-grow:${v}` }, h('span', {}, who(c)), h('b', {}, pct(v, tot.active)));
-    hoverTip(seg, [who(c), `${n(v)} طالب نشط (${pct(v, tot.active)})`]);
-    return seg;
+    const val = c == null ? NONE : c || EMPTY;
+    hoverTip(seg, [who(c), `${n(v)} طالب نشط (${pct(v, tot.active)})`, d.filters.college === val ? 'اضغط للإلغاء' : 'اضغط لتصفية اللوحة على هذه الكلية']);
+    return pickable(seg, () => pick({ college: val }), d.filters.college === val);
   }));
   return h('div', {},
     cl.length ? strip : null,
     h('div', { class: 'legend' }, h('span', { class: 'sw sw-act' }), 'نشطون في الفترة', h('span', { class: 'sw sw-bg' }), 'كل من استورد (كل الأوقات)'),
     hbars(list.map((r) => ({
+      pick: r.college == null ? { college: NONE, major: '', campus: '' } : { college: r.college || EMPTY, major: r.major || EMPTY, campus: r.campus || EMPTY },
       label: r.college == null ? 'لم يستورد بعد' : `${who(r.college)} · ${who(r.major)}`, sub: r.college == null ? 'زاروا بلا استيراد' : who(r.campus),
       value: r.active, track: r.people, cls: r.college == null ? 'dim' : null,
       tip: [r.college == null ? 'لم يستورد بعد' : `${who(r.college)} · ${who(r.major)} · ${who(r.campus)}`, `${n(r.active)} نشط في الفترة`, `${n(r.imported)} استوردوا في الفترة`, `${n(r.new_in_range)} أول استيراد لهم في الفترة`, `${n(r.people)} استوردوا كل الأوقات على ${n(r.devices)} جهاز`, r.people ? `${pct(r.from_page, r.people)} من صفحة البوابة` : ''].filter(Boolean),
@@ -356,23 +405,36 @@ function majors(d) {
     tableView(null, table(['الكلية', 'التخصص', 'المقر', 'نشطون في الفترة', 'استوردوا في الفترة', 'أول استيراد في الفترة', 'كل من استورد', 'أجهزتهم', 'من صفحة البوابة'],
       [...list.map((r) => ({ cls: r.college == null ? 'dim' : null, cells: [who(r.college), r.college == null ? '—' : who(r.major), r.college == null ? '—' : who(r.campus), n(r.active), n(r.imported), n(r.new_in_range), n(r.people), n(r.devices), r.people ? pct(r.from_page, r.people) : '—'] })),
         { cls: 'total', cells: ['المجموع', '', '', n(tot.active), n(tot.imported), n(tot.new_in_range), n(tot.people), n(tot.devices), ''] }], { num: [3, 4, 5, 6, 7, 8] })),
-    h('p', { class: 'note' }, `«من صفحة البوابة»: الكلية والتخصص قرأهما زر الاستيراد من أعلى صفحة البوابة. الباقي (${n(guessed)} طالب) مُخمَّن من رموز المقررات، و«غير معروف» (${n(unknown)}) لم يُعرف تخصصه. «لم يستورد بعد»: زاروا ولم يستوردوا، فلا كلية لهم.`));
+    h('p', { class: 'note' }, `اضغط كلية أو تخصصًا لتصفية اللوحة عليه. «من صفحة البوابة»: الكلية والتخصص قرأهما زر الاستيراد من أعلى صفحة البوابة. الباقي (${n(guessed)} طالب) مُخمَّن من رموز المقررات، و«غير معروف» (${n(unknown)}) لم يُعرف تخصصه. «لم يستورد بعد»: زاروا ولم يستوردوا، فلا كلية لهم.`));
 }
 
+let pagePick = '';
 function pagesAndClicks(d) {
+  const box = h('div', {});
+  const draw = () => box.replaceChildren(...pagesBody(d));
+  pagesRedraw = draw;
+  draw();
+  return box;
+}
+let pagesRedraw = null;
+function pagesBody(d) {
   const pages = d.pages;
+  if (pagePick && !pages.some((p) => p.page === pagePick)) pagePick = '';
   const avg = (p) => (p.timed_visits ? p.total_ms / p.timed_visits : 0);
-  const top = d.clicks.slice(0, 12);
-  return h('div', {},
+  const mine = pagePick ? d.clicks.filter((c) => c.page === pagePick) : d.clicks;
+  const top = mine.slice(0, 12);
+  const choose = (page) => () => { pagePick = pagePick === page ? '' : page; pagesRedraw?.(); };
+  return [
     h('div', { class: 'two' },
       h('div', {}, h('h3', {}, 'مرات فتح كل صفحة'),
-        hbars(pages.map((p) => ({ label: pageName(p.page), value: p.views, tip: [pageName(p.page), `${n(p.views)} مرة فتح`, `${n(p.people)} طالب`] })))),
+        hbars(pages.map((p) => ({ label: pageName(p.page), value: p.views, tip: [pageName(p.page), `${n(p.views)} مرة فتح`, `${n(p.people)} طالب`],
+          onPick: choose(p.page), picked: pagePick === p.page, hint: 'اضغط لعرض أزرار هذه الصفحة فقط', off: pagePick && pagePick !== p.page })))),
       h('div', {}, h('h3', {}, 'متوسط الوقت عليها في الزيارة'),
         hbars([...pages].sort((a, b) => avg(b) - avg(a)).map((p) => ({ label: pageName(p.page), value: avg(p), text: dur(p.timed_visits ? avg(p) : null), cls: 'brass', tip: [pageName(p.page), `المتوسط ${dur(avg(p))} في الزيارة`, `مجموع ${dur(p.total_ms)} في ${n(p.timed_visits)} زيارة`] }))))),
-    h('h3', {}, 'أكثر الأزرار ضغطًا'),
-    hbars(top.map((c) => ({ label: targetName(c.target), sub: pageName(c.page), value: c.clicks, tip: [targetName(c.target), `في ${pageName(c.page)}`, `${n(c.clicks)} ضغطة من ${n(c.people)} طالب`] })), { wide: true }),
-    d.clicks.length > 12 ? tableView(`كل الأزرار (${n(d.clicks.length)})`, table(['الزر أو الرابط', 'في صفحة', 'ضغطات', 'طلاب'], d.clicks.map((c) => [targetName(c.target), pageName(c.page), n(c.clicks), n(c.people)]), { num: [2, 3] })) : null,
-    h('p', { class: 'note' }, 'الزر بكلماته كما يظهر للطالب (الكلمات الإنجليزية مدموجة مع العربية). الوقت: ما بقيت الصفحة ظاهرة على الشاشة فقط.'));
+    h('h3', {}, pagePick ? `أكثر الأزرار ضغطًا في ${pageName(pagePick)} ` : 'أكثر الأزرار ضغطًا', pagePick ? h('button', { type: 'button', class: 'x-chip', onclick: choose(pagePick) }, 'كل الصفحات ×') : null),
+    hbars(top.map((c) => ({ label: targetName(c.target), sub: pageName(c.page), value: c.clicks, tip: [targetName(c.target), `في ${pageName(c.page)}`, `${n(c.clicks)} ضغطة من ${n(c.people)} طالب`] })), { wide: true, empty: 'لا ضغطات في هذه الصفحة' }),
+    mine.length > 12 ? tableView(`كل الأزرار (${n(mine.length)})`, table(['الزر أو الرابط', 'في صفحة', 'ضغطات', 'طلاب'], mine.map((c) => [targetName(c.target), pageName(c.page), n(c.clicks), n(c.people)]), { num: [2, 3] })) : null,
+    h('p', { class: 'note' }, 'اضغط صفحة لعرض أزرارها فقط. الزر بكلماته كما يظهر للطالب (الكلمات الإنجليزية مدموجة مع العربية). الوقت: ما بقيت الصفحة ظاهرة على الشاشة فقط.')];
 }
 
 function imports(d) {
@@ -391,13 +453,20 @@ function imports(d) {
       h('p', { class: 'note' }, 'طريقة الاستيراد الوحيدة الآن هي زر الاستيراد (الإشارة المرجعية)، فلا تقسيم حسب الطريقة. ونوع الجهاز (جوال/كمبيوتر) لا يُسجَّل أصلًا.')));
 }
 
+// A major's name above its courses: a click filters the dashboard to that major.
+function majorHead(label, r) {
+  const p = { college: r.college || EMPTY, major: r.major || EMPTY };
+  const el = h('b', { class: 'mini-head' }, label);
+  hoverTip(el, [label, isPicked(p) ? 'اضغط للإلغاء' : 'اضغط لتصفية اللوحة على هذا التخصص']);
+  return pickable(el, () => pick(p), isPicked(p));
+}
 function courses(d) {
   const groups = new Map();
   for (const r of d.courses) { const k = `${who(r.college)} · ${who(r.major)}`; groups.set(k, [...(groups.get(k) || []), r]); }
   return h('div', {},
     hbars(d.coursesAll.slice(0, 15).map((c) => ({ label: c.code, sub: c.name, value: c.people, tip: [`${c.code} ${c.name}`, `${n(c.people)} طالب استوردوه`] })), { wide: true, empty: 'لا مقررات لهذا الفصل' }),
     groups.size ? h('h3', {}, 'حسب التخصص') : null,
-    groups.size ? h('div', { class: 'majors-grid' }, [...groups].map(([k, rows]) => h('div', { class: 'mini' }, h('b', {}, k),
+    groups.size ? h('div', { class: 'majors-grid' }, [...groups].map(([k, rows]) => h('div', { class: 'mini' }, majorHead(k, rows[0]),
       hbars(rows.map((r) => ({ label: r.code, sub: r.name, value: r.people, tip: [`${r.code} ${r.name}`, `${n(r.people)} طالب من ${k}`] })))))) : null,
     h('p', { class: 'note' }, `الفصل ${d.filters.term || '—'}. الطالب يُحسب مرة لكل مقرر مهما استورد. تاريخ الفترة لا ينطبق هنا (المقررات بلا تاريخ).`));
 }
@@ -497,12 +566,30 @@ function footer(d) {
     h('p', {}, `هذا التحميل قرأ ${n(d.rowsRead)} صفًا من قاعدة البيانات (الحد المجاني 5 ملايين في اليوم).`));
 }
 
+// What the dashboard is filtered to, each with its × (the date range and term stay in the bar above).
+function picks(f) {
+  const slot = f.wd >= 0 && f.hour >= 0 ? `${WEEK[f.wd]} ${hourName(f.hour)} – ${hourName((f.hour + 1) % 24)}` : f.wd >= 0 ? `أيام ${WEEK[f.wd]}` : f.hour >= 0 ? `الساعة ${hourName(f.hour)} – ${hourName((f.hour + 1) % 24)}` : '';
+  const list = [
+    f.day && ['اليوم', dayName(f.day, true), { day: '' }],
+    slot && ['الوقت', slot, { wd: '', hour: '' }],
+    f.college && ['الكلية', who(f.college === NONE ? null : f.college), { college: '', major: '' }],
+    f.major && ['التخصص', who(f.major), { major: '' }],
+    f.campus && ['المقر', who(f.campus), { campus: '' }],
+  ].filter(Boolean);
+  if (!list.length) return h('p', { class: 'note picks-hint' }, 'اضغط على أي خانة أو عمود أو كلية في الرسومات لتصفية اللوحة كلها عليه.');
+  const drop = (patch) => () => { Object.assign(filters, patch); load(); };
+  return h('div', { class: 'picks', 'aria-label': 'التصفية الحالية' },
+    h('span', { class: 'muted' }, 'معروض:'),
+    list.map(([k, v, patch]) => h('button', { type: 'button', class: 'x-chip', onclick: drop(patch), 'aria-label': `إزالة ${k}: ${v}` }, h('small', {}, k), ` ${v} `, h('span', { 'aria-hidden': 'true' }, '×'))),
+    list.length > 1 ? h('button', { type: 'button', class: 'btn ghost sm', onclick: drop({ day: '', wd: '', hour: '', college: '', major: '', campus: '' }) }, 'إزالة الكل') : null);
+}
+
 function render(d) {
   const f = d.filters;
-  const scope = [f.college && who(f.college === NONE ? null : f.college), f.major && who(f.major), f.campus && who(f.campus)].filter(Boolean).join(' · ');
   return [
     d.sample ? h('p', { class: 'sample' }, 'بيانات مُختلَقة للمعاينة فقط، ليست أرقام جدول الحقيقية.') : null,
-    h('div', { class: 'range' }, h('h1', {}, `${dayName(f.from, true)} – ${dayName(f.to, true)}`), scope ? h('span', { class: 'chip' }, scope) : null),
+    h('div', { class: 'range' }, h('h1', {}, f.day ? dayName(f.day, true) : `${dayName(f.from, true)} – ${dayName(f.to, true)}`)),
+    picks(f),
     kpis(d),
     card('كل يوم', 'بتوقيت الرياض. الطالب «جديد» في يوم أول زيارة له على الإطلاق.', dailyChart(d)),
     card('أوقات الذروة', 'الزيارات حسب يوم الأسبوع والساعة (الرياض).', heatmap(d)),

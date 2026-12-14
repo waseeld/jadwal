@@ -240,3 +240,31 @@ details.tv > .tbl-wrap, details.tv > .empty { margin-top: 6px; }
 .sw-act { background: var(--green); }
 .tkey { display: inline-flex; gap: 2px; margin-inline: 6px; vertical-align: middle; }
 .tk { inline-size: 16px; block-size: 12px; border-radius: 2px; outline: none; }
+
+/* ---------- picking on the charts ---------- */
+.pick { cursor: pointer; }
+.heat-cell.pick:hover { box-shadow: inset 0 0 0 2px var(--ink); }
+.heat-hour.pick, .heat-day.pick { border-radius: 4px; padding-inline: 2px; }
+.heat-hour.pick:hover, .heat-day.pick:hover, .heat-hour.sel, .heat-day.sel { color: var(--green-deep); background: var(--tint); font-weight: 600; }
+.heat-hour.pick { min-block-size: 18px; }
+.heat-cell.off { opacity: .28; }
+.heat-cell.sel { box-shadow: inset 0 0 0 2.5px var(--ink); opacity: 1; }
+.chart .bar-hit.pick { cursor: pointer; }
+.chart .bar-hit.off .bar, .chart .bar-hit.off .bar-new { opacity: .3; }
+.chart .bar-hit.sel .bar { fill: var(--green-deep); }
+.chart .bar-hit.sel .hit { fill: var(--tint); }
+.hb li.pick { border-radius: 8px; transition: background .15s var(--ease); }
+.hb li.pick:hover { background: var(--marble); }
+.hb li.sel { background: var(--tint); }
+.hb li.off { opacity: .4; }
+.strip-seg.pick:hover { filter: brightness(1.08); }
+.strip-seg.sel { box-shadow: inset 0 0 0 3px var(--ink); }
+.mini-head.pick { display: inline-block; border-radius: 6px; padding-inline: 4px; }
+.mini-head.pick:hover, .mini-head.sel { background: var(--tint); color: var(--green-deep); }
+.picks { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: -4px 0 14px; font-size: 13px; }
+.picks-hint { margin: -4px 0 14px; }
+.x-chip { display: inline-flex; align-items: center; gap: 4px; border: 1.5px solid var(--green); background: var(--tint); color: var(--green-deep); border-radius: 999px; padding: 3px 12px; font: inherit; font-size: 13px; cursor: pointer; min-height: 32px; }
+.x-chip small { color: var(--ink-2); font-size: 11.5px; }
+.x-chip:hover { background: var(--surface); }
+h3 .x-chip { margin-inline-start: 8px; font-size: 12px; min-height: 26px; padding: 1px 10px; vertical-align: middle; }
+.btn.sm { min-height: 32px; padding: 3px 12px; font-size: 12.5px; }

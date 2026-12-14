@@ -36,12 +36,15 @@ function oracle(data, f) {
   const real = data.visits.filter((v) => v.mode === 'real');
   const firstDay = new Map();
   for (const v of real) { const p = personOf(v.anon); const d = riyadhDay(v.first_ts); if (!firstDay.has(p) || d < firstDay.get(p)) firstDay.set(p, d); }
-  const ev = [];
+  const all = [];
   for (const v of real) for (const e of v.events) {
     const person = personOf(v.anon);
     if (e.ts < lo || e.ts > hi || !fit(profiles.get(person))) continue;
-    ev.push({ ...e, person, visit: v.anon + '|' + v.visit, d: riyadhDay(e.ts), h: new Date(e.ts + 3 * H).getUTCHours(), wd: new Date(e.ts + 3 * H).getUTCDay() });
+    all.push({ ...e, person, visit: v.anon + '|' + v.visit, d: riyadhDay(e.ts), h: new Date(e.ts + 3 * H).getUTCHours(), wd: new Date(e.ts + 3 * H).getUTCDay() });
   }
+  // The slot picked on a chart: the day chart keeps every day, the heat map every hour.
+  const onDay = (e) => !f.day || e.d === f.day, inSlot = (e) => (f.wd < 0 || e.wd === f.wd) && (f.hour < 0 || e.h === f.hour);
+  const ev = all.filter((e) => onDay(e) && inSlot(e)), evDays = all.filter(inSlot), evHeat = all.filter(onDay);
   const uniq = (a) => new Set(a).size;
   const isSave = (e) => e.type === 'click' && e.page === '/results' && SAVE_TARGETS.includes(e.target);
   const people = (pred) => uniq(ev.filter(pred).map((e) => e.person));
@@ -52,14 +55,15 @@ function oracle(data, f) {
     searchers: people((e) => e.type === 'search'), searches: count((e) => e.type === 'search'),
     savers: people(isSave), saves: count(isSave), no_profile: people((e) => !profiles.get(e.person)),
   };
-  const days = [...new Set(ev.map((e) => e.d))].sort();
+  const days = [...new Set(evDays.map((e) => e.d))].sort();
   const daily = days.map((d) => {
-    const x = ev.filter((e) => e.d === d);
+    const x = evDays.filter((e) => e.d === d);
     return { day: d, people: uniq(x.map((e) => e.person)), visits: uniq(x.map((e) => e.visit)), new_people: uniq(x.filter((e) => firstDay.get(e.person) === d).map((e) => e.person)),
       imports: x.filter((e) => e.type === 'import').length, searches: x.filter((e) => e.type === 'search').length, importers: uniq(x.filter((e) => e.type === 'import').map((e) => e.person)) };
   });
   const persons = [...new Set(ev.map((e) => e.person))];
-  const newReturning = { new_people: persons.filter((p) => firstDay.get(p) >= f.from).length, returning_people: persons.filter((p) => firstDay.get(p) < f.from).length };
+  const since = f.day || f.from;
+  const newReturning = { new_people: persons.filter((p) => firstDay.get(p) >= since).length, returning_people: persons.filter((p) => firstDay.get(p) < since).length };
   const byPerson = (pred) => persons.filter((p) => ev.some((e) => e.person === p && pred(e)));
   const I = new Set(byPerson((e) => e.type === 'import')), S = new Set(byPerson((e) => e.type === 'search')), V = new Set(byPerson(isSave));
   const funnel = { opened: persons.length, imported: I.size, searched: [...I].filter((p) => S.has(p)).length, saved: [...I].filter((p) => S.has(p) && V.has(p)).length, any_searched: S.size, any_saved: V.size };
@@ -75,7 +79,7 @@ function oracle(data, f) {
     c.clicks++; c.people.add(e.person); clickMap.set(k, c);
   }
   const heat = new Map();
-  for (const e of ev) { const k = `${e.wd}-${e.h}`; const c = heat.get(k) || new Set(); c.add(e.visit); heat.set(k, c); }
+  for (const e of evHeat) { const k = `${e.wd}-${e.h}`; const c = heat.get(k) || new Set(); c.add(e.visit); heat.set(k, c); }
   // Everyone who ever imported (the filters apply, the dates do not).
   const fprof = [...profiles.entries()].filter(([, p]) => fit(p));
   const majorsAll = new Map();
@@ -103,7 +107,13 @@ function oracle(data, f) {
     later_clicks: count((e) => e.type === 'click' && ['invite:later', 'لاحقًا'].includes(e.target)),
     whatsapp_people: people((e) => e.type === 'click' && e.target === 'out chat.whatsapp.com'),
   };
-  return { totals, daily, newReturning, funnel, timed, med, clickMap, heat, majorsAll, courseCount, community };
+  const pages = new Map();
+  for (const e of ev.filter((x) => x.type === 'view' || x.type === 'time')) {
+    const g = pages.get(e.page) || { views: 0, people: new Set(), total_ms: 0, timed: new Set() };
+    if (e.type === 'view') { g.views++; g.people.add(e.person); } else { g.total_ms += e.ms; g.timed.add(e.visit); }
+    pages.set(e.page, g);
+  }
+  return { totals, daily, newReturning, funnel, timed, med, clickMap, heat, majorsAll, courseCount, community, pages };
 }
 
 const params = (o) => new URLSearchParams(o);
@@ -116,6 +126,12 @@ const CASES = [
   { from: '2026-12-01', to: '2026-12-31', campus: 'الرياض', term: '1448-1' },
   { from: '2026-12-01', to: '2026-12-31', campus: EMPTY, term: '1448-2' }, // no campus on the page
   { from: '2027-03-01', to: '2027-03-05', term: '1448-2' }, // nothing there
+  // A slot picked on a chart: one day, a week day, an hour, both, and with a college.
+  { from: '2026-12-01', to: '2026-12-31', term: '1448-2', day: '2026-12-08' },
+  { from: '2026-12-01', to: '2026-12-31', term: '1448-2', wd: '2' },
+  { from: '2026-12-01', to: '2026-12-31', term: '1448-2', hour: '21' },
+  { from: '2026-12-01', to: '2026-12-31', term: '1448-2', wd: '0', hour: '19' },
+  { from: '2026-12-01', to: '2026-12-31', term: '1448-2', day: '2026-12-08', hour: '22', college: 'الشريعة' },
 ];
 
 const data = makeData();
@@ -140,6 +156,8 @@ for (const c of CASES) {
       assert.equal(clicks.get(k)?.clicks, v.clicks, 'clicks ' + k);
       assert.equal(clicks.get(k)?.people, v.people.size, 'click people ' + k);
     }
+    assert.equal(got.pages.length, want.pages.size, 'pages');
+    for (const x of got.pages) assert.deepEqual([x.views, x.people, x.total_ms, x.timed_visits], [want.pages.get(x.page).views, want.pages.get(x.page).people.size, want.pages.get(x.page).total_ms, want.pages.get(x.page).timed.size], 'page ' + x.page);
     for (const x of got.heat) assert.equal(x.visits, want.heat.get(`${x.wd}-${x.h}`).size, 'heat');
     assert.equal(got.heat.reduce((s, x) => s + 1, 0), want.heat.size);
     const ma = new Map(got.majorsAll.map((x) => [[x.college, x.major, x.campus].join('|'), x]));
@@ -148,6 +166,7 @@ for (const c of CASES) {
     for (const x of got.coursesAll) assert.equal(x.people, want.courseCount.get(x.code).size, 'course ' + x.code);
     assert.equal(got.coursesAll.length, Math.min(30, want.courseCount.size));
     for (const k of Object.keys(want.community)) assert.equal(got.community[k], want.community[k], 'community ' + k);
+    if (c.day || c.wd || c.hour) assert.ok(got.totals.people > 0 && got.clicks.length > 0, 'the slot has data');
     // Active by major adds up to everyone active.
     assert.equal(got.majorsActive.reduce((s, x) => s + x.active, 0), want.totals.people);
   });
@@ -219,7 +238,11 @@ test('nothing about one student leaves: no browser ids or student keys in the an
 
 test('filters from the address are checked', () => {
   const now = dayStart('2026-12-13') + 2 * H;
-  assert.deepEqual(readFilters(params({}), now), { from: '2026-11-14', to: '2026-12-13', college: '', major: '', campus: '', term: '' });
+  assert.deepEqual(readFilters(params({}), now), { from: '2026-11-14', to: '2026-12-13', college: '', major: '', campus: '', term: '', day: '', wd: -1, hour: -1 });
+  // The slot picked on a chart: a day inside the range only, a week day 0-6, an hour 0-23.
+  assert.deepEqual(['day', 'wd', 'hour'].map((k) => readFilters(params({ day: '2026-12-10', wd: '6', hour: '23' }), now)[k]), ['2026-12-10', 6, 23]);
+  assert.deepEqual(['day', 'wd', 'hour'].map((k) => readFilters(params({ day: '2026-10-01', wd: '7', hour: '24' }), now)[k]), ['', -1, -1]);
+  assert.deepEqual(['wd', 'hour'].map((k) => readFilters(params({ wd: '-1', hour: '1 OR 1' }), now)[k]), [-1, -1]);
   assert.equal(readFilters(params({ from: '2026-12-10', to: '2026-12-01' }), now).from, '2026-12-01', 'swapped');
   assert.equal(readFilters(params({ from: 'x', to: '2026-12-05' }), now).from, '2026-11-06');
   assert.equal(readFilters(params({ term: "1448-2' OR 1" }), now).term, '', 'a bad term is dropped');

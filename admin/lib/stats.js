@@ -64,15 +64,16 @@ export const INVITE_LATER = ['invite:later', 'لاحقًا']; // not «Later»: 
 // target = 'a' OR target = 'b' ...: on D1 an IN (...) list costs a row read per test, OR does not.
 const anyOf = (col, a) => '(' + a.map((s) => `${col} = '${s.replace(/'/g, "''")}'`).join(' OR ') + ')';
 
-// ?1 from (ms) ?2 to (ms) ?3 from day ?4 to day ?5 college ?6 major ?7 campus ?8 term.
-// Every statement starts with BASE, which names all eight, so each binds the same list. CTEs a
+// ?1 from (ms) ?2 to (ms) ?3 from day ?4 to day ?5 college ?6 major ?7 campus ?8 term, and the
+// slot picked on a chart: ?9 one day ('' all) ?10 week day 0-6 (-1 all) ?11 hour 0-23 (-1 all).
+// Every statement starts with BASE, which names all eleven, so each binds the same list. CTEs a
 // statement does not use cost nothing.
 //
 // D1 counts every event read out of the JSON (json_each) as a row read, so the events are read
 // only THREE times per load (byHour, pages, clicks), each grouped down in SQL; the rest is added
 // up in JavaScript from those groups (shape() below), and the tests check it against raw counts.
 const BASE = `WITH
-p AS (SELECT ?1 AS from_ms, ?2 AS to_ms, ?3 AS from_day, ?4 AS to_day, ?5 AS college, ?6 AS major, ?7 AS campus, ?8 AS term),
+p AS (SELECT ?1 AS from_ms, ?2 AS to_ms, ?3 AS from_day, ?4 AS to_day, ?5 AS college, ?6 AS major, ?7 AS campus, ?8 AS term, ?9 AS sel_day, ?10 AS sel_wd, ?11 AS sel_h),
 dev AS (SELECT anon, COALESCE(NULLIF(student, ''), anon) AS person, college, major, campus, source, student, imports, first_seen, last_seen FROM devices),
 prof AS (SELECT person, college, major, campus, source, has_key, devices, imports, first_day FROM (
   SELECT person, college, major, campus, source,
@@ -92,6 +93,12 @@ e AS (SELECT person, visit, ts, type, page, target, n, ms FROM (
   WHERE ts BETWEEN p.from_ms AND p.to_ms)
 `;
 
+// The slot picked on a chart (a day, a week day, an hour), for the two reads not grouped by hour.
+// byHour is not cut here: shape() cuts it, so the day chart and the heat map can still show the
+// days and hours around the one picked.
+const RDAY = "date(ts / 1000, 'unixepoch', '+3 hours')";
+const SLOT = `(p.sel_day = '' OR ${RDAY} = p.sel_day) AND (p.sel_wd < 0 OR CAST(strftime('%w', ts / 1000, 'unixepoch', '+3 hours') AS INTEGER) = p.sel_wd)
+      AND (p.sel_h < 0 OR CAST(strftime('%H', ts / 1000, 'unixepoch', '+3 hours') AS INTEGER) = p.sel_h)`;
 const SAVE = `(type = 'click' AND page = '/results' AND ${anyOf('target', SAVE_TARGETS)})`;
 const hit = (a) => `(type = 'click' AND ${anyOf('target', a)})`;
 
@@ -111,9 +118,9 @@ export const QUERIES = {
   // 2) Pages: opened, by how many, and the time on screen (a visit with time on the page counts once).
   pages: `SELECT page, SUM(type = 'view') AS views, COUNT(DISTINCT CASE WHEN type = 'view' THEN person END) AS people,
       TOTAL(CASE WHEN type = 'time' THEN ms END) AS total_ms, COUNT(DISTINCT CASE WHEN type = 'time' THEN visit END) AS timed_visits
-    FROM e WHERE type = 'view' OR type = 'time' GROUP BY page ORDER BY views DESC, page`,
+    FROM e, p WHERE (type = 'view' OR type = 'time') AND ${SLOT} GROUP BY page ORDER BY views DESC, page`,
   // 3) Clicks by student, page and the button's words (folded into one language in shape()).
-  clicks: `SELECT person, page, target, COUNT(*) AS clicks FROM e WHERE type = 'click' GROUP BY person, page, target`,
+  clicks: `SELECT person, page, target, COUNT(*) AS clicks FROM e, p WHERE type = 'click' AND ${SLOT} GROUP BY person, page, target`,
   // The first visit ever of each student (real site), for new against returning.
   firsts: `SELECT COALESCE(dev.person, v.anon) AS person, date(MIN(v.first_ts) / 1000, 'unixepoch', '+3 hours') AS first_day
     FROM visits v LEFT JOIN dev ON dev.anon = v.anon WHERE v.mode = 'real' GROUP BY 1`,
@@ -189,10 +196,13 @@ export function readFilters(params, now = Date.now()) {
   if (from > to) [from, to] = [to, from];
   if (dayStart(to) - dayStart(from) > 400 * 864e5) from = riyadhDay(dayStart(to) - 400 * 864e5);
   const text = (k) => String(params.get(k) || '').replace(/\s+/g, ' ').trim().slice(0, 80);
-  return { from, to, college: text('college'), major: text('major'), campus: text('campus'), term: text('term').match(/^\d{4}-\d$/)?.[0] || '' };
+  // The slot picked on a chart: a day inside the range, a week day (0 Sunday), an hour.
+  const day = DAY_RE.test(params.get('day') || '') && params.get('day') >= from && params.get('day') <= to ? params.get('day') : '';
+  const int = (k, max) => (/^\d{1,2}$/.test(params.get(k) || '') && Number(params.get(k)) <= max ? Number(params.get(k)) : -1);
+  return { from, to, college: text('college'), major: text('major'), campus: text('campus'), term: text('term').match(/^\d{4}-\d$/)?.[0] || '', day, wd: int('wd', 6), hour: int('hour', 23) };
 }
 
-const bindings = (f) => [dayStart(f.from), dayEnd(f.to), f.from, f.to, f.college, f.major, f.campus, f.term];
+const bindings = (f) => [dayStart(f.from), dayEnd(f.to), f.from, f.to, f.college, f.major, f.campus, f.term, f.day ?? '', f.wd ?? -1, f.hour ?? -1];
 
 // Runs every statement in one D1 batch (one round trip) and adds them up.
 export async function loadStats(DB, f) {
@@ -263,24 +273,32 @@ export function shape(r, filters, rowsRead = 0) {
   const shownBy = new Set(), joinedBy = new Set(), whatsappBy = new Set();
   const active = new Map(); // college|major|campus -> { active:Set, imported:Set }
 
+  const day = filters.day || '', wd = filters.wd ?? -1, hr = filters.hour ?? -1;
   for (const x of rows) {
+    const onDay = !day || x.d === day, inSlot = (wd < 0 || x.wd === wd) && (hr < 0 || x.h === hr);
+    // The heat map: every hour of the days picked (the slot is shown on it, not cut out of it).
+    if (onDay) for (const [m, k] of [[heat, `${x.wd}-${x.h}`], [hours, x.h]]) {
+      let g = m.get(k);
+      if (!g) m.set(k, (g = { wd: x.wd, h: x.h, visits: new Set(), people: new Set() }));
+      g.visits.add(x.visit); g.people.add(x.person);
+    }
+    if (!inSlot) continue;
+    // The day chart: every day of the range, in the slot.
+    let d = days.get(x.d);
+    if (!d) days.set(x.d, (d = { day: x.d, people: new Set(), visits: new Set(), new: new Set(), importers: new Set(), imports: 0, searches: 0 }));
+    d.people.add(x.person); d.visits.add(x.visit); d.imports += x.imports; d.searches += x.searches;
+    if (first.get(x.person) === x.d) d.new.add(x.person);
+    if (x.imports) d.importers.add(x.person);
+    if (!onDay) continue;
+    // Everything else: the day and the slot.
     people.add(x.person); visits.add(x.visit);
     const p = per.get(x.person) || { i: false, s: false, v: false, visits: new Set() };
     p.i ||= x.imports > 0; p.s ||= x.searches > 0; p.v ||= x.saves > 0; p.visits.add(x.visit);
     per.set(x.person, p);
     inc(visitMs, x.visit, x.time_ms);
-    let d = days.get(x.d);
-    if (!d) days.set(x.d, (d = { day: x.d, people: new Set(), visits: new Set(), new: new Set(), importers: new Set(), imports: 0, searches: 0 }));
-    d.people.add(x.person); d.visits.add(x.visit); d.imports += x.imports; d.searches += x.searches;
-    if (first.get(x.person) === x.d) d.new.add(x.person);
-    if (x.imports) { d.importers.add(x.person); importers.add(x.person); }
+    if (x.imports) importers.add(x.person);
     if (x.searches) searchers.add(x.person);
     if (x.saves) savers.add(x.person);
-    for (const [m, k] of [[heat, `${x.wd}-${x.h}`], [hours, x.h]]) {
-      let g = m.get(k);
-      if (!g) m.set(k, (g = { wd: x.wd, h: x.h, visits: new Set(), people: new Set() }));
-      g.visits.add(x.visit); g.people.add(x.person);
-    }
     t.events += x.events; t.imports += x.imports; t.searches += x.searches; t.saves += x.saves;
     s.timed += x.search_timed; s.ms += x.search_ms; s.counted += x.search_counted; s.found += x.search_found; s.none += x.search_none;
     c.shown += x.popups; c.join += x.invite_join; c.joined += x.invite_joined; c.later += x.invite_later; c.whatsapp += x.whatsapp;
@@ -303,7 +321,7 @@ export function shape(r, filters, rowsRead = 0) {
   const perVisits = new Map();
   for (const p of per.values()) inc(perVisits, Math.min(p.visits.size, 10));
   const pl = [...per.values()];
-  const newPeople = [...people].filter((p) => first.get(p) >= filters.from).length;
+  const newPeople = [...people].filter((p) => first.get(p) >= (day || filters.from)).length;
 
   // Clicks: English words folded into Arabic ones, then counted (people exactly, once per button).
   const clickMap = new Map();
