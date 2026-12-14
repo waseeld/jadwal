@@ -2,14 +2,14 @@
 // timetable grid, the empty cells showing faintly. On the left the Jadwal logo, on the right a
 // person made of a few squares (yellow eyes). Each stays on its own side; both reach out with the
 // right hand (the person's comes from the side facing the logo, the logo's from under its yellow dot),
-// the hands close, shake, let go and go back. Loops until the window closes. With reduced motion
+// the hands close and shake, and it ends on the handshake, then starts again. Loops until the window closes. With reduced motion
 // it shows the handshake standing still.
 import { LOGO_CELLS } from './logo.js';
 
 export const COLS = 52, ROWS = 17;
 const BG = '#1F4D38', EMPTY = 'rgba(255,255,255,.07)';
-// W white (the person), M mint (the logo's arm), Y yellow.
-const COLOR = { W: '#FFFFFF', M: '#A8D5BA', Y: '#F2C766' };
+// W white (the person), M the logo's arm and hand (yellow, like its dot), Y yellow.
+const COLOR = { W: '#FFFFFF', M: '#F2C766', Y: '#F2C766' };
 
 // ---------- the two of them, standing still ----------
 const LOGO = LOGO_CELLS.map(([r, c, dot]) => [c + 1, r + 2, dot ? 'Y' : 'W']);
@@ -39,7 +39,7 @@ function arm(from, to, k) {
   return cells;
 }
 
-// The two hands holding each other: the logo's fingers (mint) wrap over the person's hand,
+// The two hands holding each other: the logo's fingers (yellow) wrap over the person's hand,
 // the person's thumb lies over the top.
 const CLASP_ART = [
   [7, '.......WWWWWW.........'],
@@ -54,7 +54,7 @@ for (const [r, line] of CLASP_ART) [...line].forEach((k, i) => { if (k !== '.') 
 CLASP.push(...arm(L_ROOT, 20, 'M'));
 
 // ---------- the loop ----------
-const T = { idle: 1100, reach: 1000, shake: 1700, hold: 300, back: 900, rest: 500 };
+const T = { idle: 1000, reach: 1000, shake: 1700, hold: 1300 };
 export const LOOP_MS = Object.values(T).reduce((a, b) => a + b, 0);
 const ease = (x) => (x < .5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2);
 const clamp = (x) => Math.max(0, Math.min(1, x));
@@ -62,7 +62,7 @@ const clamp = (x) => Math.max(0, Math.min(1, x));
 // reach: 0 arms in, 1 hands touching; held: the clasp is showing; dy: the shake.
 export function frameAt(t) {
   const m = t % LOOP_MS;
-  const a = T.idle, b = a + T.reach, s = b + T.shake, h = s + T.hold, d = h + T.back;
+  const a = T.idle, b = a + T.reach, s = b + T.shake;
   let reach = 0, held = false, dy = 0, spark = 0;
   if (m >= a && m < b) reach = ease((m - a) / T.reach);
   else if (m >= b && m < s) {
@@ -70,8 +70,7 @@ export function frameAt(t) {
     const p = (m - b) / T.shake;
     dy = Math.sin(p * Math.PI * 6) * Math.min(1, Math.sin(p * Math.PI) * 2) * 1.2;
     spark = Math.sin(p * Math.PI);
-  } else if (m >= s && m < h) held = true;
-  else if (m >= h && m < d) reach = 1 - ease((m - h) / T.back);
+  } else if (m >= s) held = true; // ends holding hands; the loop starts again from apart
   return { reach, held, dy, spark, blink: m % 3400 < 150 };
 }
 
