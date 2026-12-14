@@ -7,9 +7,7 @@ import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 const H = 3600e3, D = 864e5;
 import { QUERIES, statement, readOnly, readFilters, loadStats, dayStart, dayEnd, riyadhDay, NONE, EMPTY, LABELS, SAVE_TARGETS } from '../admin/lib/stats.js';
-import { onRequestGet } from '../admin/functions/api/stats.js';
 import { makeData, load } from './admin-data.js';
-import { onRequest as gate } from '../admin/functions/_middleware.js';
 
 // D1 over Node's SQLite: prepare/bind/all/first/batch, like the real binding (batch returns results).
 function fakeDB(db) {
@@ -230,22 +228,7 @@ test('filters from the address are checked', () => {
   assert.equal(new Date(dayEnd('2026-12-13')).toISOString(), '2026-12-13T20:59:59.999Z');
 });
 
-test('the numbers endpoint answers JSON, and says when the database is missing', async () => {
-  const res = await onRequestGet({ env: { DB }, request: new Request('https://a.dev/api/stats?from=2026-12-01&to=2026-12-31') });
-  assert.equal(res.status, 200);
-  assert.ok((await res.json()).totals.people > 0);
-  assert.equal((await onRequestGet({ env: {}, request: new Request('https://a.dev/api/stats') })).status, 503);
+test('the numbers say when the tables are missing', async () => {
   const empty = fakeDB(new DatabaseSync(':memory:'));
-  const err = console.error; console.error = () => {};
-  const r2 = await onRequestGet({ env: { DB: empty }, request: new Request('https://a.dev/api/stats') });
-  console.error = err;
-  assert.equal(r2.status, 503);
-  assert.equal((await r2.json()).error, 'no-tables');
-});
-
-test('the whole dashboard is closed without an Access token', async () => {
-  let reached = false;
-  const res = await gate({ request: new Request('https://jadwal-admin.pages.dev/'), env: { ACCESS_TEAM_DOMAIN: 'x.cloudflareaccess.com', ACCESS_AUD: 'a' }, next: async () => { reached = true; return new Response('page'); } });
-  assert.equal(res.status, 404);
-  assert.equal(reached, false);
+  await assert.rejects(loadStats(empty, readFilters(new URLSearchParams())), /no such table/);
 });

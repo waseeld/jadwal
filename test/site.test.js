@@ -47,6 +47,10 @@ test('build: static files only, bookmark without a fixed address, service worker
     const { files } = await build({ out, quiet: true });
     for (const f of ['index.html', 'app.js', 'app.bundle.css', 'config.json', 'bookmarklet.txt', 'engine/worker.js', 'sw.js', '_headers']) assert.ok(existsSync(join(out, f)), f);
     assert.ok(!files.some((f) => /\.map$|guide-bookmark|\/guide\.js|\.mp4$/.test(f)));
+    // The owner's dashboard: its files under api/stats/ (served only by the Access-checked function), never in the worker's list.
+    for (const f of ['index.html', 'app.js', 'app.css']) assert.ok(existsSync(join(out, 'api', 'stats', f)), 'dashboard ' + f);
+    assert.ok(readFileSync(join(out, 'api', 'stats', 'index.html'), 'utf8').includes('src="/api/stats/app.js"'));
+    assert.ok(!files.some((f) => f.startsWith('/api/')));
     assert.ok(!readFileSync(join(out, 'app.js'), 'utf8').includes('sourceMappingURL'));
     const html = readFileSync(join(out, 'index.html'), 'utf8');
     assert.ok(!html.includes('modulepreload') && html.includes('/app.js'));

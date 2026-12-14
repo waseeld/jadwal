@@ -1,4 +1,4 @@
-// The numbers of the owner's dashboard (jadwal-admin), read from Jadwal's D1 database.
+// The numbers of the owner's dashboard (/api/stats), read from Jadwal's D1 database.
 // READ ONLY: every statement here is a SELECT (checked by readOnly() before it runs, and by the
 // tests). Nothing is written, made or changed; if a table is missing the dashboard says so.
 //

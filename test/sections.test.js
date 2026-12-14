@@ -30,7 +30,8 @@ function fakeDB() {
     prepare: (sql) => stmt(sql),
     async batch(list) {
       db.exec('BEGIN');
-      try { for (const s of list) db.prepare(s.sql).run(...s.args); db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; }
+      // Like D1: each statement gives its rows back (the dashboard reads in one batch).
+      try { const out = list.map((s) => (/^\s*(WITH|SELECT)\b/i.test(s.sql) ? { results: db.prepare(s.sql).all(...s.args), meta: { rows_read: 0 } } : (db.prepare(s.sql).run(...s.args), {}))); db.exec('COMMIT'); return out; } catch (e) { db.exec('ROLLBACK'); throw e; }
     },
     rows: (code) => db.prepare('SELECT * FROM sections' + (code ? ' WHERE code = ?' : '') + ' ORDER BY code, type, number').all(...(code ? [code] : [])),
   };
@@ -58,7 +59,9 @@ async function withFetch(fn, handler) {
   try { return await fn(); } finally { globalThis.fetch = real; }
 }
 const certsFetch = (url) => (url === `https://${TEAM}/cdn-cgi/access/certs` ? new Response(JSON.stringify({ keys: [pub] })) : new Response('no', { status: 404 }));
-const statsAs = async (statsPage, env, token, q = '') => withFetch(() => statsPage({ env: { ...ACCESS, ...env }, request: new Request('https://x.dev/api/stats' + q, { headers: token ? { 'cf-access-jwt-assertion': token } : {} }) }), certsFetch);
+// The dashboard's function (functions/api/stats/[[path]].js): path '' is the page, 'data' the numbers.
+const statsAs = async (statsPage, env, token, path = 'data', q = '', method = 'GET') => withFetch(() => statsPage({ env: { ...ACCESS, ...env }, params: path ? { path: path.split('/') } : {},
+  request: new Request('https://x.dev/api/stats' + (path ? '/' + path : '') + q, { method, headers: token ? { 'cf-access-jwt-assertion': token } : {} }) }), certsFetch);
 
 test('keeps only the course table fields', () => {
   const c = cleanSections({ ...body, studentName: 'x', studentId: '123' });
@@ -253,9 +256,9 @@ test('events: only checked fields, times moved onto the server clock, junk dropp
   assert.equal(cleanEvents({ anon: '1b4e28ba-2fa1', mode: 'live', now, events: [] }, now), null);
 });
 
-test('stats page: needs Cloudflare Access; shows users by college and major, pages, clicks and time', async () => {
+test('dashboard: needs Cloudflare Access for the page, its files and the numbers; counts only', async () => {
   const { onRequestPost: postEvents } = await import('../functions/api/events.js');
-  const { onRequestGet: statsPage } = await import('../functions/api/stats.js');
+  const { onRequest: statsPage } = await import('../functions/api/stats/[[path]].js');
   const DB = fakeDB();
   const anon = '1b4e28ba-2fa1-11d2-883f-0016d3cca427';
   await post({ ...body, count: true, anon }, { DB });
@@ -275,13 +278,35 @@ test('stats page: needs Cloudflare Access; shows users by college and major, pag
   assert.equal((await statsAs(statsPage, { DB }, await accessToken({ aud: ['other-app'] }))).status, 404, 'another Access application');
   assert.equal((await statsAs(statsPage, { DB, ACCESS_AUD: 'first-app, other-app' }, await accessToken({ aud: ['other-app'] }))).status, 200, 'several AUD tags, comma separated');
   assert.equal((await statsAs(statsPage, { DB }, await accessToken({ exp: Math.floor(Date.now() / 1000) - 5 }))).status, 404, 'expired');
-  assert.equal((await statsPage({ env: { DB }, request: new Request('https://x.dev/api/stats', { headers: { 'cf-access-jwt-assertion': await accessToken() } }) })).status, 404, 'Access not set up: closed');
-  const page = await statsAs(statsPage, { DB }, await accessToken(), '?days=7');
-  assert.equal(page.status, 200);
-  const html = await page.text();
-  assert.ok(!html.includes('key='), 'no key in the links');
-  for (const s of ['الشريعة', 'اعرض أفضل الجداول', 'الرغبات', '12 ث']) assert.ok(html.includes(s), s);
-  assert.ok(!html.includes(anon), 'no browser id on the page');
+  assert.equal((await statsPage({ env: { DB }, params: { path: ['data'] }, request: new Request('https://x.dev/api/stats/data', { headers: { 'cf-access-jwt-assertion': await accessToken() } }) })).status, 404, 'Access not set up: closed');
+  const res2 = await statsAs(statsPage, { DB }, await accessToken(), 'data', '?term=x');
+  assert.equal(res2.status, 200);
+  assert.equal(res2.headers.get('cache-control'), 'no-store');
+  assert.match(res2.headers.get('content-security-policy'), /script-src 'self';/);
+  const text = await res2.text();
+  const data = JSON.parse(text);
+  assert.equal(data.totals.people, 1);
+  for (const s of ['الشريعة', 'اعرض أفضل الجداول', '/plan']) assert.ok(text.includes(s), s);
+  assert.ok(!text.includes(anon), 'no browser id in the numbers');
+
+  // The page and its two files come from the static files (dist/api/stats/), only after Access.
+  const asked = [];
+  const ASSETS = { fetch: async (req) => { asked.push(new URL(req.url).pathname); return new Response('file ' + new URL(req.url).pathname, { headers: { 'content-type': 'text/html' } }); } };
+  const tok = await accessToken();
+  for (const [path, file] of [['', '/api/stats/'], ['app.js', '/api/stats/app.js'], ['app.css', '/api/stats/app.css']]) {
+    const r = await statsAs(statsPage, { DB, ASSETS }, tok, path);
+    assert.equal(r.status, 200, path);
+    assert.equal(await r.text(), 'file ' + file);
+    assert.equal(r.headers.get('x-robots-tag'), 'noindex, nofollow');
+  }
+  for (const path of ['index.html', 'app.js.map', '../config.json', 'data/x']) assert.equal((await statsAs(statsPage, { DB, ASSETS }, tok, path)).status, 404, path);
+  assert.equal((await statsAs(statsPage, { DB, ASSETS }, tok, 'data', '', 'POST')).status, 404, 'read only');
+  asked.length = 0;
+  for (const path of ['', 'app.js', 'app.css']) assert.equal((await statsAs(statsPage, { DB, ASSETS }, '', path)).status, 404, 'no token: ' + path);
+  assert.deepEqual(asked, [], 'no file is read without a good token');
+  const missing = { fetch: async () => new Response('no', { status: 404 }) };
+  assert.equal((await statsAs(statsPage, { DB, ASSETS: missing }, tok, '')).status, 404);
+  assert.equal((await statsAs(statsPage, {}, tok, 'data')).status, 503, 'no database');
 });
 
 test('stats tables dropped by hand come back on the next request', async () => {
@@ -373,7 +398,7 @@ test('student key: the number never leaves the page; the same student on two dev
   const { parseHTML } = await import('linkedom');
   const { grabStudentKey } = await import('../public/import/pagegrab.js');
   const { studentKey } = await import('../functions/api/sections.js');
-  const { onRequestGet: statsPage } = await import('../functions/api/stats.js');
+  const { onRequest: statsPage } = await import('../functions/api/stats/[[path]].js');
   const { onRequestPost: postEvents } = await import('../functions/api/events.js');
   const page = (no, label = 'رقم الطالب') => parseHTML(`<form id="StudentForm"><span id="StudentForm:studNoText">${label}</span><span id="StudentForm:studNo">${no}</span></form>`).document;
   const sk = await grabStudentKey(page('441234567'));
@@ -401,9 +426,9 @@ test('student key: the number never leaves the page; the same student on two dev
   for (const anon of [phone, laptop, other]) {
     await postEvents({ env, request: new Request('https://x.dev/api/events', { method: 'POST', body: JSON.stringify({ anon, mode: 'real', now: Date.now(), events: [{ at: Date.now(), visit: 'v-' + anon.slice(0, 4), type: 'view', page: '/' }] }) }) });
   }
-  const html = await (await statsAs(statsPage, env, await accessToken())).text();
-  assert.match(html, /<b>2<\/b>مستخدم/);
-  assert.match(html, /<b>3<\/b>زيارة/);
+  const { totals } = await (await statsAs(statsPage, env, await accessToken())).json();
+  assert.equal(totals.people, 2, 'the same student on two devices counts once');
+  assert.equal(totals.visits, 3);
 });
 
 test('a visit row stops growing at 500 events', async () => {
