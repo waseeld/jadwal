@@ -116,6 +116,34 @@ function pickable(el, on, picked) {
 const isSet = (v) => v !== '' && v != null;
 $('#refresh').addEventListener('click', () => load(true));
 
+// ---------- the side bar: open and close on phones, and the section in view ----------
+const side = $('#side'), opener = $('#side-open');
+function sideOpen(on) {
+  document.body.classList.toggle('side-open', on);
+  $('#scrim').hidden = !on;
+  opener.setAttribute('aria-expanded', String(on));
+  if (on) $('#side-close').focus(); else if (document.activeElement && side.contains(document.activeElement)) opener.focus();
+}
+opener.addEventListener('click', () => sideOpen(true));
+$('#side-close').addEventListener('click', () => sideOpen(false));
+$('#scrim').addEventListener('click', () => sideOpen(false));
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.classList.contains('side-open')) sideOpen(false); });
+$('#side-nav').addEventListener('click', (e) => { if (e.target.closest('a') && document.body.classList.contains('side-open')) sideOpen(false); });
+// The link of the group nearest the top of the screen is marked.
+let spy = null;
+function watchGroups() {
+  spy?.disconnect();
+  const links = [...document.querySelectorAll('#side-nav a')];
+  const seen = new Map();
+  spy = new IntersectionObserver((entries) => {
+    for (const e of entries) seen.set(e.target.id, e.isIntersecting ? e.boundingClientRect.top : null);
+    const visible = [...seen].filter(([, top]) => top != null).sort((a, b) => Math.abs(a[1]) - Math.abs(b[1]));
+    const id = visible[0]?.[0];
+    if (id) for (const a of links) a.setAttribute('aria-current', String(a.getAttribute('href') === '#' + id));
+  }, { rootMargin: '-10% 0px -55% 0px' });
+  for (const a of links) { const g = document.getElementById(a.getAttribute('href').slice(1)); if (g) spy.observe(g); }
+}
+
 // ---------- loading ----------
 let loading = 0;
 async function load() {
@@ -136,6 +164,7 @@ async function load() {
     writeUrl(filters);
     fillFilters(d);
     show(...render(d));
+    watchGroups();
     $('#updated').textContent = `حُدّث ${new Intl.DateTimeFormat('ar-SA-u-nu-latn', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Riyadh' }).format(new Date())} بتوقيت الرياض`;
   } catch {
     if (mine === loading) show(stateBox('لا اتصال', 'تحقق من الإنترنت ثم اضغط «تحديث».'));
@@ -165,7 +194,7 @@ function hoverTip(el, lines) {
 }
 
 // ---------- pieces ----------
-const card = (title, note, ...body) => h('section', { class: 'card' }, h('div', { class: 'card-head' }, h('h2', {}, title), note ? h('p', { class: 'note' }, note) : null), ...body);
+const card = (title, note, ...body) => h('section', { class: 'card' }, title || note ? h('div', { class: 'card-head' }, title ? h('h3', { class: 'card-title' }, title) : null, note ? h('p', { class: 'note' }, note) : null) : null, ...body);
 const empty = (text = 'لا شيء في هذه الفترة') => h('p', { class: 'empty' }, text);
 function table(head, rows, opts = {}) {
   if (!rows.length) return empty(opts.empty);
@@ -598,6 +627,12 @@ function footer(d) {
     h('p', {}, `هذا التحميل قرأ ${n(d.rowsRead)} صفًا من قاعدة البيانات (الحد المجاني 5 ملايين في اليوم).`));
 }
 
+// A group of the page: a green heading band (number, title, one line), then its cards.
+const group = (id, num, title, line, ...cards) => h('section', { class: 'group', id },
+  h('div', { class: 'group-head' }, h('span', { class: 'gh-n', 'aria-hidden': 'true' }, num), h('div', {}, h('h2', {}, title), line ? h('p', {}, line) : null)),
+  h('div', { class: 'group-grid' }, cards));
+const full = (el) => { el.classList.add('full'); return el; };
+
 // What the dashboard is filtered to, each with its × (the date range and term stay in the bar above).
 function picks(f) {
   const slot = f.wd >= 0 && f.hour >= 0 ? `${WEEK[f.wd]} ${hourName(f.hour)} – ${hourName((f.hour + 1) % 24)}` : f.wd >= 0 ? `أيام ${WEEK[f.wd]}` : f.hour >= 0 ? `الساعة ${hourName(f.hour)} – ${hourName((f.hour + 1) % 24)}` : '';
@@ -623,16 +658,23 @@ function render(d) {
     h('div', { class: 'range' }, h('h1', {}, f.day ? dayName(f.day, true) : `${dayName(f.from, true)} – ${dayName(f.to, true)}`)),
     picks(f),
     kpis(d),
-    card('كل يوم', 'بتوقيت الرياض. الطالب «جديد» في يوم أول زيارة له على الإطلاق.', dailyChart(d)),
-    card('أوقات الذروة', 'الزيارات حسب يوم الأسبوع والساعة (الرياض).', heatmap(d)),
-    card('رحلة الطالب', 'من فتح الموقع حتى حفظ الجدول، ومن خرج عند كل خطوة.', funnel(d)),
-    card('الزيارات', null, visits(d)),
-    card('الطلاب حسب الكلية والتخصص والمقر', null, majors(d)),
-    card('الصفحات والأزرار', null, pagesAndClicks(d)),
-    card('الاستيراد والبحث', null, imports(d)),
-    card('المقررات الأكثر استيرادًا', null, courses(d)),
-    card('الشعب', `الفصل ${f.term || '—'}. كل الطلاب، أو مقررات الكلية والتخصص المختارين.`, sections(d)),
-    card('نافذة مجتمع واتساب', null, community(d)),
+    group('g-overview', 1, 'نظرة عامة', 'الطلاب كل يوم، ومتى يزورون الموقع.',
+      full(card('كل يوم', 'بتوقيت الرياض. الطالب «جديد» في يوم أول زيارة له على الإطلاق.', dailyChart(d))),
+      full(card('أوقات الذروة', 'الزيارات حسب يوم الأسبوع والساعة (الرياض).', heatmap(d)))),
+    group('g-journey', 2, 'رحلة الطالب والزيارات', 'من فتح الموقع حتى حفظ الجدول، وكم تطول الزيارة.',
+      card('رحلة الطالب', 'من فتح الموقع حتى حفظ الجدول، ومن خرج عند كل خطوة.', funnel(d)),
+      card('الزيارات', null, visits(d))),
+    group('g-majors', 3, 'الكليات والتخصصات', 'من يستخدم الموقع، حسب الكلية والتخصص والمقر.',
+      full(card(null, null, majors(d)))),
+    group('g-pages', 4, 'الصفحات والأزرار', 'أين يقضي الطلاب وقتهم، وماذا يضغطون.',
+      full(card(null, null, pagesAndClicks(d)))),
+    group('g-imports', 5, 'الاستيراد والمقررات', 'كيف يستوردون، والبحث عن الجداول، وأكثر المقررات.',
+      full(card('الاستيراد والبحث', null, imports(d))),
+      full(card('المقررات الأكثر استيرادًا', null, courses(d)))),
+    group('g-sections', 6, 'الشعب', `الفصل ${f.term || '—'}: متى تُدرَّس، وما المغلق منها.`,
+      full(card(null, 'كل الطلاب، أو مقررات الكلية والتخصص المختارين.', sections(d)))),
+    group('g-community', 7, 'مجتمع واتساب', 'نافذة الدعوة: كم ظهرت، ومن انضم منها.',
+      full(card(null, null, community(d)))),
     footer(d),
   ];
 }
