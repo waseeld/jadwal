@@ -155,6 +155,12 @@ export const QUERIES = {
       json_each(s.meetings) m
     WHERE s.term = p.term AND ((p.college = '' AND p.major = '' AND p.campus = '') OR k.code IS NOT NULL)
     GROUP BY 1, 2, 3, 4`,
+  // Every section of the same courses as the week above, with when it meets: a picked hour on the
+  // week lists all the courses meeting then (not only the 40 most imported).
+  sectionMeets: `SELECT s.code, s.name, s.type, s.number, s.status, s.meetings
+    FROM p, sections s LEFT JOIN (SELECT DISTINCT c.code FROM device_courses c JOIN dev d ON d.anon = c.anon JOIN fprof f ON f.person = d.person, p WHERE c.term = p.term) k ON k.code = s.code
+    WHERE s.term = p.term AND ((p.college = '' AND p.major = '' AND p.campus = '') OR k.code IS NOT NULL)
+    ORDER BY s.code, s.type DESC, CAST(s.number AS INTEGER), s.number`,
   sectionGrid: `SELECT s.code, s.name, s.type, s.number, s.status, s.meetings, top.people FROM sections s JOIN (
       SELECT k.code, COALESCE(pop.people, 0) AS people FROM (SELECT DISTINCT code FROM sections, p WHERE sections.term = p.term) k
       LEFT JOIN (SELECT c.code, COUNT(DISTINCT f.person) AS people FROM device_courses c JOIN dev d ON d.anon = c.anon JOIN fprof f ON f.person = d.person, p
@@ -247,7 +253,7 @@ function gridOf(rows) {
   const by = new Map();
   for (const x of rows) {
     let c = by.get(x.code);
-    if (!c) by.set(x.code, (c = { code: x.code, name: x.name, people: x.people, sections: [] }));
+    if (!c) by.set(x.code, (c = { code: x.code, name: x.name, people: x.people ?? null, sections: [] }));
     // When it meets (day 1 Sunday, minutes from midnight), for picking an hour on the sections' week.
     let m = [];
     try { m = JSON.parse(x.meetings || '[]'); } catch { m = []; }
@@ -372,6 +378,7 @@ export function shape(r, filters, rowsRead = 0) {
     closedCourses: r.closedCourses,
     sectionWeek: spreadSlots(r.sectionSlots),
     sectionGrid: gridOf(r.sectionGrid),
+    sectionMeets: gridOf(r.sectionMeets),
     changes: r.changes,
     pending: r.pending,
     options: r.options,
