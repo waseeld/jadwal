@@ -791,7 +791,6 @@ function importPage(params) {
   layout('import',
     h('h1', {}, state.imported ? t.importedTitle : t.importTitle),
     status,
-    state.imported ? null : sampleFirstCard(),
     state.imported ? importDone() : null,
     // With courses already in, the bookmark and the videos fold away under one clear button.
     state.imported ? h('button', { class: 'again-toggle', 'aria-expanded': String(importAgainOpen), onclick: () => { importAgainOpen = !importAgainOpen; route(); } },
@@ -799,7 +798,9 @@ function importPage(params) {
       h('span', {}, h('b', {}, t.importAgain), h('small', {}, t.importAgainSub)),
       icon('down', 'ic again-chev')) : null,
     !state.imported || importAgainOpen ? bookmarkCard() : null,
-    !state.imported || importAgainOpen ? importGuides() : null);
+    !state.imported || importAgainOpen ? importGuides() : null,
+    // Sample data is a side door, not the way in: a quiet line at the very end.
+    state.imported ? null : sampleFirstCard());
   startGuide();
 }
 
@@ -2379,13 +2380,14 @@ function samplePage() {
         h('button', { class: 'link', onclick: () => startSample(true) }, t.sampleRestart))),
     state.imported ? importDone() : null);
 }
-// On the real import page, before importing: an inviting way to try everything on sample data first.
+// On the real import page, before importing: a quiet second option, under the import itself,
+// for anyone who wants to look around on sample data first.
 function sampleFirstCard() {
   const t = T();
   return h('a', { class: 'sample-first', href: SAMPLE_PATH + '/' },
     h('span', { class: 'sample-first-ic', 'aria-hidden': 'true' }, icon('play')),
     h('span', { class: 'sample-first-txt' }, h('b', {}, t.sampleFirstTitle), h('small', {}, t.sampleFirstText)),
-    h('span', { class: 'btn primary sample-first-btn' }, t.sampleFirstBtn, icon('prev', 'ic')));
+    h('span', { class: 'sample-first-btn' }, t.sampleFirstBtn, icon('prev', 'ic')));
 }
 
 // ---------- router ----------
