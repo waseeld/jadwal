@@ -1,6 +1,9 @@
 // Keeps only the fields the engine needs, with strict limits. Runs on the device before every
 // search and on every import, so a strange or very large page can never slow the search down.
-export const LIMITS = { courses: 40, sections: 800, meetings: 8 };
+// meetings: classes a week in one section. Real sections have up to 15 (English: 3 a day, every
+// day). A section with more is never cut short (its missing classes could clash): it is kept with no
+// time, so it is left out of schedules and reported like any section without a time.
+export const LIMITS = { courses: 40, sections: 800, meetings: 40 };
 
 const str = (v, max = 120) => (typeof v === 'string' ? v.slice(0, max) : '');
 const int = (v, lo, hi) => (Number.isInteger(v) && v >= lo && v <= hi ? v : null);
@@ -16,7 +19,8 @@ export function cleanInput(input) {
     const sections = [];
     for (const s of c.sections) {
       const meetings = [];
-      for (const m of (Array.isArray(s.meetings) ? s.meetings : []).slice(0, LIMITS.meetings)) {
+      const given = Array.isArray(s.meetings) ? s.meetings : [];
+      for (const m of given.length > LIMITS.meetings ? [] : given) {
         const day = int(m.day, 1, 5), start = int(m.start, 0, 1439), end = int(m.end, 1, 1440);
         if (day === null || start === null || end === null || end <= start) return null;
         meetings.push({ day, start, end, room: str(m.room, 30) });

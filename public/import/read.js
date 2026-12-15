@@ -5,7 +5,7 @@
 import { extractHtml } from './mhtml.js';
 import { parsePortal } from './parse.js';
 import { isWebArchive, webArchiveHtml } from './webarchive.js';
-import { cleanInput } from '../engine/clean.js';
+import { cleanInput, LIMITS } from '../engine/clean.js';
 
 export const PAGE_MAX = 12 * 1024 * 1024;
 const browserDoc = (html) => new DOMParser().parseFromString(html, 'text/html');
@@ -28,6 +28,8 @@ export function readPage(bytes, toDoc = browserDoc) {
   }
   if (!r.ok) return { ok: false, reason: 'noTable' };
   if (r.empty || !r.courses.length) return { ok: false, reason: 'empty' };
+  // More courses or sections than Jadwal takes: said plainly, not as "no table".
+  if (r.courses.length > LIMITS.courses || r.courses.reduce((n, c) => n + c.sections.length, 0) > LIMITS.sections) return { ok: false, reason: 'tooMany' };
   const input = cleanInput({ courses: r.courses });
   if (!input) return { ok: false, reason: 'noTable' };
   const imported = { courses: input.courses, counts: r.counts, warnings: (r.warnings || []).slice(0, 50), at: Date.now() };

@@ -15,7 +15,9 @@
     "start:demo": "node tools/build.mjs --demo && node tools/serve.mjs",
     "dev": "node tools/build.mjs --dev && node tools/serve.mjs",
     "test": "node --test test/*.test.js",
-    "fake-portal": "node tools/make-fake-portal.mjs"
+    "fake-portal": "node tools/make-fake-portal.mjs",
+    "make-stress": "node tools/make-stress.mjs",
+    "stress": "node --test test/stress.js"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",
