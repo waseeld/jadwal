@@ -207,7 +207,7 @@ export const STR = {
     cancel: 'إلغاء', copy: 'نسخ', copiedShort: 'نُسخ', tooMany: 'طلبات كثيرة. حاول بعد ساعة.', askWhatsApp: 'سؤال؟ راسلنا على واتساب',
     banks: { stcpay: 'STC Pay', urpay: 'urpay', barq: 'Barq', stcbank: 'STC Bank', alrajhi: 'الراجحي', snb: 'الأهلي', alinma: 'الإنماء', riyad: 'الرياض', sab: 'ساب', albilad: 'البلاد', aljazira: 'الجزيرة', anb: 'العربي', saib: 'الاستثمار', d360: 'D360', other: 'بنك آخر' },
     importReading: 'نقرأ جدول المقررات من الصفحة…',
-    impErr: { noTable: 'لم نجد جدول المقررات في هذا الملف. تأكد أنك حفظت صفحة «المقررات المطروحة وفق الخطة».', empty: 'الصفحة لا تحتوي شعباً بعد. جرّب عند فتح التسجيل.', badFile: 'تعذر قراءة الملف.', tooLarge: 'الملف كبير جداً.' },
+    impErr: { noTable: 'لم نجد جدول المقررات في هذا الملف. تأكد أنك حفظت صفحة «المقررات المطروحة وفق الخطة».', empty: 'الصفحة لا تحتوي شعباً بعد. جرّب عند فتح التسجيل.', badFile: 'تعذر قراءة الملف.', tooLarge: 'الملف كبير جداً.', tooMany: 'الصفحة فيها أكثر من 40 مقرراً أو 800 شعبة، وهذا أكثر مما يأخذه جدول. احفظ صفحة «المقررات المطروحة وفق الخطة» الخاصة بك فقط.' },
     // Donations: Jadwal is free; giving is voluntary and changes nothing.
     donateLink: 'ادعم جدول',
     donateTitle: 'ادعم جدول بما تريد',
@@ -292,6 +292,7 @@ export const STR = {
         r.why.blockedTeacher && `${r.why.blockedTeacher} لمحاضر مستبعَد`, r.why.unknownTime && `${r.why.unknownTime} بلا وقت`,
         r.why.locked && `${r.why.locked} لا تطابق التثبيت`, r.why.excluded && `${r.why.excluded} استبعدتها`, r.why.innerClash && `${r.why.innerClash} يتعارض نظريها مع عمليها`,
       ].filter(Boolean).join('، ') || 'لا شعب'}).`,
+      requiredHours: (r) => `مقرراتك «اللازمة» مجموعها ${r.hours} ساعة، وأعلى عدد اخترته ${r.max}. اجعل بعضها «إن ناسب» أو ارفع عدد الساعات (30 على الأكثر).`,
       alwaysClash: (r) => `${r.codes[0]} و ${r.codes[1]} يتعارضان دائماً. اجعل أحدهما «إن ناسب».`,
       targetHours: (r) => `لا يوجد جدول بعدد ساعات ${r.target}. الممكن: ${r.possible.join('، ')}.`,
       blockingRule: (r) => ({
@@ -307,6 +308,9 @@ export const STR = {
       combination: () => 'لا توجد رغبة واحدة هي السبب. جرّب تخفيف أكثر من رغبة.',
       badInput: () => 'بيانات غير صالحة. أعد الاستيراد.',
     },
+    manyTitle: 'البحث قد يطول', manyText: (n) => `اخترت ${n} مقرراً بين «لازم» و«إن ناسب». مع هذا العدد قد يستغرق البحث بين دقيقة ودقيقتين.`,
+    manyTip: 'نصيحة: لبحث أسرع، اجعل المقررات التي لا تريدها «لا أريده».', manyGo: 'ابحث على أي حال', manyEdit: 'أعدّل مقرراتي أولاً',
+    searchingLong: 'مقرراتك كثيرة، فقد يستغرق البحث دقيقة أو دقيقتين. أبقِ الصفحة مفتوحة.',
     timeoutNone: 'استغرق البحث وقتاً طويلاً. جرّب تقليل المقررات التي اخترت لها «إن ناسب».',
     changeRules: 'العودة لتعديل الرغبات', changeRulesSub: 'غيّر الساعات أو الأيام أو الأولويات، ثم ابحث من جديد.',
     savePng: 'حفظ كصورة', savePdf: 'حفظ PDF', saveSchedule: 'حفظ الجدول', tileImage: 'صورة', tilePdf: 'PDF', popupBlocked: 'المتصفح منع فتح نافذة الحفظ. اسمح بالنوافذ المنبثقة لجدول وحاول مرة ثانية.', addCalendar: 'إضافة للتقويم',
@@ -545,7 +549,7 @@ export const STR = {
     cancel: 'Cancel', copy: 'Copy', copiedShort: 'Copied', tooMany: 'Too many requests. Try again in an hour.', askWhatsApp: 'Questions? Message us on WhatsApp',
     banks: { stcpay: 'STC Pay', urpay: 'urpay', barq: 'Barq', stcbank: 'STC Bank', alrajhi: 'Al Rajhi', snb: 'SNB (Al Ahli)', alinma: 'Alinma', riyad: 'Riyad Bank', sab: 'SAB', albilad: 'Bank Albilad', aljazira: 'Bank AlJazira', anb: 'ANB', saib: 'SAIB', d360: 'D360', other: 'Another bank' },
     importReading: 'Reading the course table from the page…',
-    impErr: { noTable: 'No course table in this file. Make sure you saved the "offered courses" page.', empty: 'The page has no sections yet. Try when registration opens.', badFile: 'Could not read the file.', tooLarge: 'The file is too large.' },
+    impErr: { noTable: 'No course table in this file. Make sure you saved the "offered courses" page.', empty: 'The page has no sections yet. Try when registration opens.', badFile: 'Could not read the file.', tooLarge: 'The file is too large.', tooMany: 'The page has more than 40 courses or 800 sections, more than Jadwal takes. Save only your own «offered courses» page.' },
     // Donations: Jadwal is free; giving is voluntary and changes nothing.
     donateLink: 'Support Jadwal',
     donateTitle: 'Support Jadwal with any amount',
@@ -630,6 +634,7 @@ export const STR = {
         r.why.blockedTeacher && `${r.why.blockedTeacher} with a teacher you left out`, r.why.unknownTime && `${r.why.unknownTime} without a time`,
         r.why.locked && `${r.why.locked} not matching what you pinned`, r.why.excluded && `${r.why.excluded} you left out`, r.why.innerClash && `${r.why.innerClash} theory/practical clash`,
       ].filter(Boolean).join(', ') || 'no sections'}).`,
+      requiredHours: (r) => `Your «Must have» courses add up to ${r.hours} hours, and the most you chose is ${r.max}. Set some to «If it fits», or raise the hours (30 at most).`,
       alwaysClash: (r) => `${r.codes[0]} and ${r.codes[1]} always clash. Set one of them to «If it fits».`,
       targetHours: (r) => `No schedule with ${r.target} hours. Possible: ${r.possible.join(', ')}.`,
       blockingRule: (r) => ({
@@ -645,6 +650,9 @@ export const STR = {
       combination: () => 'No single wish is the cause. Try relaxing more than one.',
       badInput: () => 'The data is not valid. Import again.',
     },
+    manyTitle: 'The search may take a while', manyText: (n) => `You have ${n} courses set to «Must have» or «If it fits». With this many, the search can take one to two minutes.`,
+    manyTip: 'Tip: for a faster search, set the courses you do not want to «Leave out».', manyGo: 'Search anyway', manyEdit: 'Edit my courses first',
+    searchingLong: 'You have many courses, so the search can take a minute or two. Keep this page open.',
     timeoutNone: 'The search took too long. Try fewer «If it fits» courses.',
     changeRules: 'Back to edit my wishes', changeRulesSub: 'Change the hours, days or priorities, then search again.',
     savePng: 'Save as image', savePdf: 'Save PDF', saveSchedule: 'Save schedule', tileImage: 'Image', tilePdf: 'PDF', popupBlocked: 'The browser blocked the save window. Allow pop-ups for Jadwal and try again.', addCalendar: 'Add to calendar',

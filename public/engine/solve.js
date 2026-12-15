@@ -346,6 +346,10 @@ function diagnose(input, prefs, items) {
   const reasons = [];
   const range = prefs.range;
 
+  // 0. The required courses alone have more hours than the student allows.
+  const required = items.filter((it) => it.required).reduce((s, it) => s + (it.course.hours || 0), 0);
+  if (required > range.hi) return [{ kind: 'requiredHours', hours: required, max: range.hi }];
+
   // 1. Required courses with no usable section.
   for (const it of items) {
     if (it.required && it.classes.length === 0) {

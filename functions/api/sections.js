@@ -20,11 +20,11 @@ import { guessMajor } from '../../lib/guess-major.js';
 import { withTables, dayOf, ANON_RE } from '../../lib/db.js';
 import { allowed, passOk } from '../../lib/guard.js';
 
-const MAX_BODY = 128 * 1024;
+const MAX_BODY = 256 * 1024;
 const MAX_COURSES = 80;
 const MAX_SECTIONS = 120; // per course
 export const MAX_TOTAL_SECTIONS = 300; // per request
-const MAX_MEETINGS = 12;
+const MAX_MEETINGS = 40; // as public/engine/clean.js (English has 15 a week)
 // How many different students must send the same version before it is shown (2 or more; the
 // SECTIONS_QUORUM variable on Cloudflare can raise it).
 export const quorum = (env) => Math.max(2, Math.min(10, Number.parseInt(env?.SECTIONS_QUORUM, 10) || 2));

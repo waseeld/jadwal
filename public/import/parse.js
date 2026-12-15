@@ -168,11 +168,12 @@ export function parsePortal(doc) {
     warnings,
     counts: {
       courses: courses.length,
-      sections: sections.length,
+      // A row the portal shows twice is counted once (it was dropped above).
+      sections: courses.reduce((n, c) => n + c.sections.length, 0),
       // Sections with no time in a course that has timed ones (left out of schedules). A course
       // with no time at all (e.g. the graduation project) is taken as is, so it is not counted.
       unknownTime: courses.filter((c) => !c.sections.every((s) => s.unknownTime)).reduce((n, c) => n + c.sections.filter((s) => s.unknownTime).length, 0),
-      closed: sections.filter((s) => s.status === 'closed').length,
+      closed: courses.reduce((n, c) => n + c.sections.filter((s) => s.status === 'closed').length, 0),
     },
   };
 }

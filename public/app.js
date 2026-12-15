@@ -1352,18 +1352,38 @@ function termsSheet(then) {
   return close;
 }
 
+// ---------- many courses (before a long search) ----------
+// With many courses the search can take a minute or two: said first, with the way to make it
+// faster (leave out the courses not wanted). Going on starts the long search.
+function manySheet(n, then) {
+  const t = T();
+  return openSheet(t.manyTitle, ({ show, close }) => show(
+    h('div', { class: 'd-head' }, h('h2', {}, t.manyTitle), h('p', {}, t.manyText(n))),
+    h('p', { class: 'hint' }, t.manyTip),
+    h('button', { class: 'btn primary big', 'data-track': 'many:go', onclick: () => { close(); then(); } }, t.manyGo),
+    h('div', { class: 'invite-actions' }, h('a', { class: 'link', href: '#/plan', 'data-track': 'many:edit', onclick: close }, t.manyEdit))), 'sheet-invite');
+}
+
 // ---------- results ----------
 // The course list lives on this device, and the search runs here too, in its own thread.
 // While it runs, a kind note may show (see donations); then it stays at least a few seconds so it
 // can be read, and the student can open the donation window meanwhile.
-let searching = false, searchingNote = false;
+let searching = false, searchingNote = false, searchingLong = false;
 const NOTE_MS = 5000;
-async function findSchedules() {
+// More courses than this (not counting «Leave out») can make the search long: the student is told
+// first, and the search then gets up to LONG_MS instead of a few seconds.
+const MANY_COURSES = 15;
+const LONG_MS = 110000;
+const coursesInPlay = () => state.imported.courses.filter((c) => (state.prefs.modes[c.code] || 'optional') !== 'avoid').length;
+async function findSchedules(opts = {}) {
   const t = T();
   if (!state.imported) { location.hash = '#/import'; return route(); }
+  const many = coursesInPlay() > MANY_COURSES;
+  if (many && !opts.long) return manySheet(coursesInPlay(), () => findSchedules({ long: true }));
   // The first search asks once for agreement to the terms and privacy (again when they change).
-  if (!IS_DEMO && state.termsOk !== TERMS_VERSION) return termsSheet(findSchedules);
+  if (!IS_DEMO && state.termsOk !== TERMS_VERSION) return termsSheet(() => findSchedules(opts));
   searching = true;
+  searchingLong = many;
   // The kind note while searching: once a visit, so later searches are not slowed down.
   searchingNote = donateShown() && !donateNoted;
   if (searchingNote) donateNoted = true;
@@ -1372,13 +1392,13 @@ async function findSchedules() {
   route();
   try {
     const input = { courses: state.imported.courses, prefs: state.prefs };
-    state.result = await solveOnDevice(input, IS_DEMO ? 2000 : 3000).catch(() => { throw new Error(t.busyServer); });
+    state.result = await solveOnDevice(input, many ? LONG_MS : IS_DEMO ? 2000 : 3000).catch(() => { throw new Error(t.busyServer); });
     shownResult = 0; state.busyDirty = false; state.dataDirty = false; save();
   } catch (e) { toast(e.message); }
   track('search', '', state.result?.results?.length ?? null, Date.now() - started);
   const left = searchingNote ? NOTE_MS - (Date.now() - started) : 0;
   if (left > 0) await new Promise((r) => setTimeout(r, left));
-  searching = false; searchingNote = false;
+  searching = false; searchingNote = false; searchingLong = false;
   // The donation window may be open over the page: the results appear behind it.
   route();
 }
@@ -1825,7 +1845,8 @@ function saveMenu(savePng, savePdf) {
 function results() {
   const t = T();
   if (searching) return layout('results', h('h1', {}, t.resultsTitle),
-    searchingNote ? donateWaitCard() : h('div', { class: 'search-wait' }, h('div', { class: 'spinner', role: 'status', 'aria-label': t.searching }), h('p', {}, t.searching)));
+    searchingNote ? donateWaitCard() : h('div', { class: 'search-wait' }, h('div', { class: 'spinner', role: 'status', 'aria-label': t.searching }), h('p', {}, t.searching),
+      searchingLong ? h('p', { class: 'hint' }, t.searchingLong) : null));
   const r = state.result;
   if (!r) return layout('results', h('h1', {}, t.resultsTitle), h('div', { class: 'card' }, h('a', { href: '#/plan' }, t.find)));
   if (r.status === 'none' || r.status === 'invalid' || (r.status === 'timeout' && !r.results.length)) {
