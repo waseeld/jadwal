@@ -213,8 +213,8 @@
 
 /* Landing: concentric arches that draw in, a light that runs along them, and a little parallax. */
 .l-hero::before { display: none; }
-.l-arcs { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none;
-  transform: translate(calc(var(--hx, 0) * -18px), calc(var(--hy, 0) * -10px)); transition: transform 600ms var(--ease-smooth-out); }
+.l-arcs { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none;
+  transform: translate3d(calc(var(--hx, 0) * -18px), calc(var(--hy, 0) * -10px), 0); transition: transform 600ms var(--ease-smooth-out); }
 .l-arcs .arc { fill: none; stroke: rgba(255,255,255,.12); stroke-width: 1.4; stroke-dasharray: 1; stroke-dashoffset: 1; animation: arc-draw 1.8s var(--ease-smooth-out) forwards; animation-delay: calc(var(--i) * 120ms + 200ms); }
 .l-arcs .arc-run { fill: none; stroke: #9FE3BD; stroke-width: 2; stroke-linecap: round; stroke-dasharray: .05 .95; stroke-dashoffset: 0; opacity: 0; animation: arc-run 6s linear infinite; animation-delay: calc(var(--i) * -0.9s + 2s); }
 @keyframes arc-draw { to { stroke-dashoffset: 0; } }
