@@ -42,3 +42,18 @@ test('Arabic and English agree on which texts are functions', () => {
   walk(STR.ar, STR.en, 'STR');
   assert.deepEqual(bad, []);
 });
+
+test('multi-day busy-time labels exist in both Arabic and English', () => {
+  for (const lang of ['ar', 'en']) {
+    const t = STR[lang];
+    assert.equal(typeof t.busyMulti, 'string');
+    assert.ok(t.busyMulti.length > 0);
+    assert.equal(typeof t.busyAll, 'string');
+    assert.ok(t.busyAll.length > 0);
+    assert.equal(typeof t.busySep, 'string');
+    assert.ok(t.busySep.length > 0);
+    assert.ok(t.busyRead(t.busyAll, '8:00', '12:00').includes(t.busyAll));
+    const multi = [1, 3, 5].map((d) => t.days[d]).join(t.busySep);
+    assert.ok(t.busyRead(multi, '8:00', '12:00').includes(t.days[3]));
+  }
+});

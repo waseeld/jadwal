@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { solve, defaultPrefs } from '../public/engine/solve.js';
+import { cleanInput } from '../public/engine/clean.js';
+import { busyDays, expandBusy } from '../public/engine/time.js';
 import { mt, sec, course, randomCase, check, bruteBestDays } from './helpers.js';
 
 const prefs = (over) => ({ ...defaultPrefs(), ...over });
@@ -209,4 +211,55 @@ test('hours range: days off first by default; more hours first when the student 
   assert.equal(none.status, 'none');
   assert.equal(none.reasons[0].kind, 'targetHours');
   assert.equal(none.reasons[0].target, '12–15');
+});
+
+test('expandBusy and cleanInput normalize legacy single-day and multi-day busy entries and merge overlaps', () => {
+  assert.deepEqual(busyDays({ day: 2, start: 480, end: 720 }), [2]);
+  assert.deepEqual(busyDays({ days: [5, 1, 1, 9, 'bad', 3], start: 480, end: 720 }), [1, 3, 5]);
+  assert.deepEqual(busyDays(null), []);
+
+  const merged = expandBusy([
+    { days: [1, 3, 5], start: 480, end: 600 },
+    { day: 1, start: 540, end: 720 },          // overlaps day 1
+    { day: 3, start: 600, end: 660 },          // touches day 3
+    { day: 2, start: 900, end: 800 },          // invalid: end <= start
+    { days: [6, 0], start: 480, end: 600 },    // invalid days
+    null,
+  ]);
+  assert.deepEqual(merged, [
+    { day: 1, start: 480, end: 720 },
+    { day: 3, start: 480, end: 660 },
+    { day: 5, start: 480, end: 600 },
+  ]);
+
+  const cleaned = cleanInput({
+    courses: [course('A', 3, [sec(1, [mt(1, '08:00', '08:50')])])],
+    prefs: { busy: [{ days: [1, 2, 3, 4, 5], start: 840, end: 1020 }, { day: 1, start: 900, end: 1080 }] },
+  });
+  assert.deepEqual(cleaned.prefs.busy, [
+    { day: 1, start: 840, end: 1080 },
+    { day: 2, start: 840, end: 1020 },
+    { day: 3, start: 840, end: 1020 },
+    { day: 4, start: 840, end: 1020 },
+    { day: 5, start: 840, end: 1020 },
+  ]);
+});
+
+test('multi-day and every-day busy entries block classes on all selected days and diagnose clearly', () => {
+  const courses = [course('A', 3, [
+    sec(1, [mt(1, '08:00', '08:50')]),
+    sec(2, [mt(3, '08:00', '08:50')]),
+    sec(3, [mt(4, '08:00', '08:50')]),
+  ])];
+  // Block Sun (1) and Tue (3): only Wed (4) remains.
+  const multi = solve({ courses, prefs: prefs({ targetHours: 3, modes: { A: 'required' }, busy: [{ days: [1, 3], start: 420, end: 600 }] }) });
+  assert.equal(multi.status, 'ok');
+  assert.equal(multi.results.length, 1);
+  assert.equal(multi.results[0].courses[0].choices[0].sections[0].number, '3');
+
+  // Block every day (1..5) in the morning: no schedule, diagnose points to busy.
+  const every = solve({ courses, prefs: prefs({ targetHours: 3, modes: { A: 'required' }, busy: [{ days: [1, 2, 3, 4, 5], start: 420, end: 600 }] }) });
+  assert.equal(every.status, 'none');
+  assert.equal(every.reasons[0].kind, 'noSection');
+  assert.equal(every.reasons[0].why.busy, 3);
 });

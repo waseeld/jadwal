@@ -32,3 +32,37 @@ export function fmt(min) {
   const h = Math.floor(min / 60), m = min % 60;
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 }
+
+// Valid weekdays (1..5, sorted, unique) covered by one busy entry ({ day } or { days }).
+export function busyDays(b) {
+  if (!b || typeof b !== 'object') return [];
+  const raw = Array.isArray(b.days) ? b.days : [b.day];
+  const seen = new Set();
+  for (const d of raw) if (Number.isInteger(d) && d >= 1 && d <= 5) seen.add(d);
+  return [...seen].sort((a, x) => a - x);
+}
+
+// Turns saved busy entries ({ day } or { days }) into sorted, merged per-day { day, start, end } blocks.
+export function expandBusy(list) {
+  const byDay = new Map();
+  for (const b of (Array.isArray(list) ? list : []).slice(0, 40)) {
+    if (!b || typeof b !== 'object') continue;
+    const start = Number.isInteger(b.start) && b.start >= 0 && b.start <= 1439 ? b.start : null;
+    const end = Number.isInteger(b.end) && b.end >= 1 && b.end <= 1440 ? b.end : null;
+    if (start === null || end === null || end <= start) continue;
+    for (const day of busyDays(b)) {
+      if (!byDay.has(day)) byDay.set(day, []);
+      byDay.get(day).push({ day, start, end });
+    }
+  }
+  const out = [];
+  for (const day of WEEK_DAYS) {
+    const items = (byDay.get(day) || []).sort((a, b) => a.start - b.start || a.end - b.end);
+    for (const it of items) {
+      const last = out.at(-1);
+      if (last && last.day === day && it.start <= last.end) last.end = Math.max(last.end, it.end);
+      else out.push({ day, start: it.start, end: it.end });
+    }
+  }
+  return out;
+}
