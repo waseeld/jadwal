@@ -1,7 +1,7 @@
 // Jadwal engine: finds the best clash-free schedules for one student.
 // Branch and bound over "option classes" (options with identical times),
 // with a lexicographic objective chosen by the student.
-import { WEEK_DAYS, LUNCH_WINDOWS, overlaps, anyOverlap, hasFreeRun } from './time.js';
+import { WEEK_DAYS, LUNCH_WINDOWS, overlaps, anyOverlap, hasFreeRun, expandBusy } from './time.js';
 
 // 'hours' = more hours within the student's range (only matters when the range is wider than one value).
 export const DEFAULT_ORDER = ['daysOff', 'gaps', 'hours', 'finishEarly', 'startLate'];
@@ -184,6 +184,7 @@ function cmp(a, b) {
 
 function prepare(input) {
   const prefs = { ...defaultPrefs(), ...(input.prefs || {}) };
+  prefs.busy = expandBusy(prefs.busy);
   prefs.order = (prefs.order && prefs.order.length ? prefs.order : DEFAULT_ORDER).filter((k) => DEFAULT_ORDER.includes(k));
   // Saved wishes from before the hours range have no 'hours' goal: it goes third, like the default.
   if (!prefs.order.includes('hours')) prefs.order.splice(Math.min(2, prefs.order.length), 0, 'hours');

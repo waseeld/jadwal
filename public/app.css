@@ -560,6 +560,11 @@ details[open]::details-content { block-size: auto; opacity: 1; }
 .busy-item { padding: 10px 0 0; border-top: 1px solid var(--line-soft); margin-top: 8px; }
 .busy-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .seg.days button { padding: 7px 9px; min-width: 44px; }
+.seg.is-multi > button[aria-pressed="true"] { background: var(--green) !important; color: #fff; box-shadow: 0 2px 8px -3px rgba(23, 38, 31, .35) !important; }
+.busy-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; margin-top: 8px; }
+.busy-meta .range-read.small { margin: 0; }
+.busy-opts { display: flex; flex-wrap: wrap; gap: 6px; }
+.busy-opts .chip[aria-pressed="true"] { background: var(--tint); border-color: var(--green); color: var(--green-deep); font-weight: 600; }
 .empty-note { font-size: 13.5px; color: var(--ink-2); background: var(--marble); border-radius: var(--r-sm); padding: 10px 12px; margin: 8px 0 0; }
 
 /* staff options */

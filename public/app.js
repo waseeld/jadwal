@@ -1,7 +1,7 @@
 // Jadwal web app. Plain JavaScript, no framework.
 // Untrusted text (from the portal) is only ever set with textContent.
 import { STR } from './i18n.js';
-import { LUNCH_WINDOWS } from './engine/time.js';
+import { LUNCH_WINDOWS, busyDays, expandBusy } from './engine/time.js';
 import { solveOnDevice } from './engine/run.js';
 import { readPage } from './import/read.js';
 import { exportPng, exportPdf, exportIcs } from './export.js';
@@ -238,15 +238,17 @@ function afterRender(fresh) {
 function syncPills(fresh) {
   for (const seg of app.querySelectorAll('.seg, .ways')) {
     let pill = seg.querySelector(':scope > .seg-pill');
+    if (seg.classList.contains('is-multi')) { if (pill) pill.style.opacity = '0'; continue; }
     const isNew = !pill;
     if (isNew) { pill = document.createElement('span'); pill.className = 'seg-pill'; pill.setAttribute('aria-hidden', 'true'); pill.dataset.persist = ''; seg.prepend(pill); }
+    const wasHidden = pill.style.opacity === '0';
     const on = seg.querySelector(':scope > button[aria-pressed="true"]');
     seg.dataset.mode = on ? (on.classList.contains('req') ? 'req' : on.classList.contains('avo') ? 'avo' : on.classList.contains('opt') ? 'opt' : 'on') : 'none';
     if (!on) { pill.style.opacity = '0'; continue; }
     const S = seg.getBoundingClientRect(), B = on.getBoundingClientRect();
     const left = B.left - S.left, right = S.right - B.right, top = B.top - S.top;
     const oldLeft = parseFloat(pill.style.left);
-    if (isNew || fresh || reduceMotion() || isNaN(oldLeft)) pill.style.transition = 'none';
+    if (isNew || fresh || wasHidden || reduceMotion() || isNaN(oldLeft)) pill.style.transition = 'none';
     else {
       // The leading edge runs ahead, the trailing edge follows: the pill stretches, then settles.
       const toRight = left > oldLeft;
@@ -1068,6 +1070,17 @@ function dragGoal(e, li, done) {
   document.addEventListener('pointercancel', onUp);
 }
 
+// Busy-time helpers: single-day entries keep { day, start, end }; multi-day entries use { days, start, end }.
+const multiBusy = new WeakSet();
+const prevBusyDay = new WeakMap();
+function setBusyDays(b, days) {
+  const clean = [...new Set(days)].filter((d) => d >= 1 && d <= 5).sort((a, x) => a - x);
+  if (!clean.length) return;
+  if (clean.length === 1) { b.day = clean[0]; delete b.days; }
+  else { b.days = clean; delete b.day; }
+}
+const busyLabel = (days, t) => (days.length === 5 ? t.busyAll : days.map((d) => t.days[d]).join(t.busySep));
+
 // ---------- plan ----------
 function plan() {
   const t = T();
@@ -1140,27 +1153,63 @@ function plan() {
         h('div', { class: 'seg', role: 'group', 'aria-label': t.lunchHowLong }, [30, 40, 60].map((m) =>
           h('button', { 'aria-pressed': String(p.lunch.minutes === m), onclick: () => { p.lunch.minutes = m; rerender(); } }, t.minutes(m)))))) : null);
 
-  // Busy times: for each one, tap the day, then drag the two ends of the time bar (half-hour steps).
+  // Busy times: single day by default (one tap switches days, as before), with quick toggles for
+  // multiple days or every day, then drag the two ends of the time bar (half-hour steps).
   const B_MIN = 7 * 60, B_MAX = 22 * 60;
   const addBusy = () => {
-    const used = new Set(p.busy.map((b) => b.day));
+    if (p.busy.length >= 40) return toast(t.busyFull);
+    const used = new Set(p.busy.flatMap(busyDays));
     const day = [1, 2, 3, 4, 5].find((d) => !used.has(d)) || 1;
     p.busy.push({ day, start: 8 * 60, end: 12 * 60 }); rerender();
   };
   const busy = h('div', { class: 'card' },
     head('busy', t.busyTitle, t.busyHint),
-    p.busy.map((b, i) => h('div', { class: 'busy-item t-reveal' },
-      h('div', { class: 'busy-top' },
-        h('div', { class: 'seg days', role: 'group', 'aria-label': t.busyDay }, [1, 2, 3, 4, 5].map((d) =>
-          h('button', { 'aria-pressed': String(b.day === d), 'aria-label': t.days[d], onclick: () => { b.day = d; rerender(); } }, t.daysShort[d]))),
-        h('button', { class: 'icon-btn', 'aria-label': `${t.remove}: ${t.days[b.day]}`, onclick: () => { p.busy.splice(i, 1); rerender(); } }, icon('close'))),
-      h('p', { class: 'range-read small', id: 'busy-read-' + i, 'aria-hidden': 'true' }, t.busyRead(t.days[b.day], fmt(b.start), fmt(b.end))),
-      dualRange({
-        id: 'busy-' + i, min: B_MIN, max: B_MAX, step: 30, lo: Math.max(B_MIN, Math.min(B_MAX - 30, b.start)), hi: Math.max(B_MIN + 30, Math.min(B_MAX, b.end)), gap: 30,
-        labelLo: t.from, labelHi: t.to, text: fmt, ticks: [7 * 60, 10 * 60, 13 * 60, 16 * 60, 19 * 60, 22 * 60], tickText: (m) => fmt(m).replace(':00', ''),
-        onInput: (lo, hi) => { b.start = lo; b.end = hi; const r = document.getElementById('busy-read-' + i); if (r) r.textContent = t.busyRead(t.days[b.day], fmt(lo), fmt(hi)); },
-        onChange: rerender,
-      }))),
+    p.busy.map((b, i) => {
+      const days = busyDays(b);
+      if (!days.length) { setBusyDays(b, [1]); days.push(1); }
+      const isAll = days.length === 5;
+      const isMulti = days.length > 1 || multiBusy.has(b);
+      const label = busyLabel(days, t);
+      const onDay = (d) => {
+        if (!isMulti) {
+          setBusyDays(b, [d]);
+        } else {
+          const next = days.includes(d) ? days.filter((x) => x !== d) : [...days, d];
+          if (!next.length) return;
+          setBusyDays(b, next);
+          if (next.length === 1) multiBusy.add(b);
+          else if (next.length === 5) multiBusy.delete(b);
+        }
+        rerender();
+      };
+      const toggleMulti = () => {
+        if (isMulti && !isAll) { multiBusy.delete(b); setBusyDays(b, [days[0]]); }
+        else if (isAll) { setBusyDays(b, [prevBusyDay.get(b) || 1]); multiBusy.add(b); }
+        else { multiBusy.add(b); }
+        rerender();
+      };
+      const toggleAll = () => {
+        if (isAll) { multiBusy.delete(b); setBusyDays(b, [prevBusyDay.get(b) || 1]); }
+        else { prevBusyDay.set(b, days[0]); multiBusy.delete(b); setBusyDays(b, [1, 2, 3, 4, 5]); }
+        rerender();
+      };
+      return h('div', { class: 'busy-item t-reveal' },
+        h('div', { class: 'busy-top' },
+          h('div', { class: 'seg days' + (isMulti ? ' is-multi' : ''), role: 'group', 'aria-label': t.busyDay }, [1, 2, 3, 4, 5].map((d) =>
+            h('button', { type: 'button', 'aria-pressed': String(days.includes(d)), 'aria-label': t.days[d], onclick: () => onDay(d) }, t.daysShort[d]))),
+          h('button', { type: 'button', class: 'icon-btn', 'aria-label': `${t.remove}: ${label}`, onclick: () => { p.busy.splice(i, 1); rerender(); } }, icon('close'))),
+        h('div', { class: 'busy-meta' },
+          h('p', { class: 'range-read small', id: 'busy-read-' + i, 'aria-hidden': 'true' }, t.busyRead(label, fmt(b.start), fmt(b.end))),
+          h('div', { class: 'busy-opts' },
+            h('button', { type: 'button', class: 'chip', 'aria-pressed': String(isMulti && !isAll), onclick: toggleMulti }, t.busyMulti),
+            h('button', { type: 'button', class: 'chip', 'aria-pressed': String(isAll), onclick: toggleAll }, t.busyAll))),
+        dualRange({
+          id: 'busy-' + i, min: B_MIN, max: B_MAX, step: 30, lo: Math.max(B_MIN, Math.min(B_MAX - 30, b.start)), hi: Math.max(B_MIN + 30, Math.min(B_MAX, b.end)), gap: 30,
+          labelLo: t.from, labelHi: t.to, text: fmt, ticks: [7 * 60, 10 * 60, 13 * 60, 16 * 60, 19 * 60, 22 * 60], tickText: (m) => fmt(m).replace(':00', ''),
+          onInput: (lo, hi) => { b.start = lo; b.end = hi; const r = document.getElementById('busy-read-' + i); if (r) r.textContent = t.busyRead(busyLabel(busyDays(b), t), fmt(lo), fmt(hi)); },
+          onChange: rerender,
+        }));
+    }),
     p.busy.length ? null : h('p', { class: 'empty-note' }, t.busyEmpty),
     h('button', { class: 'btn small', style: 'margin-top:10px', onclick: addBusy }, '+ ', t.addBusy));
 
@@ -1410,9 +1459,10 @@ function lunchBlocks(courses) {
   const p = state.prefs;
   if (!p.lunch.on) return [];
   const win = LUNCH_WINDOWS[p.lunch.slot];
+  const busyAll = expandBusy(p.busy);
   const out = [];
   for (let d = 1; d <= 5; d++) {
-    const busy = courses.flatMap((c) => c.meetings).filter((m) => m.day === d).concat(p.busy.filter((b) => b.day === d)).sort((a, b) => a.start - b.start);
+    const busy = courses.flatMap((c) => c.meetings).filter((m) => m.day === d).concat(busyAll.filter((b) => b.day === d)).sort((a, b) => a.start - b.start);
     if (!courses.some((c) => c.meetings.some((m) => m.day === d))) continue;
     let cur = win.start;
     for (const b of busy) {
@@ -1428,7 +1478,8 @@ function lunchBlocks(courses) {
 function weekGrid(result) {
   const t = T();
   const courses = result.courses;
-  const all = courses.flatMap((c) => c.meetings).concat(state.prefs.busy);
+  const busyFlat = expandBusy(state.prefs.busy);
+  const all = courses.flatMap((c) => c.meetings).concat(busyFlat);
   const startH = Math.min(8, ...all.map((m) => Math.floor(m.start / 60)));
   const endH = Math.max(15, ...all.map((m) => Math.ceil(m.end / 60)));
   // Pixels per minute. On wide screens the week is at least as tall as the list of ten schedules
@@ -1444,11 +1495,11 @@ function weekGrid(result) {
   for (let hh = startH + 1; hh < endH; hh++) hoursCol.append(h('div', { class: 'hl', style: `top:${y(hh * 60)}px` }, t.hourMark(hh)));
   const lunches = lunchBlocks(courses);
   // Busy times ("وقت خاص"): each one shows its time and a remove button; classes under one fade.
-  const busyBlocks = (d) => state.prefs.busy.map((b, i) => [b, i]).filter(([b]) => b.day === d).map(([b, i]) =>
-    h('div', { class: 'blk busy', 'data-busy': i, style: `top:${y(b.start)}px;height:${(b.end - b.start) * ppm}px` },
+  const busyBlocks = (d) => state.prefs.busy.map((b, i) => [b, i]).filter(([b]) => busyDays(b).includes(d)).map(([b, i]) =>
+    h('div', { class: 'blk busy', 'data-busy': `${i}-${d}`, style: `top:${y(b.start)}px;height:${(b.end - b.start) * ppm}px` },
       h('b', {}, t.busyShort), h('span', {}, fmtRange(b.start, b.end)),
-      h('button', { class: 'busy-x', 'aria-label': t.remove, 'data-busy-x': i, onclick: (e, el) => removeBusy(Number(el.dataset.busyX)) }, '×')));
-  const underBusy = (m) => state.prefs.busy.some((b) => b.day === m.day && b.start < m.end && m.start < b.end);
+      h('button', { class: 'busy-x', 'aria-label': t.remove, 'data-busy-x': i, 'data-busy-d': d, onclick: (e, el) => removeBusy(Number(el.dataset.busyX), Number(el.dataset.busyD)) }, '×')));
+  const underBusy = (m) => busyFlat.some((b) => b.day === m.day && b.start < m.end && m.start < b.end);
   const cols = [1, 2, 3, 4, 5].map((d) => {
     if (off.includes(d)) return h('div', { class: 'col off', 'data-day': d, style: `height:${height}px` }, h('b', {}, t.offShort), busyBlocks(d));
     const col = h('div', { class: 'col', 'data-day': d, style: `height:${height}px` });
@@ -1549,13 +1600,14 @@ function busyDown(e, wrap) {
   window.addEventListener('pointermove', move);
   window.addEventListener('pointerup', up);
 }
-// Adds a busy time, joining it with any busy time it touches on the same day.
+// Adds a busy time, joining it with any single-day busy time it touches on the same day.
 function addBusy(nb) {
   const p = state.prefs;
   let { start, end } = nb;
   const keep = [];
   for (const b of p.busy) {
-    if (b.day === nb.day && b.start <= end && start <= b.end) { start = Math.min(start, b.start); end = Math.max(end, b.end); }
+    const ds = busyDays(b);
+    if (ds.length === 1 && ds[0] === nb.day && b.start <= end && start <= b.end) { start = Math.min(start, b.start); end = Math.max(end, b.end); }
     else keep.push(b);
   }
   if (keep.length >= 40) return toast(T().busyFull);
@@ -1563,8 +1615,17 @@ function addBusy(nb) {
   state.busyDirty = true;
   save(); route();
 }
-function removeBusy(i) {
-  state.prefs.busy.splice(i, 1);
+function removeBusy(i, day) {
+  const b = state.prefs.busy[i];
+  if (!b) return;
+  const days = busyDays(b);
+  if (day && days.length > 1) {
+    const left = days.filter((d) => d !== day);
+    if (left.length) setBusyDays(b, left);
+    else state.prefs.busy.splice(i, 1);
+  } else {
+    state.prefs.busy.splice(i, 1);
+  }
   state.busyDirty = true;
   save(); route();
 }
@@ -1736,7 +1797,7 @@ function resultCard(res, i) {
     [lastEnd ? fmt(lastEnd) : '—', t.lastClass],
     [res.metrics.gapMinutes ? t.minShort(res.metrics.gapMinutes) : t.noGaps, t.gapsLabel]];
   const term = /^(\d{4})-(\d)$/.exec(siteConfig.term || '');
-  const exportOpts = () => ({ lang: state.lang, t, fmtRange, tints: TINTS, busy: state.prefs.busy, lunches: lunchBlocks(res.courses),
+  const exportOpts = () => ({ lang: state.lang, t, fmtRange, tints: TINTS, busy: expandBusy(state.prefs.busy), lunches: lunchBlocks(res.courses),
     stats, name: cname, imported: state.imported?.courses || [], term: term ? t.termName(term[1], Number(term[2])) : '', drawLogo });
   const savePng = () => exportPng(res, exportOpts()).catch((e) => toast(e.message));
   const savePdf = () => exportPdf(res, exportOpts()).catch((e) => toast(e.message));

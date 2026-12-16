@@ -3,6 +3,8 @@
 // meetings: classes a week in one section. Real sections have up to 15 (English: 3 a day, every
 // day). A section with more is never cut short (its missing classes could clash): it is kept with no
 // time, so it is left out of schedules and reported like any section without a time.
+import { expandBusy } from './time.js';
+
 export const LIMITS = { courses: 40, sections: 800, meetings: 40 };
 
 const str = (v, max = 120) => (typeof v === 'string' ? v.slice(0, max) : '');
@@ -44,11 +46,7 @@ export function cleanInput(input) {
   for (const [k, v] of Object.entries(p.excludedSections || {})) if (Array.isArray(v)) excludedSections[str(k, 40)] = v.slice(0, 60).map((x) => str(x, 20));
   const lockedTeachers = {};
   for (const [k, v] of Object.entries(p.lockedTeachers || {})) lockedTeachers[str(k, 40)] = str(v, 80);
-  const busy = [];
-  for (const b of (Array.isArray(p.busy) ? p.busy : []).slice(0, 40)) {
-    const day = int(b.day, 1, 5), start = int(b.start, 0, 1439), end = int(b.end, 1, 1440);
-    if (day !== null && start !== null && end !== null && end > start) busy.push({ day, start, end });
-  }
+  const busy = expandBusy(p.busy);
   const lunch = p.lunch || {};
   return {
     courses,
