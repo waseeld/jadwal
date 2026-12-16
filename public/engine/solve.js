@@ -1,7 +1,7 @@
 // Jadwal engine: finds the best clash-free schedules for one student.
 // Branch and bound over "option classes" (options with identical times),
 // with a lexicographic objective chosen by the student.
-import { WEEK_DAYS, LUNCH_WINDOWS, overlaps, anyOverlap, hasFreeRun, expandBusy } from './time.js';
+import { WEEK_DAYS, LUNCH_WINDOWS, overlaps, anyOverlap, hasFreeRun, expandBusy, cleanDays } from './time.js';
 
 // 'hours' = more hours within the student's range (only matters when the range is wider than one value).
 export const DEFAULT_ORDER = ['daysOff', 'gaps', 'hours', 'finishEarly', 'startLate'];
@@ -32,6 +32,8 @@ export function defaultPrefs() {
     lockedTeachers: {},     // code -> teacher name; course must use this teacher
     blockedTeachers: [],    // never use these teachers
     excludedSections: {},   // code -> [section numbers]; never use these sections
+    offDays: [],            // [1..5] never put a class on these days
+    preferOffDays: [],      // [1..5] prefer to keep these days free
     busy: [],               // [{day, start, end}] never put a class here
     lunch: { on: false, slot: 'before', minutes: 30 },
     order: DEFAULT_ORDER.slice(),
@@ -49,6 +51,7 @@ function sectionUsable(sec, prefs, why, timeless = false) {
   if (!timeless && (sec.unknownTime || !sec.meetings || sec.meetings.length === 0)) { why.unknownTime++; return false; }
   if (sec.status === 'closed' && !prefs.includeClosed) { why.closed++; return false; }
   if (sec.instructor && prefs.blockedTeachers.includes(sec.instructor)) { why.blockedTeacher++; return false; }
+  if (prefs.offDays && prefs.offDays.length && sec.meetings.some((m) => prefs.offDays.includes(m.day))) { why.offDay++; return false; }
   if (anyOverlap(sec.meetings, prefs.busy)) { why.busy++; return false; }
   return true;
 }
@@ -62,7 +65,7 @@ function signature(meetings) {
 
 // Returns { classes, why } for one course.
 export function buildCourseOptions(course, prefs) {
-  const why = { unknownTime: 0, closed: 0, blockedTeacher: 0, busy: 0, locked: 0, innerClash: 0, excluded: 0, noLab: 0 };
+  const why = { unknownTime: 0, closed: 0, blockedTeacher: 0, offDay: 0, busy: 0, locked: 0, innerClash: 0, excluded: 0, noLab: 0 };
   const timeless = isTimeless(course);
   // Sections the student left out on the Data page are never used (a theory left out takes its practicals with it).
   const excluded = (prefs.excludedSections || {})[course.code] || [];
@@ -131,22 +134,23 @@ export function buildCourseOptions(course, prefs) {
 
 // ---------- metrics ----------
 
-function dayStats(dayIntervals, lunchMinutes = 0) {
+function dayStats(dayIntervals, lunchMinutes = 0, preferSet = null) {
   // dayIntervals: Map day -> [{start,end}]. Lunch time inside a day is not counted as a gap.
-  let used = 0, ends = 0, startCost = 0, gaps = 0;
-  for (const [, list] of dayIntervals) {
+  let used = 0, prefUsed = 0, ends = 0, startCost = 0, gaps = 0;
+  for (const [day, list] of dayIntervals) {
     if (list.length === 0) continue;
     used++;
+    if (preferSet && preferSet.has(day)) prefUsed++;
     let first = Infinity, last = -Infinity;
     for (const it of list) { first = Math.min(first, it.start); last = Math.max(last, it.end); }
     ends += last;
     startCost += 1440 - first;
     gaps += Math.max(0, dayGap(list) - lunchMinutes);
   }
-  return { used, ends, startCost, gaps };
+  return { used, prefUsed, ends, startCost, gaps };
 }
 
-function objective(order, stats, staff, hours) {
+function objective(order, stats, staff, hours, hasPrefer = false) {
   const vals = {
     hours: -hours,                 // more hours first
     daysOff: stats.used,           // fewer attendance days = more days off
@@ -154,16 +158,17 @@ function objective(order, stats, staff, hours) {
     finishEarly: stats.ends,
     startLate: stats.startCost,
   };
-  return [...order.map((k) => vals[k]), staff];
+  return hasPrefer ? [stats.prefUsed, ...order.map((k) => vals[k]), staff] : [...order.map((k) => vals[k]), staff];
 }
 
 // Lower bound for any completion of a partial schedule.
 // Gaps: a day's gap can shrink by at most the class minutes still addable on that day.
-function boundVector(order, days, staff, lunchMinutes, addable, mostHours) {
-  let used = 0, ends = 0, startCost = 0, gaps = 0;
+function boundVector(order, days, staff, lunchMinutes, addable, mostHours, preferSet = null) {
+  let used = 0, prefUsed = 0, ends = 0, startCost = 0, gaps = 0;
   for (const [day, list] of days) {
     if (list.length === 0) continue;
     used++;
+    if (preferSet && preferSet.has(day)) prefUsed++;
     let first = Infinity, last = -Infinity;
     for (const it of list) { first = Math.min(first, it.start); last = Math.max(last, it.end); }
     ends += last;
@@ -172,7 +177,7 @@ function boundVector(order, days, staff, lunchMinutes, addable, mostHours) {
     gaps += a ? Math.max(0, dayGap(list) - lunchMinutes - a.minutes - NORMAL_BREAK * a.count) : Math.max(0, dayGap(list) - lunchMinutes);
   }
   const vals = { hours: -mostHours, daysOff: used, gaps, finishEarly: ends, startLate: startCost };
-  return [...order.map((k) => vals[k]), staff];
+  return preferSet && preferSet.size ? [prefUsed, ...order.map((k) => vals[k]), staff] : [...order.map((k) => vals[k]), staff];
 }
 
 function cmp(a, b) {
@@ -185,6 +190,8 @@ function cmp(a, b) {
 function prepare(input) {
   const prefs = { ...defaultPrefs(), ...(input.prefs || {}) };
   prefs.busy = expandBusy(prefs.busy);
+  prefs.offDays = cleanDays(prefs.offDays);
+  prefs.preferOffDays = cleanDays(prefs.preferOffDays).filter((d) => !prefs.offDays.includes(d));
   prefs.order = (prefs.order && prefs.order.length ? prefs.order : DEFAULT_ORDER).filter((k) => DEFAULT_ORDER.includes(k));
   // Saved wishes from before the hours range have no 'hours' goal: it goes third, like the default.
   if (!prefs.order.includes('hours')) prefs.order.splice(Math.min(2, prefs.order.length), 0, 'hours');
@@ -206,6 +213,7 @@ function search(prefs, items, { range, topK, deadline, firstOnly }) {
   const lunch = prefs.lunch && prefs.lunch.on ? prefs.lunch : null;
   const win = lunch ? LUNCH_WINDOWS[lunch.slot] || LUNCH_WINDOWS.before : null;
   const lunchMinutes = lunch ? lunch.minutes : 0;
+  const preferSet = prefs.preferOffDays && prefs.preferOffDays.length ? new Set(prefs.preferOffDays) : null;
 
   // Order: required first, then fewest classes.
   const order = items.slice().sort((a, b) => (b.required - a.required) || (a.classes.length - b.classes.length));
@@ -281,8 +289,8 @@ function search(prefs, items, { range, topK, deadline, firstOnly }) {
   }
 
   function record() {
-    const stats = dayStats(days, lunchMinutes);
-    const obj = objective(prefs.order, stats, staff, hours);
+    const stats = dayStats(days, lunchMinutes, preferSet);
+    const obj = objective(prefs.order, stats, staff, hours, !!preferSet);
     const w = worst();
     if (w && cmp(obj, w) >= 0) return;
     const pick = chosen.map((c, i) => (c ? { item: order[i], cls: c } : null)).filter(Boolean);
@@ -302,20 +310,26 @@ function search(prefs, items, { range, topK, deadline, firstOnly }) {
       return;
     }
     const w = worst();
-    if (w && cmp(boundVector(prefs.order, days, staff, lunchMinutes, addFrom[i], Math.min(hi, hours + maxFrom[i])), w) > 0) return;
+    if (w && cmp(boundVector(prefs.order, days, staff, lunchMinutes, addFrom[i], Math.min(hi, hours + maxFrom[i]), preferSet), w) > 0) return;
 
     const it = order[i];
     const h = it.course.hours || 0;
-    // Try classes that add the fewest new days first, to find good schedules early.
+    // Try classes that avoid preferred off days and add the fewest new days first, to find good schedules early.
     const ranked = it.classes
       .map((cls) => {
-        let fresh = 0;
+        let fresh = 0, prefFresh = 0;
         const seen = new Set();
-        for (const m of cls.meetings) if (!seen.has(m.day)) { seen.add(m.day); if (days.get(m.day) && days.get(m.day).length === 0) fresh++; }
-        return [fresh, cls];
+        for (const m of cls.meetings) if (!seen.has(m.day)) {
+          seen.add(m.day);
+          if (days.get(m.day) && days.get(m.day).length === 0) {
+            fresh++;
+            if (preferSet && preferSet.has(m.day)) prefFresh++;
+          }
+        }
+        return [prefFresh, fresh, cls];
       })
-      .sort((a, b) => a[0] - b[0])
-      .map((x) => x[1]);
+      .sort((a, b) => a[0] - b[0] || a[1] - b[1])
+      .map((x) => x[2]);
     for (const cls of ranked) {
       const touched = place(cls);
       if (!touched) continue;
@@ -379,6 +393,7 @@ function diagnose(input, prefs, items) {
   // 4. Try turning off one rule at a time.
   const tries = [
     ['lunch', { lunch: { ...prefs.lunch, on: false } }],
+    ['offDays', { offDays: [] }],
     ['busy', { busy: [] }],
     ['lockedSections', { lockedSections: {} }],
     ['lockedTeachers', { lockedTeachers: {} }],

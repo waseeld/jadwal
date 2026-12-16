@@ -57,3 +57,16 @@ test('multi-day busy-time labels exist in both Arabic and English', () => {
     assert.ok(t.busyRead(multi, '8:00', '12:00').includes(t.days[3]));
   }
 });
+
+test('day-off labels, tips, and diagnose messages exist in both Arabic and English', () => {
+  for (const lang of ['ar', 'en']) {
+    const t = STR[lang];
+    for (const k of ['offDaysTitle', 'offDaysHint', 'offDaysWhich', 'offDaysStrict', 'offDaysPrefer', 'offDaysPreferSub', 'offDaysMust', 'offDaysMustSub']) {
+      assert.equal(typeof t[k], 'string', `${lang}.${k}`);
+      assert.ok(t[k].length > 0, `${lang}.${k}`);
+    }
+    assert.ok(t.tips.offDays.length > 0);
+    assert.ok(t.reason.noSection({ code: 'X', name: 'X', why: { offDay: 2 } }).includes('2'));
+    assert.ok(t.reason.blockingRule({ rule: 'offDays' }).length > 0);
+  }
+});

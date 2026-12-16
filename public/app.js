@@ -25,6 +25,7 @@ const HOME = IS_SAMPLE ? '/' : '#/';
 const blankPrefs = () => ({
   modes: {}, minHours: 12, maxHours: 20, includeClosed: false, unlink: false,
   lockedSections: {}, lockedTeachers: {}, blockedTeachers: [], excludedSections: {}, busy: [],
+  offDays: [], preferOffDays: [],
   lunch: { on: false, slot: 'before', minutes: 30 },
   // Ismail's order (2026-11-25), the same on the main site and the demo.
   order: ['daysOff', 'gaps', 'hours', 'finishEarly', 'startLate'],
@@ -32,6 +33,8 @@ const blankPrefs = () => ({
 const state = Object.assign({ lang: 'ar', imported: null, prefs: blankPrefs(), result: null, donateOff: false, demo: { major: null, loaded: null } },
   JSON.parse(localStorage.getItem(KEY) || '{}'));
 state.prefs = Object.assign(blankPrefs(), state.prefs);
+if (!Array.isArray(state.prefs.offDays)) state.prefs.offDays = [];
+if (!Array.isArray(state.prefs.preferOffDays)) state.prefs.preferOffDays = [];
 // Wishes saved before the hours range: one exact number becomes the range's top, and the new goal
 // "more hours" goes third, like the default.
 if (Number.isInteger(state.prefs.targetHours) && !state.prefs.rangeSet) { state.prefs.maxHours = state.prefs.targetHours; state.prefs.minHours = Math.min(state.prefs.minHours, state.prefs.targetHours); }
@@ -131,6 +134,7 @@ const ICONS = {
   clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3.5 2',
   sort: 'M7 4v16M4 17l3 3 3-3M13 6h7M13 12h5M13 18h3',
   cup: 'M5 9h11v4a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10h1.5a2.5 2.5 0 0 1 0 5H16M8 3.5v2.5M11 3.5v2.5',
+  cal: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
   staff: 'M12 3 4 7l8 4 8-4zM7 9v5c0 1.7 2.2 3 5 3s5-1.3 5-3V9',
   copy: 'M9 9h10v11H9zM5 15V4h10',
   sum: 'M4 18h16M7 18V11M12 18V6M17 18v-4',
@@ -1081,6 +1085,9 @@ function setBusyDays(b, days) {
 }
 const busyLabel = (days, t) => (days.length === 5 ? t.busyAll : days.map((d) => t.days[d]).join(t.busySep));
 
+// Specific day off UI state: keeps the card open while picking days, and remembers the last choice if toggled off.
+let offDaysOpen = false, offDaysStrict = false, lastOffChoice = null;
+
 // ---------- plan ----------
 function plan() {
   const t = T();
@@ -1089,7 +1096,7 @@ function plan() {
   const rerender = () => { save(); route(); };
 
   // Every wish has the same head: its title, a «?» with a short plain explanation, and one hint line.
-  const HEAD_IC = { courses: 'book', hours: 'clock', goals: 'sort', lunch: 'cup', busy: 'ban', staff: 'staff' };
+  const HEAD_IC = { courses: 'book', hours: 'clock', goals: 'sort', offDays: 'cal', lunch: 'cup', busy: 'ban', staff: 'staff' };
   const head = (key, title, hint, side) => cardHead(key, HEAD_IC[key] || 'plan', title, [t.tips[key], hint], side);
 
   // Courses: three plain choices for each course, and a quick way to set them all at once.
@@ -1135,6 +1142,46 @@ function plan() {
       h('span', { class: 'arrows' },
         h('button', { class: 'arrow', 'aria-label': `${t.up}: ${t.goals[k]}`, disabled: i === 0, onclick: () => move(i, -1) }, icon('up')),
         h('button', { class: 'arrow', 'aria-label': `${t.down}: ${t.goals[k]}`, disabled: i === p.order.length - 1, onclick: () => move(i, 1) }, icon('down')))))));
+
+  // Specific day off: on/off in the head (same as lunch); when on, two short questions: which day(s), and must it be off.
+  const activeOff = [...new Set([...p.offDays, ...p.preferOffDays])].filter((d) => d >= 1 && d <= 5).sort((a, b) => a - b);
+  const offOn = activeOff.length > 0 || offDaysOpen;
+  const offStrict = activeOff.length > 0 ? p.offDays.length > 0 : offDaysStrict;
+  const applyOff = (days, strict) => {
+    offDaysStrict = strict;
+    if (strict) { p.offDays = days; p.preferOffDays = []; }
+    else { p.preferOffDays = days; p.offDays = []; }
+  };
+  const toggleOffCard = (checked) => {
+    if (checked) {
+      offDaysOpen = true;
+      if (lastOffChoice && lastOffChoice.days.length) applyOff([...lastOffChoice.days], lastOffChoice.strict);
+    } else {
+      if (activeOff.length) lastOffChoice = { days: [...activeOff], strict: offStrict };
+      offDaysOpen = false;
+      applyOff([], false);
+    }
+    rerender();
+  };
+  const toggleOffDay = (d) => {
+    const next = activeOff.includes(d) ? activeOff.filter((x) => x !== d) : [...activeOff, d].sort((a, b) => a - b);
+    offDaysOpen = true;
+    applyOff(next, offStrict);
+    rerender();
+  };
+  const offDays = h('div', { class: 'card' },
+    head('offDays', t.offDaysTitle, t.offDaysHint,
+      h('label', { class: 'switch only' }, h('span', { class: 'sr-only' }, t.offDaysTitle),
+        h('input', { type: 'checkbox', checked: offOn, onchange: (e) => toggleOffCard(e.target.checked) }))),
+    offOn ? h('div', { class: 'stack t-reveal', style: 'margin-top:4px' },
+      h('div', { class: 'ask' }, h('span', { class: 'ask-q' }, t.offDaysWhich),
+        h('div', { class: 'seg days is-multi', role: 'group', 'aria-label': t.offDaysWhich }, [1, 2, 3, 4, 5].map((d) =>
+          h('button', { type: 'button', 'aria-pressed': String(activeOff.includes(d)), 'aria-label': t.days[d], onclick: () => toggleOffDay(d) }, t.daysShort[d])))),
+      h('div', { class: 'ask' }, h('span', { class: 'ask-q' }, t.offDaysStrict),
+        h('div', { class: 'seg', role: 'group', 'aria-label': t.offDaysStrict },
+          [[false, t.offDaysPrefer, t.offDaysPreferSub], [true, t.offDaysMust, t.offDaysMustSub]].map(([hard, name, sub]) =>
+            h('button', { type: 'button', class: 'two-line', 'aria-pressed': String(offStrict === hard), onclick: () => { applyOff([...activeOff], hard); rerender(); } },
+              h('span', {}, name), h('small', {}, sub)))))) : null);
 
   // Lunch: on/off in the head; when on, two short questions: when, and how long.
   const lunch = h('div', { class: 'card' },
@@ -1229,7 +1276,7 @@ function plan() {
     // inside); the summary under both, full width. Phone: the same order in one column.
     h('div', { class: 'plan-wide' },
       h('div', { class: 'plan-courses' }, courses),
-      h('div', { class: 'plan-conds' }, target, goals, lunch, busy, staff, dataNudge('plan'))),
+      h('div', { class: 'plan-conds' }, target, goals, offDays, lunch, busy, staff, dataNudge('plan'))),
     planSummary(),
     // One big search button under all the wishes, as wide as them.
     h('div', { class: 'dock plan-dock' }, h('div', { class: 'inner' },
@@ -1431,6 +1478,7 @@ async function findSchedules(opts = {}) {
   if (many && !opts.long) return manySheet(coursesInPlay(), () => findSchedules({ long: true }));
   // The first search asks once for agreement to the terms and privacy (again when they change).
   if (!IS_DEMO && state.termsOk !== TERMS_VERSION) return termsSheet(() => findSchedules(opts));
+  if (!state.prefs.offDays.length && !state.prefs.preferOffDays.length) offDaysOpen = false;
   searching = true;
   searchingLong = many;
   // The kind note while searching: once a visit, so later searches are not slowed down.
@@ -2435,7 +2483,7 @@ function startSample(restart) {
   const t = T();
   app.replaceChildren(h('div', { class: 'boot' }, h('span', { class: 'boot-brand' }, t.brand), h('span', { class: 'boot-bar' })), h('p', { class: 'sample-wait' }, t.sampleLoading));
   loadSample().then((x) => {
-    if (restart) { state.prefs = blankPrefs(); state.result = null; state.dataSeen = false; }
+    if (restart) { state.prefs = blankPrefs(); state.result = null; state.dataSeen = false; offDaysOpen = false; offDaysStrict = false; lastOffChoice = null; }
     acceptImport({ ok: true, empty: false, ...x });
     if (!location.hash || location.hash === '#/' || location.hash.startsWith('#/import')) history.replaceState(null, '', '#/plan');
     lastPage = null;

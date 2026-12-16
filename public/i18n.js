@@ -173,6 +173,11 @@ export const STR = {
     goals: { hours: 'ساعات أكثر ضمن نطاقك', daysOff: 'أكثر أيام عطلة', gaps: 'أقل فراغات بين المحاضرات', finishEarly: 'أنتهي مبكراً', startLate: 'أبدأ متأخراً' },
     goalsDesc: { hours: 'نقترب من أعلى رقم اخترته للساعات', daysOff: 'أيام كاملة بلا أي محاضرة', gaps: 'انتظار أقل بين محاضرة والتي بعدها', finishEarly: 'آخر محاضرة في اليوم تنتهي أبكر', startLate: 'أول محاضرة في اليوم تبدأ أتأخر' },
     up: 'أعلى', down: 'أسفل',
+    offDaysTitle: 'يوم عطلة محدد',
+    offDaysHint: 'اختر يوماً أو أكثر لتفريغه من المحاضرات.',
+    offDaysWhich: 'أي يوم؟', offDaysStrict: 'هل هو لازم؟',
+    offDaysPrefer: 'مفضّل', offDaysPreferSub: 'نفضّله إن أمكن',
+    offDaysMust: 'لازم', offDaysMustSub: 'بلا أي محاضرة فيه',
     lunchTitle: 'استراحة الغداء',
     lunchHint: 'في كل يوم فيه محاضرات، نترك وقتاً حراً للغداء.',
     lunchBefore: 'قبل الظهر (10:00–12:00)', lunchAfter: 'بعد الظهر (12:00–1:45)', lunchWhen: 'متى؟', lunchHowLong: 'كم مدتها؟',
@@ -195,6 +200,7 @@ export const STR = {
       courses: 'هذه المقررات التي استوردتها من البوابة. «لازم»: يجب أن يكون في جدولك. «إن ناسب»: نضيفه فقط إن لم يسبب تعارضاً أو يُفسد رغباتك. «لا أريده»: نتركه تماماً.',
       hours: 'الساعات المعتمدة هي مجموع ساعات كل المقررات التي ستسجلها هذا الفصل. نعرض لك فقط الجداول التي مجموع ساعاتها بين الرقمين.',
       goals: 'غالباً توجد جداول كثيرة تناسبك. نرتبها بحسب ما يهمك: الأول في القائمة يُقدَّم على كل ما تحته، والثاني يفصل بين الجداول المتساوية في الأول، وهكذا.',
+      offDays: '«مفضّل» يقدّم الجداول التي تفرّغ الأيام التي اخترتها، ويعرض غيرها إن تعذّر. «لازم» يمنع أي محاضرة فيها تماماً.',
       lunch: 'في كل يوم فيه محاضرات نترك لك وقتاً فارغاً بالمدة التي تختارها، داخل الفترة التي تختارها، لتأكل أو ترتاح.',
       busy: 'أوقات لا تستطيع فيها حضور محاضرة، مثل عمل أو حلقة تحفيظ أو موعد ثابت كل أسبوع. لن نضع فيها أي محاضرة.',
       staff: 'هذه أشياء لا يقبلها النظام إذا سجّلت بنفسك، لكن يستطيع موظف القبول والتسجيل أن يفعلها لك. تشغيلها قد يعطي جداول أفضل.',
@@ -289,7 +295,7 @@ export const STR = {
     noneText: 'لم نعرض أي جدول. غيّر ما يلي ثم ابحث مجدداً:',
     reason: {
       noSection: (r) => `${r.name || r.code}: لا توجد شعبة صالحة (${[
-        r.why.closed && `${r.why.closed} مغلقة`, r.why.busy && `${r.why.busy} في أوقات انشغالك`,
+        r.why.closed && `${r.why.closed} مغلقة`, r.why.offDay && `${r.why.offDay} في يوم العطلة الذي اخترته`, r.why.busy && `${r.why.busy} في أوقات انشغالك`,
         r.why.blockedTeacher && `${r.why.blockedTeacher} لمحاضر مستبعَد`, r.why.unknownTime && `${r.why.unknownTime} بلا وقت`,
         r.why.locked && `${r.why.locked} لا تطابق التثبيت`, r.why.excluded && `${r.why.excluded} استبعدتها`, r.why.innerClash && `${r.why.innerClash} يتعارض نظريها مع عمليها`,
       ].filter(Boolean).join('، ') || 'لا شعب'}).`,
@@ -298,6 +304,7 @@ export const STR = {
       targetHours: (r) => `لا يوجد جدول بعدد ساعات ${r.target}. الممكن: ${r.possible.join('، ')}.`,
       blockingRule: (r) => ({
         lunch: 'إيقاف استراحة الغداء أو تغيير وقتها يعطي جدولاً.',
+        offDays: 'يوم العطلة الإجباري يمنع الحل. جرّب جعله «مفضّلاً» أو تغييره.',
         busy: 'أوقات الانشغال تمنع الحل. جرّب تقليلها.',
         lockedSections: 'الشعب المثبّتة تمنع الحل. ألغِ تثبيت بعضها من صفحة البيانات.',
         excludedSections: 'الشعب التي استبعدتها تمنع الحل. أرجع بعضها من صفحة البيانات.',
@@ -516,6 +523,11 @@ export const STR = {
     goals: { hours: 'More hours within your range', daysOff: 'Most days off', gaps: 'Fewest gaps between classes', finishEarly: 'Finish early', startLate: 'Start late' },
     goalsDesc: { hours: 'As close to your top number of hours as possible', daysOff: 'Whole days with no class at all', gaps: 'Less waiting between one class and the next', finishEarly: 'Your last class of the day ends sooner', startLate: 'Your first class of the day starts later' },
     up: 'Up', down: 'Down',
+    offDaysTitle: 'Specific day off',
+    offDaysHint: 'Pick one or more days to keep free of classes.',
+    offDaysWhich: 'Which day?', offDaysStrict: 'Must it be off?',
+    offDaysPrefer: 'Preferred', offDaysPreferSub: 'If possible',
+    offDaysMust: 'Must be off', offDaysMustSub: 'No classes at all',
     lunchTitle: 'Lunch break',
     lunchHint: 'On each day with classes, keep free time for lunch.',
     lunchBefore: 'Before noon (10:00–12:00)', lunchAfter: 'After noon (12:00–1:45)', lunchWhen: 'When?', lunchHowLong: 'How long?',
@@ -538,6 +550,7 @@ export const STR = {
       courses: 'These are the courses you imported from the portal. «Must have»: it has to be in your schedule. «If it fits»: added only when it causes no clash and does not spoil your wishes. «Leave out»: never added.',
       hours: 'Credit hours are the total of the hours of every course you register this term. We only show schedules whose total is between the two numbers.',
       goals: 'Usually many schedules fit you. We rank them by what matters to you: the first item beats everything below it, the second decides between schedules equal on the first, and so on.',
+      offDays: '«Preferred» puts schedules with your chosen days off first, and falls back if they cannot be freed. «Must be off» leaves out any class on those days.',
       lunch: 'On each day with classes we keep free time for you, as long as you choose, inside the window you choose, to eat or rest.',
       busy: 'Times you cannot attend a class, like work, a Quran circle or a fixed weekly appointment. No class will be put there.',
       staff: 'Things the system does not accept when you register yourself, but the admission and registration staff can do for you. Turning them on may give better schedules.',
@@ -632,7 +645,7 @@ export const STR = {
     noneText: 'Nothing is shown. Change this, then search again:',
     reason: {
       noSection: (r) => `${r.name || r.code}: no usable section (${[
-        r.why.closed && `${r.why.closed} closed`, r.why.busy && `${r.why.busy} in your busy times`,
+        r.why.closed && `${r.why.closed} closed`, r.why.offDay && `${r.why.offDay} on your chosen day off`, r.why.busy && `${r.why.busy} in your busy times`,
         r.why.blockedTeacher && `${r.why.blockedTeacher} with a teacher you left out`, r.why.unknownTime && `${r.why.unknownTime} without a time`,
         r.why.locked && `${r.why.locked} not matching what you pinned`, r.why.excluded && `${r.why.excluded} you left out`, r.why.innerClash && `${r.why.innerClash} theory/practical clash`,
       ].filter(Boolean).join(', ') || 'no sections'}).`,
@@ -641,6 +654,7 @@ export const STR = {
       targetHours: (r) => `No schedule with ${r.target} hours. Possible: ${r.possible.join(', ')}.`,
       blockingRule: (r) => ({
         lunch: 'Turning off the lunch break, or changing its time, gives a schedule.',
+        offDays: 'Your required day off blocks it. Try making it preferred or picking another day.',
         busy: 'Your busy times block it. Try fewer.',
         lockedSections: 'Your pinned sections block it. Unpin some on the Data page.',
         excludedSections: 'The sections you left out block it. Bring some back on the Data page.',

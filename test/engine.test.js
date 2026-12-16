@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { solve, defaultPrefs } from '../public/engine/solve.js';
 import { cleanInput } from '../public/engine/clean.js';
-import { busyDays, expandBusy } from '../public/engine/time.js';
+import { busyDays, expandBusy, cleanDays, overlaps } from '../public/engine/time.js';
 import { mt, sec, course, randomCase, check, bruteBestDays } from './helpers.js';
 
 const prefs = (over) => ({ ...defaultPrefs(), ...over });
@@ -262,4 +262,100 @@ test('multi-day and every-day busy entries block classes on all selected days an
   assert.equal(every.status, 'none');
   assert.equal(every.reasons[0].kind, 'noSection');
   assert.equal(every.reasons[0].why.busy, 3);
+});
+
+test('cleanInput and cleanDays sanitize offDays and preferOffDays', () => {
+  assert.deepEqual(cleanDays([5, 1, 5, 0, 6, 'bad', 3.5, 3]), [1, 3, 5]);
+  assert.deepEqual(cleanDays(null), []);
+  const cleaned = cleanInput({
+    courses: [course('A', 3, [sec(1, [mt(1, '08:00', '08:50')])])],
+    prefs: { offDays: [5, 5, 9], preferOffDays: [1, 5, 0, 2] },
+  });
+  assert.deepEqual(cleaned.prefs.offDays, [5]);
+  assert.deepEqual(cleaned.prefs.preferOffDays, [1, 2], 'days already in offDays are dropped from preferOffDays');
+});
+
+test('preferOffDays favors keeping chosen day(s) free and falls back gracefully when impossible', () => {
+  // Sec 1 meets Thu (5); Sec 2 meets Mon (2) with a larger gap. Preferring Thu off picks Sec 2.
+  const courses = [
+    course('A', 3, [sec(1, [mt(5, '08:00', '08:50')]), sec(2, [mt(2, '11:00', '11:50')])]),
+    course('B', 3, [sec(3, [mt(2, '08:00', '08:50')])]),
+  ];
+  const r = solve({ courses, prefs: prefs({ targetHours: 6, modes: { A: 'required', B: 'required' }, preferOffDays: [5] }) });
+  assert.equal(r.status, 'ok');
+  assert.equal(r.results[0].courses.find((c) => c.code === 'A').choices[0].sections[0].number, '2');
+  assert.ok(!r.results[0].courses.flatMap((c) => c.meetings).some((m) => m.day === 5));
+
+  // Fallback: required course C ONLY meets on Thu (5); solver still finds a schedule instead of failing.
+  const forced = [
+    course('C', 3, [sec(1, [mt(5, '08:00', '08:50')])]),
+    course('D', 3, [sec(2, [mt(5, '09:00', '09:50')]), sec(3, [mt(1, '08:00', '08:50')])]),
+  ];
+  const fb = solve({ courses: forced, prefs: prefs({ targetHours: 6, modes: { C: 'required', D: 'required' }, preferOffDays: [5] }) });
+  assert.equal(fb.status, 'ok');
+  assert.equal(fb.results[0].metrics.attendanceDays, 1, 'falls back to normal daysOff optimization');
+});
+
+test('offDays excludes classes on chosen days, keeps timeless courses, and diagnoses clearly', () => {
+  const courses = [
+    course('A', 3, [sec(1, [mt(5, '08:00', '08:50')]), sec(2, [mt(2, '08:00', '08:50')])]),
+    course('PROJ', 3, [sec(10, [], { unknownTime: true })]),
+  ];
+  const ok = solve({ courses, prefs: prefs({ targetHours: 6, modes: { A: 'required', PROJ: 'required' }, offDays: [5] }) });
+  assert.equal(ok.status, 'ok');
+  assert.equal(ok.results[0].courses.find((c) => c.code === 'A').choices[0].sections[0].number, '2');
+
+  // Required course only meets on Thu (5): noSection with why.offDay.
+  const onlyThu = [course('A', 3, [sec(1, [mt(5, '08:00', '08:50')]), sec(2, [mt(5, '10:00', '10:50')])])];
+  const noSec = solve({ courses: onlyThu, prefs: prefs({ targetHours: 3, modes: { A: 'required' }, offDays: [5] }) });
+  assert.equal(noSec.status, 'none');
+  assert.equal(noSec.reasons[0].kind, 'noSection');
+  assert.equal(noSec.reasons[0].why.offDay, 2);
+
+  // Optional courses cannot reach target hours without Thu (5): diagnose reports blockingRule offDays.
+  const opts = [
+    course('A', 3, [sec(1, [mt(1, '08:00', '08:50')])]),
+    course('B', 3, [sec(2, [mt(5, '08:00', '08:50')])]),
+  ];
+  const blocked = solve({ courses: opts, prefs: prefs({ targetHours: 6, offDays: [5] }) });
+  assert.equal(blocked.status, 'none');
+  assert.ok(blocked.reasons.some((x) => x.kind === 'blockingRule' && x.rule === 'offDays'));
+});
+
+test('preferOffDays branch-and-bound matches brute force on 25 random cases', () => {
+  const bruteBestPref = (courses, target, prefer) => {
+    let best = null;
+    const pick = [];
+    const rec = (i, h) => {
+      if (i === courses.length) {
+        if (h !== target) return;
+        const all = pick.flat();
+        for (let a = 0; a < all.length; a++) for (let b = a + 1; b < all.length; b++) if (overlaps(all[a], all[b])) return;
+        const usedSet = new Set(all.map((m) => m.day));
+        const prefUsed = prefer.filter((d) => usedSet.has(d)).length;
+        const pair = [prefUsed, usedSet.size];
+        if (!best || pair[0] < best[0] || (pair[0] === best[0] && pair[1] < best[1])) best = pair;
+        return;
+      }
+      for (const s of courses[i].sections) {
+        if (s.status === 'closed') continue;
+        pick.push(s.meetings); rec(i + 1, h + courses[i].hours); pick.pop();
+      }
+      rec(i + 1, h);
+    };
+    rec(0, 0);
+    return best;
+  };
+  for (let seed = 101; seed <= 125; seed++) {
+    const courses = randomCase(seed, 5, 4);
+    const prefer = seed % 2 ? [5] : [1, 5];
+    const target = courses.slice(0, 3).reduce((s, c) => s + c.hours, 0);
+    const r = solve({ courses, prefs: prefs({ targetHours: target, preferOffDays: prefer }) });
+    const want = bruteBestPref(courses, target, prefer);
+    if (!want) { assert.equal(r.status, 'none', `seed ${seed}`); continue; }
+    assert.equal(r.status, 'ok', `seed ${seed}`);
+    const usedSet = new Set(r.results[0].courses.flatMap((c) => c.meetings).map((m) => m.day));
+    const got = [prefer.filter((d) => usedSet.has(d)).length, usedSet.size];
+    assert.deepEqual(got, want, `seed ${seed}`);
+  }
 });

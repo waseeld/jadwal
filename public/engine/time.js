@@ -33,6 +33,15 @@ export function fmt(min) {
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 }
 
+// Valid weekdays (1..5, unique, sorted ascending).
+export function cleanDays(list) {
+  const seen = new Set();
+  for (const d of (Array.isArray(list) ? list : []).slice(0, 20)) {
+    if (Number.isInteger(d) && d >= 1 && d <= 5) seen.add(d);
+  }
+  return [...seen].sort((a, b) => a - b);
+}
+
 // Valid weekdays (1..5, sorted, unique) covered by one busy entry ({ day } or { days }).
 export function busyDays(b) {
   if (!b || typeof b !== 'object') return [];
